@@ -30,32 +30,31 @@ const go = V.bodyGo;
 const drop = (r) => { if (r.a) { r.a.hold('R', null); r.hold = ''; } };
 /* ---------- the far crowd: one shape, moved by the graphics card ---------- */
 const FAR = {}; X3.crowd = FAR;
-/** aS: [which part of the body: 0 trunk, 1 2 arms, 3 4 legs, 5 head; which colour: 0 skin 1 hair 2 upper 3 lower 4 shoes 5 hat; worn only by: 0 all, 1 skirts, 2 hats, 3 beasts' ears, 4 people's faces] */
+/** aS: [which part of the body: 0 trunk, 1 2 arms, 3 4 legs, 5 head; which colour: 0 skin 1 hair 2 upper 3 lower 4 shoes 5 hat 6 its own; worn only by: 0 all, 1 skirts, 2 hats, 3 beasts' ears, 4 people's faces] */
 function shape() {
   const k = new Kit('far-folk'), S = []; k.vary = 0; k.shade = 0; const part = (p, c, w, f) => { const n = k.P.length / 3; f(); for (let i = n; i < k.P.length / 3; i++) S.push(p, c, w); }, W = '#ffffff';
-  part(0, 2, 0, () => k.turn([[0, .56], [.09, .56], [.098, .64], [.086, .73], [.107, .865], [.103, .915], [.07, .95], [.04, .975]], W, { seg: 9, sz: .74 }));
-  part(0, 3, 1, () => k.turn([[.02, .7], [.092, .7], [.125, .5], [.16, .2], [.15, .2], [.02, .5]], W, { seg: 10, sz: .85 }));
-  part(0, 0, 0, () => k.cyl(.04, .043, .075, W, { y: .945, seg: 6, r: 0 }));
-  for (const [p, s] of [[1, 1], [2, -1]]) { part(p, 2, 0, () => k.tube([[s * .115, .915, 0], [s * .15, .75, 0], [s * .158, .6, .015]], [.036, .032, .027], W, { seg: 6 })); part(p, 0, 0, () => k.ball(.03, W, { x: s * .158, y: .565, z: .02, seg: 5, rows: 4 })); }
-  for (const [p, s] of [[3, 1], [4, -1]]) { part(p, 3, 0, () => k.tube([[s * .052, .6, 0], [s * .054, .32, .004], [s * .054, .29, .004], [s * .055, .07, -.004]], [.052, .042, .042, .036], W, { seg: 6 })); part(p, 4, 0, () => k.box(.07, .07, .17, W, { x: s * .055, y: 0, z: .035 })); }
-  part(5, 0, 0, () => k.ball(.094, W, { y: 1.1, sy: 1.13, seg: 9, rows: 7 })); part(5, 1, 0, () => k.ball(.102, W, { y: 1.122, z: -.016, sy: 1.08, seg: 9, rows: 6 }));
-  part(5, 0, 0, () => k.ball(.084, W, { y: 1.075, z: .032, sy: 1.08, sx: .94, seg: 8, rows: 6 }));
-  for (const s of [1, -1]) { part(5, 4, 4, () => k.ball(.0125, '#6a6a6a', { x: s * .034, y: 1.112, z: .114, sz: .5, seg: 5, rows: 4 })); part(5, 1, 4, () => k.box(.034, .008, .01, W, { x: s * .035, y: 1.138, z: .113, rz: -s * .12 })); }
-  part(5, 0, 4, () => k.ball(.0145, W, { y: 1.085, z: .121, sy: 1.5, sz: 1.1, seg: 5, rows: 4 })); part(5, 4, 4, () => k.box(.032, .005, .008, '#b08080', { y: 1.047, z: .109 }));
-  part(5, 5, 2, () => k.turn([[0, 1.17], [.15, 1.17], [.15, 1.182], [.1, 1.19], [.092, 1.25], [.05, 1.28], [0, 1.28]], W, { seg: 9 }));
-  part(5, 1, 3, () => { for (const s of [1, -1]) k.ball(.04, W, { x: s * .07, y: 1.23, sz: .5, sy: 1.5, seg: 5, rows: 4 }); k.ball(.045, W, { y: 1.07, z: .12, sz: 1.2, seg: 6, rows: 5 }); });
-  /* (the same cut as the bodies near by: longer legs, a smaller head) */
-  for (let i = 0; i < k.P.length; i += 3) { const p = S[i], y = k.P[i + 1]; if (p === 5) { k.P[i] *= .86; k.P[i + 1] = 1.008 + (y - .98) * .86; k.P[i + 2] *= .86; } else k.P[i + 1] = y < .6 ? y * 1.1 : .66 + (y - .6) * .965; }
+  /* (the measure of the whole bodies near by: 40a-toonbody.js: a big head, a short trunk widening to its hem, short legs) */
+  part(0, 2, 0, () => k.turn([[0, .4], [.15, .385], [.152, .41], [.128, .5], [.118, .62], [.105, .71], [.07, .765], [.05, .79]], W, { seg: 10, sz: .82 }));
+  part(0, 3, 1, () => k.turn([[.02, .5], [.122, .5], [.155, .36], [.195, .19], [.18, .19], [.02, .36]], W, { seg: 11, sz: .9 }));
+  part(0, 0, 0, () => k.cyl(.05, .052, .07, W, { y: .785, seg: 7, r: 0 }));
+  for (const [p, s] of [[1, 1], [2, -1]]) { part(p, 2, 0, () => k.tube([[s * .1, .735, 0], [s * .142, .61, 0], [s * .16, .485, .015]], [.043, .038, .04], W, { seg: 6 })); part(p, 0, 0, () => k.ball(.041, W, { x: s * .163, y: .447, z: .022, sy: 1.2, seg: 6, rows: 5 })); }
+  for (const [p, s] of [[3, 1], [4, -1]]) { part(p, 3, 0, () => k.tube([[s * .068, .42, 0], [s * .07, .25, .004], [s * .07, .23, .004], [s * .07, .07, -.004]], [.066, .055, .054, .052], W, { seg: 7 })); part(p, 4, 0, () => k.ball(.066, W, { x: s * .072, y: .042, z: .028, sy: .66, sz: 1.5, seg: 8, rows: 5 })); }
+  part(5, 0, 0, () => k.ball(.208, W, { y: 1.0, sy: .97, sz: .93, seg: 12, rows: 9 })); part(5, 1, 0, () => k.ball(.236, W, { y: 1.05, z: -.034, sy: .93, sz: .93, seg: 12, rows: 8 }));
+  part(5, 0, 0, () => k.ball(.198, W, { y: .975, z: .036, sy: .93, sz: .95, seg: 12, rows: 8 }));
+  for (const s of [1, -1]) { part(5, 6, 4, () => { k.ball(.027, '#2c1c1e', { x: s * .083, y: .972, z: .204, sy: 1.42, sz: .35, seg: 7, rows: 5 }); k.ball(.009, '#ffffff', { x: s * .083 - .008, y: .988, z: .215, sz: .35, seg: 5, rows: 4 }); }); part(5, 1, 4, () => k.box(.05, .011, .01, W, { x: s * .085, y: 1.034, z: .203, rz: -s * .12 })); part(5, 0, 4, () => k.ball(.034, W, { x: s * .212, y: .97, z: 0, sx: .5, seg: 6, rows: 5 })); }
+  part(5, 6, 4, () => k.box(.05, .009, .008, '#7c3a3c', { y: .902, z: .213 }));
+  part(5, 5, 2, () => k.turn([[0, 1.115], [.33, 1.105], [.33, 1.125], [.235, 1.14], [.222, 1.24], [.14, 1.3], [0, 1.31]], W, { seg: 12 }));
+  part(5, 1, 3, () => { for (const s of [1, -1]) k.ball(.075, W, { x: s * .14, y: 1.25, sz: .5, sy: 1.4, seg: 6, rows: 5 }); k.ball(.08, W, { y: .93, z: .2, sy: .8, seg: 7, rows: 5 }); });
   const g = k.build(); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 3)); return g;
 }
 const DECL = 'attribute vec3 aS; attribute vec4 iA; attribute vec3 iC0, iC1;\n', MOVE = `
   { float fw = floor(iA.w), sk = mod(fw, 2.), ht = mod(floor(fw / 2.), 2.), er = floor(fw / 4.); float sit = step(.5, iA.z) * step(iA.z, 1.5), busy = step(1.5, iA.z);
     bool gone = (aS.z > .5 && aS.z < 1.5 && (sk < .5 || sit > .5)) || (aS.z > 1.5 && aS.z < 2.5 && ht < .5) || (aS.z > 2.5 && aS.z < 3.5 && er < .5) || (aS.z > 3.5 && er > .5);
     vec3 q = transformed; float am = iA.y;
-    if (aS.x > 2.5 && aS.x < 4.5) { float sd = aS.x < 3.5 ? 0. : 3.14159, sw = sin(iA.x + sd); float sm = am * (1. - .56 * sk); float hip = mix(-sw * .52 * sm, -1.45, sit), kn = mix(max(0., cos(iA.x + sd + .4)) * .85 * sm + .06, 1.4, sit); q.y -= .66; float kk = q.y + .33; if (kk < 0.) { float c = cos(kn), s = sin(kn); vec2 v = vec2(kk, q.z); q.y = -.33 + v.x * c - v.y * s; q.z = v.x * s + v.y * c; } { float c = cos(hip), s = sin(hip); vec2 v = q.yz; q.y = v.x * c - v.y * s; q.z = v.x * s + v.y * c; } q.y += .66; }
-    else if (aS.x > .5 && aS.x < 2.5) { float sd = aS.x < 1.5 ? 3.14159 : 0.; float a = mix(-sin(iA.x + sd) * .5 * am - .06, -.75 + sin(iA.x * .8 + sd) * .12, max(sit, busy)); q.y -= .964; float c = cos(a), s = sin(a); vec2 v = q.yz; q.y = v.x * c - v.y * s; q.z = v.x * s + v.y * c; if (max(sit, busy) > .5) q.z += max(0., -.12 - q.y) * .5; q.y += .964; }
-    q.y += abs(sin(iA.x)) * .012 * am; if (gone) q = vec3(0., .85, 0.); transformed = q;
-    float cp = aS.y < .5 ? iC0.x : aS.y < 1.5 ? iC0.y : aS.y < 2.5 ? iC0.z : aS.y < 3.5 ? iC1.x : aS.y < 4.5 ? iC1.y : iC1.z; vec3 sc = floor(mod(vec3(cp / 65536., cp / 256., cp) + .001, 256.)) / 255.; vColor.rgb *= sc * sc; }
+    if (aS.x > 2.5 && aS.x < 4.5) { float sd = aS.x < 3.5 ? 0. : 3.14159, sw = sin(iA.x + sd); float sm = am * (1. - .56 * sk); float hip = mix(-sw * .62 * sm, -1.45, sit), kn = mix(max(0., cos(iA.x + sd + .4)) * .85 * sm + .06, 1.4, sit); q.y -= .42; float kk = q.y + .18; if (kk < 0.) { float c = cos(kn), s = sin(kn); vec2 v = vec2(kk, q.z); q.y = -.18 + v.x * c - v.y * s; q.z = v.x * s + v.y * c; } { float c = cos(hip), s = sin(hip); vec2 v = q.yz; q.y = v.x * c - v.y * s; q.z = v.x * s + v.y * c; } q.y += .42; }
+    else if (aS.x > .5 && aS.x < 2.5) { float sd = aS.x < 1.5 ? 3.14159 : 0.; float a = mix(-sin(iA.x + sd) * .5 * am - .06, -.75 + sin(iA.x * .8 + sd) * .12, max(sit, busy)); q.y -= .735; float c = cos(a), s = sin(a); vec2 v = q.yz; q.y = v.x * c - v.y * s; q.z = v.x * s + v.y * c; if (max(sit, busy) > .5) q.z += max(0., -.12 - q.y) * .5; q.y += .735; }
+    q.y += abs(sin(iA.x)) * .02 * am; if (gone) q = vec3(0., .85, 0.); transformed = q;
+    float cp = aS.y < .5 ? iC0.x : aS.y < 1.5 ? iC0.y : aS.y < 2.5 ? iC0.z : aS.y < 3.5 ? iC1.x : aS.y < 4.5 ? iC1.y : iC1.z; vec3 sc = aS.y > 5.5 ? vec3(1.) : floor(mod(vec3(cp / 65536., cp / 256., cp) + .001, 256.)) / 255.; vColor.rgb *= sc * sc; }
 `;
 function crowd() {
   const g = shape(), at = (n, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(FARMAX * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }; FAR.A = at('iA', 4); FAR.C = [0, 1].map(i => at('iC' + i, 3));   /* (six colours, each one number: with one attribute a colour the card had too many of them, and nobody far off was drawn at all) */
@@ -149,7 +148,7 @@ function frame(dt, t) {
       if (a.mesh) a.mesh.castShadow = sh++ < lim[3] || r.rank < lim[3];
     }
     if ((!r.a || melt) && vis && n < FARMAX) {
-      if (!r.a) r.yaw = r.yaw == null ? r.want || 0 : r.yaw + wrap((r.want || 0) - r.yaw) * ease(dt, 8); r.ph = (r.ph == null ? r.h % 7 : r.ph) + dt * (sp ? sp * 4.7 / r.tall : 1.4); const s = r.tall * 1.03, seated = r.seat > 0; _q.setFromAxisAngle(UP, r.yaw); _m.compose(_p.set(r.X, h + (seated ? r.seat + .05 - .66 * s : 0), r.Z), _q, _s.set(s, s, s)); _m.toArray(FAR.m ? FAR.m.instanceMatrix.array : (crowd(), FAR.m.instanceMatrix.array), n * 16); const A = FAR.A.array; A[n * 4] = r.ph; A[n * 4 + 1] = sp ? 1 : 0; A[n * 4 + 2] = seated ? 1 : /talk|counter|reach|pump|sweep|play|carry|point|seamend/.test(r.pose) || r.prop === 'crate' ? 2 : 0; A[n * 4 + 3] = r.f + (r.a ? clamp(melt, .02, .98) : 0); if (FAR.who[n] !== id) { FAR.who[n] = id; FAR.dirty = 1; for (let i = 0; i < 6; i++) { const q = r.C[i]; FAR.C[i < 3 ? 0 : 1].array[n * 3 + i % 3] = q.reduce((v, x) => v * 256 + Math.round(255 * Math.sqrt(clamp(x, 0, 1))), 0); } } n++; if (r.d < 3) _ctl.shown.set(id, r.at); r.fresh = 0;
+      if (!r.a) r.yaw = r.yaw == null ? r.want || 0 : r.yaw + wrap((r.want || 0) - r.yaw) * ease(dt, 8); r.ph = (r.ph == null ? r.h % 7 : r.ph) + dt * (sp ? sp * 6.4 / r.tall : 1.4); const s = r.tall * 1.03, seated = r.seat > 0; _q.setFromAxisAngle(UP, r.yaw); _m.compose(_p.set(r.X, h + (seated ? r.seat + .05 - .42 * s : 0), r.Z), _q, _s.set(s, s, s)); _m.toArray(FAR.m ? FAR.m.instanceMatrix.array : (crowd(), FAR.m.instanceMatrix.array), n * 16); const A = FAR.A.array; A[n * 4] = r.ph; A[n * 4 + 1] = sp ? 1 : 0; A[n * 4 + 2] = seated ? 1 : /talk|counter|reach|pump|sweep|play|carry|point|seamend/.test(r.pose) || r.prop === 'crate' ? 2 : 0; A[n * 4 + 3] = r.f + (r.a ? clamp(melt, .02, .98) : 0); if (FAR.who[n] !== id) { FAR.who[n] = id; FAR.dirty = 1; for (let i = 0; i < 6; i++) { const q = r.C[i]; FAR.C[i < 3 ? 0 : 1].array[n * 3 + i % 3] = q.reduce((v, x) => v * 256 + Math.round(255 * Math.sqrt(clamp(x, 0, 1))), 0); } } n++; if (r.d < 3) _ctl.shown.set(id, r.at); r.fresh = 0;
     }
   }
   TG.sweep(); X3.bodies = bodies; X3.far = n; if (FAR.m) { FAR.m.count = n; FAR.m.visible = n > 0; if (n) { FAR.m.instanceMatrix.needsUpdate = FAR.A.needsUpdate = true; if (FAR.dirty) { FAR.dirty = 0; for (const c of FAR.C) c.needsUpdate = true; } } } const ms = performance.now() - c0; X3.ms = lerp(X3.ms, ms, .05); if (ms > (X3.worst = (X3.worst || 0) * .999)) { X3.worst = ms; X3.worstAt = [+ms.toFixed(1), V.frame, +(X3.rollMs || 0).toFixed(1), n, bodies]; } X3.rollMs = 0;
