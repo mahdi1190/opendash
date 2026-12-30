@@ -136,7 +136,7 @@ function _glyAwayIn(A, away) {
   A.away = away;
   if (away) return;
   if (typeof _gfs !== 'undefined') { _gfs.dirty = true; _gfs.forceTell = true; }
-  if (typeof _glc !== 'undefined') { _glc.sig = ''; _glc.sentAt = 0; }
+  if (typeof _glc !== 'undefined') { _glc.sentAt = 0; }
   if (typeof _ptw !== 'undefined' && _ptw.pets) for (const P of _ptw.pets) if (P.lf) P.lf.force = true;
   _gly.sumAt = 0; _gly.atAt = 0;
 }

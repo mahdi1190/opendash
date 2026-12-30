@@ -33,7 +33,7 @@ function _m6Data() {
   const real = window.GardenFeet7 && window.GardenFeet7.foot || {};   // (what each thing's model really stands on, where the map's own foot is off: tools/make-feet-v7.mjs)
   const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, gone = gardenWaysGone(), L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
   for (const l of D.layers) { L.sdf[l.sheet] = l.sdf ? gardenIslandUnpack(l.sdf, n) : new Uint8Array(n); L.h[l.sheet] = l.h ? gardenIslandUnpack(l.h, n) : new Uint8Array(n); }   // (an empty floor here is one with a file of its own)
-  L.full = L.sdf[0];
+  L.full = L.sdf[0]; L.base = L.full.slice();   // (base: as the map has it, no pond of yours and no tide in it)
   // everything that stands, as the round or turned box of its own model's foot; where that box does not fit what is drawn, the boxes measured from the model (GardenBodies7: tools/measure-bodies-v7.mjs)
   const own7 = W.v === 7 && window.GardenBodies7 ? window.GardenBodies7.kinds : {}, fitted = (kind, r, q) => own7['#' + r[5]] || own7[kind + '|' + ((q ? q.w : r[7]) || 0) + '|' + ((q ? q.v : r[8]) ?? '')] || own7[kind];
   const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.body || (r.round ? 'round' : 'box'), w: r.w, v: r.v }]);

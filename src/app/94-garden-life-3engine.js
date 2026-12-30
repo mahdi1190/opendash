@@ -146,6 +146,7 @@ function _glClearance(W, x, y, vx, vy) {
 /** One frame of flight towards a point, on soft curves. o: wobble (0..1, how much it wanders), arrive (slows and stops at it, with no bob), sharp (changes direction at once), keep (no slowing), near (it is meant to be close to things: no climbing over them). True on arrival. */
 function _glFly(c, W, dt, tx, ty, tl, o) {
   o = o || {};
+  c.aim = { k: 1, t: c.t, x: tx, y: ty, l: tl, o };   // (where it is going, as the friend's page is told it: 94-garden-live-6life.js)
   const G = GARDEN_WORLD, S = c.S, dxp = (tx - S.x) * G.cellW, dyp = (ty - S.y) * G.cellH, d = Math.hypot(dxp, dyp) || 0.001;
   const base = (c.def.speed || 1) * G.cellW * (c.boost || 1);
   const sp = o.keep ? base : Math.min(base, (o.arrive ? 10 : 20) + d * 2.1);
@@ -245,6 +246,7 @@ function _glRouteToFoot(c, W, o) {
 function _glFollow(c, W, dt, speed) {
   const G = GARDEN_WORLD, S = c.S, f = c.def.foot;
   if (!c.path || !c.path.length) return true;
+  c.aim = { k: 3, t: c.t, v: speed };
   const t = c.path[0], dxp = (t.x - S.x) * G.cellW, dyp = (t.y - S.y) * G.cellH, d = Math.hypot(dxp, dyp), step = speed * G.cellW * dt;
   if (d <= Math.max(step, 0.8)) { S.x = t.x; S.y = t.y; c.path.shift(); return !c.path.length; }
   const nx = S.x + dxp / d * step / G.cellW, ny = S.y + dyp / d * step / G.cellH;
@@ -283,6 +285,7 @@ function _glHopSpot(c, W, p) {
 function _glSwim(c, W, dt, tx, ty, speed) {
   const G = GARDEN_WORLD, S = c.S, dxp = (tx - S.x) * G.cellW, dyp = (ty - S.y) * G.cellH, d = Math.hypot(dxp, dyp), step = Math.min(d, speed * G.cellW * dt);
   if (!d || step <= 0) return;
+  c.aim = { k: 5, t: c.t, x: tx, y: ty, v: speed };
   const nx = S.x + dxp / d * step / G.cellW, ny = S.y + dyp / d * step / G.cellH;
   _glFaceFrom(c, dxp);
   if (W.water(nx, ny)) { S.x = nx; S.y = ny; } else { c.mem.tx = 0; }

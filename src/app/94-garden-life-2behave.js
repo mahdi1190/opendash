@@ -80,6 +80,7 @@ const GARDEN_LIFE_BEHAVIOURS = {
       const r = (p.r || 1) * (1 + 0.25 * Math.sin(c.t * 0.7)), top = o.top;
       const tl = p.slow ? Math.max(8, (c.def.alt || 20) + 10 * Math.sin(c.t * 0.5)) : Math.max(10, top.lift * 0.95 + 8 * Math.sin(c.t * 1.7));
       _glFly(c, W, dt, top.x + Math.cos(c.mem.a) * r, top.y + Math.sin(c.mem.a) * r * 0.55, tl, { keep: true, near: true });
+      c.aim = { k: 2, t: c.t, x: top.x, y: top.y, l: top.lift, a: c.mem.a, d: c.mem.dir, r: p.r || 1, s: !!p.slow };   // (a round, not a straight line: told as such)
       return c.mem.t > c.mem.dur;
     },
   },

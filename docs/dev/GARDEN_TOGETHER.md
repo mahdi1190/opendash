@@ -1089,3 +1089,13 @@ What opens a direct channel, what does not, and what happens when a home's addre
 - The sign: "Reconnecting…" after 2.5 s without a word by any road, "Through the relay" when the relay carries, "Direct" when they are heard in the channel again. It used to go on saying "Direct, 34 ms" all the while.
 
 To see it: `node tools/bad-line.mjs say move` (both homes get another address: every way that stands is dead for good, and new ones work).
+
+## 39. What moves by itself is in one place on both pages (4.11.5)
+
+Three ways, in this order of choice:
+
+1. **By clock and seed.** Trams, the train, boats, carts, the balloon, the villagers, the people of the streets, the parcel goose, fish, the harbour seal: each page works the place out from `gardenSeconds()` (one clock for both) and from the map. Nothing is sent. A timer of the page's own, `Math.random` or `Date.now` in such code parts the pages at once.
+2. **By the host's path.** The wandering animals (`_glc`, `94-garden-live-6life.js`) have a mind and live round the host, so the host tells where each one goes and by which mover, with the garden's time (`a` in `gl:cr`, `_glcAim`), and the friend's page runs the same mover from there. The host runs the told path beside the real one and says a word only when they would part by a quarter of a cell. An animal on its way out is told until it has faded.
+3. **By words only** (a place, eased after): only for older apps, which leave `a` out. It is seconds late.
+
+**What is kept must not depend on when it was first asked.** The people of the streets went other ways on the two pages, by up to 28 cells, with one clock and one seed: their stopping places and corners were worked out once and kept, one page had asked before the trees were set out and the other after; and what somebody had built stood in the way on one page only. So the town reckons its ways with `_ctyMap(x, y, m)`, the map alone (`L.base`: no built thing, no felled tree missing), and `_ctyNews()` throws the kept answers away when the ground changes. `_ctyFoot` is what stands there now; it is for stepping aside, never for a way that both pages must agree on. A search between two points always starts from the same end.
