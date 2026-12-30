@@ -10,6 +10,19 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.3] - 2026-12-30
+
+Play this with a friend only when both of you have it: the map has changed.
+
+### Fixed
+- **Fewer stops for whoever hosts**: less than half as many in our walk through town.
+- **Your back to a wall**: the view rises over your head, and you no longer vanish.
+- **In a room** you get to where you clicked, round the furniture, and stop when you can get no nearer. You can get past every game bench.
+- **Doors over a drop** have steps: the mill, the chapel and others.
+- **Boat landings** at the small country piers have their boards above the lake.
+- **The green before your home**: the cottage has its fence and its gate on the lane, and a plank bridge crosses the stream on the coast walk.
+- **Gardens you have left** are let go of, so a long evening of visits no longer fills the memory.
+
 ## [4.11.2] - 2026-12-30
 
 ### Fixed
