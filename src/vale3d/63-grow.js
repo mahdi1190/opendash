@@ -13,7 +13,7 @@ V.STATE = V.STATE || {};
 const { sin, cos, PI } = Math, OAK = ['#7a5636', '#8d6843', '#a17c52', '#694a30'], DARK = '#463425', SLATES = ['#5a666e', '#4c585f', '#677178', '#707a74'], BONE = '#e4dac0', IRON = '#4a4c4e', BRASS = '#c2943c', M = V.model;
 const pk = (k, L) => L[k.R() * L.length | 0], j = (k, a) => (k.R() - .5) * 2 * a;
 const shadeOf = (c, f) => '#' + new THREE.Color(c).multiplyScalar(f).getHexString();
-const tufts = (k, n, w, d) => { for (let i = 0; i < n; i++) { const a = k.R() * TAU, x = cos(a) * w, z = sin(a) * d; for (let q = 0; q < 4; q++) { const l = .08 + k.R() * .1, b = k.R() * TAU; k.tube([[x, -.01, z], [x + cos(b) * .02, l * .6, z + sin(b) * .02], [x + cos(b) * .06, l, z + sin(b) * .06]], [.011, .008, .002], pk(k, ['#66803f', '#7d9548', '#55703a']), { seg: 3 }); } } };
+const tufts = (k, n, w, d) => { for (let i = 0; i < n; i++) { const a = k.R() * TAU, x = cos(a) * w, z = sin(a) * d; for (let q = 0; q < 3; q++) { const l = .10 + k.R() * .1, b = k.R() * TAU; k.tube([[x, -.01, z], [x + cos(b) * .02, l * .6, z + sin(b) * .02], [x + cos(b) * .06, l, z + sin(b) * .06]], [.020, .022, .004], pk(k, ['#7fae45', '#98c457', '#64983f']), { seg: 3 }); } } };
 const plank = (k, x, y, z, w, h, d, i, o) => k.box(w, h, d, OAK[i % 4], Object.assign({ x, y, z, r: .01, lite: 1, vary: .08 }, o));
 
 /* ---------- jars and dishes ---------- */
