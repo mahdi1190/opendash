@@ -20,7 +20,7 @@ class Wanderer {
   constructor(s, id, K) {
     this.svg = s.svg; this.s = s; this.id = id; this.r = {}; this.h = K.b ? .25 : .5; this.bug = !!K.b;
     if (K.b) { this.b = V.bug(K.b); if (!this.b.root.parent) S.actors.add(this.b.root); } else this.b = K.v ? V.critter(K.v) : V.petFor(K.p);
-    this.root = this.b.root; this.k = this.root.scale.x * (K.s || 1); this.root.scale.setScalar(.001); this.y = null; this.c = null; this.big = 0;
+    this.root = this.b.root; this.k = this.root.scale.x * (K.s || 1) * (K.b ? .66 : 1);   /* (an insect is an insect, not a kite) */ this.root.scale.setScalar(.001); this.y = null; this.c = null; this.big = 0;
   }
   draw(svg) { this.svg = svg; }
   at(x, y, lift) { this.p = [x, y, lift || 0]; }
@@ -29,7 +29,7 @@ class Wanderer {
     const c = this.c, [x, y, l] = this.p, r = motion(this.r, x, y, dt), air = c ? c.medium === 'air' && c.clip !== 'rest' && c.clip !== 'preen' && c.clip !== 'sleep' : l * LIFT > .1, wet = c && c.medium === 'water', g = V.stand(x, y, 0);
     // what is under it: a rail, a roof, a branch it has come down on; over it when it flies
     let top = null; if (l > 1 || air) { try { top = V.topOf(x, y); } catch (e) { top = null; } } let to = g + (air ? Math.max(l * LIFT, this.bug ? .35 : .5) : 0); if (top != null && top > g + .15) to = Math.max(to, top + (air ? .25 : 0)); if (this.y == null || Math.abs(this.y - to) > 6) this.y = to; this.y = lerp(this.y, to, 1 - Math.exp(-dt * (air ? 3 : 7)));
-    this.big = lerp(this.big, c && c.fade != null ? clamp(c.fade, 0, 1) : 1, 1 - Math.exp(-dt * 6)); this.root.visible = this.big > .03 && !V.underground; this.root.scale.setScalar(Math.max(.001, this.k * this.big)); if (!this.root.visible) return;
+    this.big = lerp(this.big, c && c.fade != null ? clamp(c.fade, 0, 1) : 1, 1 - Math.exp(-dt * 6)); this.root.visible = this.big > .03 && !V.underground && !(this.bug && this.root.position.distanceTo(S.camera.position) < Math.min(1.6, S.cam.arm * .5)); this.root.scale.setScalar(Math.max(.001, this.k * this.big)); if (!this.root.visible) return;
     const pose = r.sp > .15 ? 'idle' : c ? ABOUT[c.clip] || 'idle' : 'idle', up = this.y - g;
     if (this.bug) this.b.set({ x, y, yaw: r.yaw, ground: g, lift: up, resting: !air && r.sp < .2 }); else this.b.set({ x, y, yaw: r.yaw, speed: r.sp, pose, ground: air || wet ? g : this.y, lift: air ? Math.max(.12, up) : 0 });
     this.b.frame(dt, t);

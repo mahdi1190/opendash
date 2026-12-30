@@ -15,6 +15,6 @@
     const B = typeof _adr !== 'undefined' && !V.underground && !(V.inside && V.inside.on) ? _adr.bow : null, left = B ? (B.until - performance.now()) / 1000 : 0;
     k += ((B && left > 5 ? 1 : 0) - k) * Math.min(1, dt * .5); if (!B && k < .01) { if (mesh) mesh.visible = false; k = 0; return; }
     if (B && key !== B.i) { key = B.i; if (!mesh) S.scene.add(mesh = make()); const s = V.sky && V.sky.sun ? V.sky.sun.dir : { x: 1, z: 0 }, a = Math.atan2(s.x, s.z), c = Math.cos(a), t = -Math.sin(a), y = V.height(B.x, B.y); mesh.rotation.set(0, a, 0); mesh.position.set(B.x + c * (R - W / 2), (Number.isFinite(y) ? y : 0) - 1, B.y * ZS + t * (R - W / 2)); }
-    if (mesh) { mesh.visible = true; mesh.material.opacity = .3 * k * (1 - .85 * (V.sky && V.sky.night || 0)); }
+    if (mesh) { mesh.visible = true; mesh.material.opacity = .34 * k * (1 - .85 * (V.sky && V.sky.night || 0)); }
   } });
 }
