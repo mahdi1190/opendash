@@ -144,7 +144,7 @@ function gardenSpecPin(key) {
   if (!cur[k].includes(r.i)) { const t = gardenShowToggle(kind, r.i); if (!t.ok) return t; }
   const p = Object.assign({}, g.prefs.showSp); p[k] = Object.assign({}, p[k], { [r.i]: key });
   g.prefs.showSp = p; _gdSave(); _gdEmit('show', { kind, id: r.i });
-  setTimeout(() => { try { if (_gll.role === 'host' && _glh.on && _glhAnyone()) for (const A of _gll.actors.values()) if (A.f) _glhSendSnap(A.f); } catch (e) { /* the next visit has it */ } }, 300);   // friends in the garden see it now (section 22)
+  setTimeout(() => { try { if (_gll.role === 'host') _glhSnapAll(); } catch (e) { /* the next visit has it */ } }, 300);   // friends in the garden see it now (section 22)
   return { ok: true, msg: '' };
 }
 function gardenSpecIsPinned(key) { return _gspPinned(_gdG()).has(key) && (() => { const r = _gdG().sp[key]; return !!r && gardenShowGet()[r.k].includes(r.i); })(); }

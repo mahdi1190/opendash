@@ -188,7 +188,7 @@ All are friends kinds with a strict schema (`lib/friends/live.mjs`): ids, cells 
 | `gl:do` | V to H | `{s, q, i, t, p?, x?, y?, r?, k?, item?, to?}`: an intent; `i` is the sender's id for it (exactly once; `[0-9a-z]{6,24}`, so it can never look like a credential when it syncs) |
 | `gl:res` | H to V | `{s, q, i?, w, t, ok, why?, ...}`: what happened, to everyone (a refusal only to the sender) |
 | `gl:d` | H to V | `{s, q, ops}`: the garden changed: rows added, changed, removed |
-| `gl:snap` | H to V | `{s, q, n, of, d}`: the garden as it is now, in pieces of 3,600 characters |
+| `gl:snap` | H to V | `{s, q, n, of, d}`: the garden as it is now, in pieces of 3,600 characters. With `p` in it: only the parts named there (section 37) |
 | `gl:lv` `gl:bye` `gl:ping` | | the level changed; I left, you were sent home, that is your share of the relay today, or (`why: again`) I do not know that session, knock again; still here? |
 | `gl:q` | V to H | `{i, t, p, x, y, r?, at}`: **not live**: done on the saved copy, to wait for the host (section 10). The same fields and id as `gl:do` |
 | `gl:perm` `gl:ask` | H to V, V to H | **not live**: `{lv, q}` what you may do in my garden, told when it changes and at a knock, so you know when I am out; `{v}` may I do more? It shows at the gate |
@@ -1054,3 +1054,15 @@ The pieces of a room are kept in one order on every screen (by their id), so who
 - When it does go while the relay's room stands, nothing is asked for from the start: every word has a number and what is missing is asked for (`createHeal`).
 - After any gap both pages look each other over by themselves (`gardenLookOver`, 94-garden-live-8sync.js; what is compared and what is not stands at its top). Rows for the play log: `whole` {why, ms} and `differ` {what}.
 - `tools/bad-line.mjs` puts delay, jitter, loss and gaps between two test pages, on both roads.
+
+## 37. Only the parts that changed
+
+The host looks at its garden every 3 s, row by row (`_glhWorldRows`), plants and decorations left out (those go as `gl:d`). A change used to send the whole garden to everyone: one piece on a sandcastle, one hoed cell, one fish caught. Now it sends the rows that changed.
+
+- **Who may have parts.** A guest's page says `pt: 1` in its look, and `gl:me` carries it. A guest that does not say so (an older version) gets the whole garden as before; an older host drops the word and sends the whole.
+- **What goes.** `gl:snap` with `p`: the names of the rows, and the garden with just those rows and the few every garden must have (`SNAP_BASE`). A row named in `p` and absent from the garden is gone. The land's rows (`_GLH_LAND`) go together.
+- **What the guest does.** `_glvPartIn` puts the named rows into the copy it holds. With no copy yet it waits for the whole one.
+- **Whole all the same:** on arrival, when a guest asks after a sum that does not agree, and after a send that failed.
+- **In the page's queue** a waiting snapshot is replaced by the newer one, whose list is then both lists together; a whole one stays whole.
+
+A new row in `gardenSnapshot` needs nothing more: it is compared and sent by its name. Code that changes such a row calls `_glhSnapAll()` if it cannot wait 3 s, never `_glhSendSnap` in a loop.

@@ -43,7 +43,7 @@ let _gcaShowT = 0;
 function gardenCatchShowSoon() {
   _gcaDirty();
   if (_gcaShowT) return;
-  _gcaShowT = setTimeout(() => { _gcaShowT = 0; try { if (typeof _gll !== 'undefined' && _gll.role === 'host' && _glh.on && _glhAnyone()) for (const A of _gll.actors.values()) if (A.f) _glhSendSnap(A.f); } catch (e) { /* the next visit has it */ } }, 20000);
+  _gcaShowT = setTimeout(() => { _gcaShowT = 0; try { if (typeof _gll !== 'undefined' && _gll.role === 'host') _glhSnapAll(); } catch (e) { /* the next visit has it */ } }, 20000);
 }
 
 /* ---------- what you have on ---------- */
