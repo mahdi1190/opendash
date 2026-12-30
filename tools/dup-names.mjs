@@ -14,7 +14,7 @@ let bad = 0; const say = (what, name, L) => { bad++; console.log(`${what} ${name
   for (const [n, L] of at) { if (L.length < 2) continue; const rest = L.slice(1).filter(([, s]) => { const first = s.search(new RegExp(`(^|[^\\w$.])V\\.${esc(n)}\\s*=[^=>]`)), reads = new RegExp(`(=|\\(|,|\\{|\\?|&&|\\|\\||return)\\s*V\\.${esc(n)}\\b(?!\\s*=[^=])`).test(s.slice(0, first + 1)) || new RegExp(`[\\w$]+\\s*=\\s*V\\.${esc(n)}\\b\\s*[;,]`).test(s); return !reads; }); if (rest.length && !KNOWN.has(n)) say('V.', n, L.map(q => q[0])); }
 }
 {
-  const at = new Map(); for (const [f, raw] of read('src/app')) for (const m of strip(raw).matchAll(/^(?:async )?function\*? ([A-Za-z_$][\w$]*)/gm)) (at.get(m[1]) || at.set(m[1], []).get(m[1])).push(f);
-  for (const [n, L] of at) if (L.length > 1) say('function', n, L);
+  const at = new Map(); for (const [f, raw] of read('src/app')) { const s = strip(raw); for (const m of s.matchAll(/^(?:async )?function\*? ([A-Za-z_$][\w$]*)/gm)) (at.get(m[1]) || at.set(m[1], []).get(m[1])).push(f + ':' + s.slice(0, m.index).split('\n').length); }
+  for (const [n, L] of at) if (L.length > 1) say(new Set(L.map(q => q.split(':')[0])).size === 1 ? 'TWICE IN ONE FILE, the last one counts: function' : 'function', n, L);
 }
 console.log(bad ? `${bad} name(s) given twice` : 'no name given twice'); process.exit(bad ? 1 : 0);
