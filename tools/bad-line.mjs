@@ -112,9 +112,9 @@ export async function badLine({ relay = null, pages = null, control = 0, delay =
     gap(q) { const ms = Math.min(120000, num(q.ms, 3000)); if (q.road !== 'direct' && R) for (const l of R.lines()) l.gap(ms); if (q.road !== 'relay') two.forEach((l, i) => { if (!q.side || (q.side === 'a') === (i === 0)) l.gap(ms); }); return { gap: ms }; },
     async hide(q) {   // (a real tab in front, so the browser itself slows the page down)
       const p = page(q), ms = Math.min(300000, num(q.ms, 20000)), hid = async () => { const r = await p.send('Runtime.evaluate', { expression: 'document.hidden', returnByValue: true }); return !!(r.result && r.result.value); };
-      await p.send('Emulation.setFocusEmulationEnabled', { enabled: false }); const t = await p.send('Target.createTarget', { url: 'about:blank' }); await sleep(600); const was = await hid();
-      setTimeout(async () => { await p.send('Target.closeTarget', { targetId: t.targetId }); await p.send('Page.bringToFront'); await p.send('Emulation.setFocusEmulationEnabled', { enabled: true }); }, ms);
-      return { hidden: was, ms, ...(was ? {} : { note: 'the browser still calls this page visible: nothing was tried' }) };
+      await p.send('Emulation.setFocusEmulationEnabled', { enabled: false }); const i = (await p.send('Target.getTargetInfo')).targetInfo || {}, t = await p.send('Target.createTarget', { url: 'about:blank', ...(i.browserContextId ? { browserContextId: i.browserContextId } : {}) }); await sleep(600); const was = await hid();   // (the tab must open in the page's own window; the page is never told to look focused again: that would hold for good)
+      setTimeout(async () => { if (t.targetId) await p.send('Target.closeTarget', { targetId: t.targetId }); await p.send('Page.bringToFront'); }, ms);
+      return { hidden: was, ms, ...(was ? {} : { note: 'still visible: another connection to this page has focus emulation on; switch it off there first' }) };
     },
     stop(q) { const p = page(q), ms = Math.min(120000, num(q.ms, 4000)); p.send('Runtime.evaluate', { expression: `{const t=performance.now();while(performance.now()-t<${ms});}` }); return { stopped: ms }; },
     drop() { if (R) R.drop(); return { dropped: !!R }; },
