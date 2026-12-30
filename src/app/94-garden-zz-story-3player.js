@@ -120,7 +120,7 @@ function _usActorOf(tag) { try { if (tag === 'host' && _usRole() === 'own') retu
 /** Someone here has begun a scene. Near by you are in it at once; far away (or with your hands full) a card brings the picture to you; a heavy one asks each of you, wherever you are. */
 function _usAskIn(id, x, seq, tag) {
   const s = US_SCENES[id]; if (!s || _usp.R || !usDark() && !usForAll(id)) return; const go = () => { _usWatchOff(); _usbJoin(id); usDo({ o: 'scene', k: id, a: 'join' }); }; if (s.heavy) { _usOffer(s, go, true); return; }
-  const A = _usActorOf(tag || 'host'), here = A && Math.hypot(A.x - _gw.px, (A.y - _gw.py) * .8) < US_TOGETHER.near && !A.rm === !(typeof _grm !== 'undefined' && _grm.on), busy = _usp.card || typeof gardenWorldCovered === 'function' && gardenWorldCovered() || typeof _vn !== 'undefined' && _vn.me; if (here && !busy) go(); else _usWatch(id, tag || 'host', go);
+  const A = _usActorOf(tag || 'host'), here = A && Math.hypot(A.x - _gw.px, (A.y - _gw.py) * .8) < US_TOGETHER.near && !A.rm === !(typeof _grm !== 'undefined' && _grm.on), busy = _usp.card || typeof gardenWorldCovered === 'function' && gardenWorldCovered() || typeof vnBusy === 'function' && vnBusy(); if (here && !busy) go(); else _usWatch(id, tag || 'host', go);
 }
 /** "Watch with Kit": a click, and the picture comes to you wherever you are. It stays as long as the scene does. */
 function _usWatch(id, tag, go, who, what) {

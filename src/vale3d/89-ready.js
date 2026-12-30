@@ -33,7 +33,8 @@ const show = (w) => { w.m.layers.mask = w.mask; };
 const missing = (m) => { const P = []; for (const q of m.castShadow && !Array.isArray(m.material) ? [m.material, depthOf(m)] : mats(m)) { const X = q && r.properties.get(q).programs; if (X) for (const p of X.values()) if (!p.isReady()) P.push(p); } return P; };
 /** What it has just been asked for: the program each of its surfaces, and its shadow, will be drawn with here. */
 const madeOf = (m) => { const P = []; for (const q of m.castShadow && !Array.isArray(m.material) ? [m.material, depthOf(m)] : mats(m)) { const a = q && r.properties.get(q), p = a && a.currentProgram; if (p) P.push(p); if (q && q.transparent && q.side === THREE.DoubleSide && a.programs) for (const o of a.programs.values()) P.push(o); } return P; };
-const hold = (m, P, mask) => { if (mask) { wait.push({ m, P, mask, t: V.t || 0 }); m.layers.mask = 0; } };
+/** Is it the body of somebody who plays? They are never put aside: what they are drawn with is asked for at once. */ const plays = (m) => { const a = m.isSkinnedMesh && m.parent && m.parent.actor; return !!a && a.first === 1; };
+const hold = (m, P, mask) => { if (mask && !plays(m)) { wait.push({ m, P, mask, t: V.t || 0 }); m.layers.mask = 0; } };
 /* What is too far off, or out of sight, to be waited for when the garden opens: put away, and asked for afterwards, a few surfaces at a time, nearest first, so the card makes first what you see first. */
 const later = [], laterBy = new Map(), _sp = new THREE.Vector3(), tuck = (g, m) => { if (m.layers.mask) g.ms.push([m, m.layers.mask]); m.layers.mask = 0; };
 function howFar(m) { for (let o = m; o; o = o.parent) if (!o.visible) return 1e6; if (m.isInstancedMesh || !m.frustumCulled || !m.geometry) return 0; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, f = U.uFocus.value; if (!b || !(b.radius > 0)) return 0; _sp.copy(b.center).applyMatrix4(m.matrixWorld); return Math.hypot(_sp.x - f.x, _sp.z - f.z) - b.radius * m.matrixWorld.getMaxScaleOnAxis(); }
@@ -73,7 +74,7 @@ function sendSome() {
 }
 /** What has been hung in the garden since the last time: its programs are asked for, and it stays out of sight until they are there. */
 function takeFresh() {
-  if (!fresh.length) return; const L = [], N = []; for (const o of fresh.splice(0)) if (o.parent && rooted(o)) each(o, (m, k) => { const g = laterBy.get(k); if (g) { tuck(g, m); return; } if (!known.has(k)) { known.add(k); L.push(m); } N.push(m); });
+  if (!fresh.length) return; const L = [], N = []; for (const o of fresh.splice(0)) if (o.parent && rooted(o)) each(o, (m, k) => { const g = laterBy.get(k); if (g) { if (plays(m)) L.push(m); else tuck(g, m); return; } if (!known.has(k)) { known.add(k); L.push(m); } N.push(m); });
   if (L.length) begin(L); if (N.length && r.info.programs.some(p => !p.isReady())) for (const m of N) { const P = missing(m); if (P.length) hold(m, P, m.layers.mask); }
 }
 /** A new picture on a new canvas: nothing is known of it yet. */

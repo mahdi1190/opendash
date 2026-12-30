@@ -23,7 +23,7 @@ function _flmRow() { const r = coGet('film.s'), m = r && FLM_ROW.exec(r.v); retu
 function filmPos() { const r = _flmRow(); if (!r) return { on: false, at: 0, over: false, idle: true }; if (!r.run) return { on: false, at: Math.max(0, Math.min(FLM.mains - .1, r.q)), over: false, idle: false }; const at = _flmNow() - r.q; return at >= FLM.mains + 14 ? { on: false, at: 0, over: true, idle: true } : { on: at < FLM.mains, at: Math.min(at, FLM.mains - .02), over: at >= FLM.mains, idle: false }; }
 const _flmPut = (how, q) => coSet('film.s', 1, { v: how + ';' + (Math.round(q * 100) / 100), ttl: how === 'run' ? 4200 : 86400 });
 /** Is a friend in here with me? Then the film belongs to the room, not to me. */
-const filmCompany = () => { try { return _grm.on && _grm.m.size > 0; } catch (e) { return false; } };
+const filmCompany = () => { try { if (!_grm.on || !_grm.R) return false; for (const A of _gll.actors.values()) if (!A.me && (A.inN != null ? A.inR : A.rm) === _grm.R.id) return true; return false; } catch (e) { return false; } };   // (by the room they say they are in, not by the figure: a figure can be missed for a moment, and then the film would stop for them as you leave)
 function filmPlay(at) { const P = filmPos(); if (P.on) return; const cold = P.idle || P.over; at = Math.max(0, Math.min(FLM.mains - 2, Number(at) || 0)); _flmPut('run', _flmNow() - at + (cold ? FLM.lead : 0)); gardenSfx('open'); _flmHud(); }
 function filmPause() { const P = filmPos(); if (!P.on || filmCompany()) return; _flmPut('stop', Math.max(0, P.at)); _flmKeep(Math.max(0, P.at)); gardenSfx('tab'); _flmHud(); }
 function filmSeek(at) { const P = filmPos(); if (filmCompany() || P.idle && !P.on) return; at = Math.max(0, Math.min(FLM.mains - 1, at)); _flmPut(P.on ? 'run' : 'stop', P.on ? _flmNow() - at : at); _flmKeep(at); _flmHud(); }
@@ -63,7 +63,18 @@ function flmDoor(inward) {
 
 /* ---------- the seats ---------- */
 /** Which seat somebody holds: mine by my own word, a friend's by where they are (nobody can stand on a seat). */
-function filmSeatOf(M, me) { if (me) return _flm.seat; if (!M) return -1; for (const s of FLM_SEATS) { const p = vnPx(_flmH(), s.x, s.z); if (Math.abs(M.x - p.x) < 5 && Math.abs(M.y - p.y) < 5) return s.i; } return -1; }
+function filmSeatOf(M, me) { if (me) return _flm.seat; if (!M) return -1; if (M.seat9 != null) return M.seat9; for (const s of FLM_SEATS) { const p = vnPx(_flmH(), s.x, s.z); if (Math.abs(M.x - p.x) < 5 && Math.abs(M.y - p.y) < 5) return s.i; } return -1; }
+/* Which seat somebody is in goes with every word of where they are (p: 'seat-12'). By their place alone it was never found: a place is told in steps of sixteen and kept clear of the
+   furniture, and a seat is furniture. So a friend was never seen sitting, and both could have one seat. */
+{ /* eslint-disable no-func-assign */
+  const send0 = _grmSend, hear0 = gardenRoomHear, say = (v, m) => Math.max(0, Math.min(m, Math.round(v / GRM.U)));
+  _grmSend = function (x, y, e) { if (e === 'out' || !_flmIn() || _flm.seat < 0) return send0(x, y, e); try { gardenLiveFx('hall', e || 'at', { i: _grm.R.id, tt: gardenRoomCount(_grm.R.id), x: say(x, 59), y: say(y, 37), p: 'seat-' + _flm.seat }); } catch (err) { /* only a message */ } };
+  gardenRoomHear = function (A, ev) {
+    hear0(A, ev); if (!A || A.me || !ev || ev.e !== 'in' && ev.e !== 'at' || ev.i !== 'venue-screenone' || !_flmIn() || A.inN != null && ev.tt !== A.inN) return; const Q = _grm.m.get(A.w), m = /^seat-(\d{1,2})$/.exec(ev.p || ''), s = m && FLM_SEATS[+m[1]], was = Q && Q.seat9 >= 0 ? FLM_SEATS[Q.seat9] : null; if (!Q) return;
+    if (s) { const p = vnPx(_flmH(), s.x, s.z); Q.seat9 = s.i; Q.x = p.x; Q.y = p.y; Q.tx = Q.ty = null; } else if (was) { const p = vnPx(_flmH(), was.lx, was.z); Q.seat9 = -1; Q.x = p.x; Q.y = p.y; } else if (A.inN != null) Q.seat9 = -1;   // (up again: from the lane beside it)
+  };
+  /* eslint-enable no-func-assign */
+}
 function _flmTaken() { const T = new Set(FLM_FOLK.map(q => q[1])); for (const M of _grm.m.values()) { const s = filmSeatOf(M); if (s >= 0) T.add(s); } return T; }
 /** Everything there is to use in here. A spot is where your feet go (the rooms' engine walks to 26 pixels in front of it). */
 function _flmSpots() {
@@ -94,6 +105,7 @@ function filmFill(on) { if (_flm.seat < 0) return; const v = on == null ? !_flm.
 }
 function _flmEsc() { if (_flm.full) filmFill(false); else filmUp(); }
 function _flmFrame(dt) {
+  if (_flm.seat >= 0) for (const Q of _grm.m.values()) if (Q.seat9 === _flm.seat && !Q.off && Q.w < _ctuSlot()) { filmUp(); _grmSay('You both went for that seat. They were quicker.'); break; }
   const P = filmPos(), V = _flmV(), now = performance.now(), it = P.on || !P.idle && !P.over; void dt; if (typeof filmSoundTick === 'function') { if (P.on && P.at >= 0 && V) filmSoundTick(P.at, true, _flm.seat >= 0 ? 1 : .72); else if (it || P.over) filmSoundTick(Math.max(0, P.at), false); else filmSoundStop(); }
   if (P.on && P.at > 0 && now - _flm.saved > 30000) { _flm.saved = now; _flmKeep(P.at); } if (_flm.seat >= 0 || _flm.el) _flmHud();
 }

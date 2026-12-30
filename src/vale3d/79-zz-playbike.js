@@ -49,6 +49,8 @@ function rival(R, n, B, dt, seen) {
   if (r.a) { r.a.set({ x: B.x, y: B.y, yaw: Math.PI / 2 - B.h, speed: 0, pose: B.v < .15 ? 'cyclestand' : 'cycle', lift: 0, ground: F.g, look: 0 }); r.a.yaw = Math.PI / 2 - B.h; r.a.gy = F.g; r.a.frame(dt, V.t); lay(r.a, F); }
 }
 (V.litOf = V.litOf || []).push((r) => { const m = /^bike-(rack|left):(.+)$/.exec(r.key); if (!m) return null; const o = m[1] === 'rack' ? racks.get(m[2]) || racks.get(Number(m[2])) : (USE.get('l' + m[2]) || {}).root; return o ? V.nodeThing(r.key, o.g || o) : null; });
+/* (to your feet a rack full of bicycles is one low block: between hoops, wheels and handlebars you stuck fast) */
+const block = (g) => { const o = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(2.1, .62, 1.2), new THREE.MeshBasicMaterial()); m.position.set(0, .31, -.15); o.add(m); o.position.copy(g.position); return o; };
 const racks = new Map(), STILL = { lean: 0, cr: .6, roll: 0, v: 0, w: 0, load: 0 }; let tick = 0;
 PL.each((dt) => {
   if (typeof gardenBike !== 'function' || typeof LV === 'undefined') return; const seen = new Set(), mine = _lp.r && _lp.r.kind === 'bike' ? _lp.r : null, F = mine && (mine.bike || _bkOf(mine.on)); if (mine && mine.bike) ride('me', mine.bike, dt, seen); if (LV.me) lay(LV.me, F, mine && !mine.bike);
@@ -57,6 +59,6 @@ PL.each((dt) => {
   for (const R of _vn.on.values()) if (R.g === 'courier' && R.ph === 'play' && R.st) R.seats.forEach((q, n) => { if (q.w < 0 && R.st.v[n] && R.st.v[n].x) rival(R, n, R.st.v[n], dt, seen); });
   for (const [k, r] of RIV) if (!seen.has(k)) { if (r.a) r.a.remove(); RIV.delete(k); }
   for (const [k, B] of USE) if (!seen.has(k)) { S.actors.remove(B.root); USE.delete(k); }
-  if ((tick -= dt) > 0) return; tick = .7; const have = new Set(); if (!(typeof gardenLayer === 'function' && gardenLayer())) for (const T of playTowns()) { if (Math.hypot(T.bx - f.x, T.by * ZS - f.z) > 60) continue; const q = _bkRack(T); if (!q) continue; have.add(T.i); if (racks.has(T.i)) continue; const g = new THREE.Group(); g.add(PL.prop('bikerack', RACK)); [-.68, 0, .68].forEach((x, i) => { const B = PL.bike(); B.set(x, 0, -.18, i === 1 ? Math.PI : 0, Object.assign({}, STILL, { lean: .05, w: i ? .5 : -.4 }), 0); g.add(B.root); }); g.position.set(q.x, V.stand(q.x, q.y, 0), q.y * ZS); S.actors.add(g); racks.set(T.i, g); if (V.solid) V.solid.extra.set('bike rack:' + T.i, g); } for (const [i, g] of racks) if (!have.has(i)) { S.actors.remove(g); racks.delete(i); if (V.solid) V.solid.extra.delete('bike rack:' + i); }
+  if ((tick -= dt) > 0) return; tick = .7; const have = new Set(); if (!(typeof gardenLayer === 'function' && gardenLayer())) for (const T of playTowns()) { if (Math.hypot(T.bx - f.x, T.by * ZS - f.z) > 60) continue; const q = _bkRack(T); if (!q) continue; have.add(T.i); if (racks.has(T.i)) continue; const g = new THREE.Group(); g.add(PL.prop('bikerack', RACK)); [-.68, 0, .68].forEach((x, i) => { const B = PL.bike(); B.set(x, 0, -.18, i === 1 ? Math.PI : 0, Object.assign({}, STILL, { lean: .05, w: i ? .5 : -.4 }), 0); g.add(B.root); }); g.position.set(q.x, V.stand(q.x, q.y, 0), q.y * ZS); S.actors.add(g); racks.set(T.i, g); if (V.solid) V.solid.extra.set('bike rack:' + T.i, block(g)); } for (const [i, g] of racks) if (!have.has(i)) { S.actors.remove(g); racks.delete(i); if (V.solid) V.solid.extra.delete('bike rack:' + i); }
 });
 }

@@ -20,7 +20,13 @@ function _plyMark(x, y) { const C = cityPlan(); let d = 99; for (const m of C &&
 function _plRails(x, y) { const M = window.GardenIslandLayout && window.GardenIslandLayout.data || {}; let d = 99; for (const [L, k] of [[M.tram && M.tram.line, 1.7], [M.rail && M.rail.line, 2.4]]) for (let i = 1; L && i < L.length; i++) { if (Math.min(Math.abs(L[i][0] - x), Math.abs(L[i - 1][0] - x)) > 30 || Math.min(Math.abs(L[i][1] - y), Math.abs(L[i - 1][1] - y)) > 30) continue; const ax = L[i - 1][0], ay = L[i - 1][1] * .8, bx = L[i][0] - ax, by = L[i][1] * .8 - ay, u = Math.max(0, Math.min(1, ((x - ax) * bx + (y * .8 - ay) * by) / (bx * bx + by * by || 1))); d = Math.min(d, Math.hypot(ax + bx * u - x, ay + by * u - y * .8) - k); } return d; }
 /** On (or within .6 of) one of the great stairs. */
 const _plStair = (x, y) => (cityPlan() && cityPlan().stairs || []).some(s => { const ax = s.from[0], ay = s.from[1] * .8, bx = s.to[0] - ax, by = s.to[1] * .8 - ay, u = Math.max(0, Math.min(1, ((x - ax) * bx + (y * .8 - ay) * by) / (bx * bx + by * by || 1))); return Math.hypot(ax + bx * u - x, ay + by * u - y * .8) < s.w / 2 + .6; });
-const playStand = (x, y, m) => !_plStair(x, y) && _ctyGraph().open(x, y, m == null ? .35 : m) && _plRails(x, y) > 0 && _plyMark(x, y) > .3;
+/** On (or within .6 of) a way down out of the street, or up from it: an undercroft's stair, a cellar's hatch, a well. (A bar's counter stood across one.) */
+function _plDown(x, y) {
+  const T = window.GardenIslandLayout && window.GardenIslandLayout.data && window.GardenIslandLayout.data.things; if (!T || !T.rows) return false;
+  if (_play.dT !== T) { _play.dT = T; _play.dn = T.rows.filter(r => !r[4] && ((T.kind || {})[T.kinds[r[0]]] || {}).cat === 'link').map(r => { const a = -(r[3] || 0) * Math.PI / 180; return { x: r[1], z: r[2] * .8, c: Math.cos(a), s: Math.sin(a), F: T.kind[T.kinds[r[0]]].foot || [-.6, .6, -.6, .6] }; }); }
+  for (const w of _play.dn) { const dx = x - w.x, dz = y * .8 - w.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const u = dx * w.c - dz * w.s, v = dx * w.s + dz * w.c; if (u > w.F[0] - .6 && u < w.F[1] + .6 && v > w.F[2] - .6 && v < w.F[3] + .6) return true; } return false;
+}
+const playStand = (x, y, m) => !_plStair(x, y) && !_plDown(x, y) && _ctyGraph().open(x, y, m == null ? .35 : m) && _plRails(x, y) > 0 && _plyMark(x, y) > .3;
 /** The open middle of a town: near its square, where the most people could stand round you. { x, y, n: how much of a disc of 7 is free (0 to 1) } */
 function* _plOpenMake(T) {
   const R = 20, F = new Map(), k = (i, j) => i * 64 + j; let b = null, bs = -1e9; for (let i = -R; i <= R; i++) { yield; for (let j = -R; j <= R; j++) if (i * i + j * j <= R * R) F.set(k(i, j), playStand(T.x + i, T.y + j / .8) ? 1 : 0); }
@@ -62,7 +68,7 @@ function _plMenu(T) { _vnh.pick = { menu: _play.offer.filter(o => !o.on || o.on(
 function playPick(T, g) { const i = 'out-' + g + ':' + T.i, had = vnRound(i); if (had && had.ph !== 'end') { vnJoin(i); return; } _vnh.pick = { i, g, out: [T.bx, T.by], at: performance.now() }; vnHud(); }
 const playCompany = () => { if (typeof _gll === 'undefined') return false; for (const A of _gll.actors.values()) if (!A.me && !A.away && Number.isFinite(A.x) && _plD(A.x, A.y, _gw.px, _gw.py) < PLAY.call) return true; return false; };
 function gardenBoardRows(px, py) {
-  const out = []; if (_vnh.pick || vnBusy() || _lp.r) return out; for (const T of playTowns()) { const d = _plD(px, py, T.bx, T.by); if (d > PLAY.board) continue; const R = [..._vn.on.values()].find(q => VENUE_GAMES[q.g].out && _plTownOf(q) === T && q.ph !== 'end' && vnMe(q) < 0), open = R && (R.ph === 'open' ? R.seats.length < VENUE_GAMES[R.g].max : R.seats.some(s => s.w < 0) && _vn.impl[R.g].late !== false), id = 'play-board:' + T.i, s = { x: T.bx, y: T.by };
+  const out = []; if (_vnh.pick || vnBusy() || _lp.r) return out; for (const T of playTowns()) { const d = _plD(px, py, T.bx, T.by); if (d > PLAY.board) continue; const R = [..._vn.on.values()].find(q => VENUE_GAMES[q.g].out && _plTownOf(q) === T && q.ph !== 'end' && vnMe(q) < 0), open = R && vnRoom(R), id = 'play-board:' + T.i, s = { x: T.bx, y: T.by };
     if (open) out.push({ act: id + 'j', key: id + 'j', id: id + 'j', src: id + 'j', kind: 'room', x: T.bx, y: T.by, stand: s, pri: 9, words: `Join ${vnName(R, Math.max(0, R.seats.findIndex(q => q.w >= 0)))}: ${VENUE_GAMES[R.g].name}`, run: () => vnJoin(R.i) }); out.push({ act: id, key: id, id, src: id, kind: 'room', x: T.bx, y: T.by, stand: s, pri: 8, words: 'See what is on', run: () => _plMenu(T) }); } return out;
 }
 { /* eslint-disable no-func-assign */

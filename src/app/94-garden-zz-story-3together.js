@@ -16,7 +16,7 @@ function _usbOv(L) { const out = []; let n = 0; for (const q of [...(L.ov || new
 function _usbOvKeep(L, t) { if (!t) return; L.ov = L.ov || new Map(); for (const q of String(t).split(';')) { const i = q.indexOf('='); if (i > 0) { L.ov.delete(q.slice(0, i)); L.ov.set(q.slice(0, i), q.slice(i + 1)); } } }
 function _usbStep(L, x) { const t = _usbOv(L); return Object.assign({ o: 'step', k: L.id, n: L.seq, x, a: 'in', y: L.hold ? 1 : 0 }, L.y ? { b: 'y' + L.y } : {}, t ? { t } : {}); }
 function _usbOps(g, now) {
-  const L = _usp.lead, out = []; if (_usb.over && now - _usb.over.at < US_BEAT.over && !(L && L.id === _usb.over.k)) out.push(Object.assign({ o: 'over', k: _usb.over.k }, _usb.over.a ? { a: _usb.over.a } : {}));
+  const L = _usp.lead, out = []; if (_usb.over && now - _usb.over.at < US_BEAT.over && !(L && !L.done && L.id === _usb.over.k)) out.push(Object.assign({ o: 'over', k: _usb.over.k }, _usb.over.a ? { a: _usb.over.a } : {}));
   if (!L || L.done || !L.in.size || now - L.at > US_BEAT.live) return out;
   if (!L.in.has(g.tag)) { out.push(g.dark || usForAll(L.id) ? { o: 'scene', k: L.id, n: L.seq, a: L.tag === g.tag ? 'host' : L.tag, x: L.x, y: L.hold ? 1 : 0 } : { o: 'veil', k: L.id }); return out; }
   out.push(_usbStep(L, L.x)); if (L.pick) for (const [t, v] of L.pick) out.push({ o: 'pick', k: L.id, n: L.seq, x: v[0], y: v[1], a: t });

@@ -9,7 +9,7 @@
      V.apartFrom(q, P, x, z)    a step away from the players P [[x, z]..] for somebody at x, z: q.x, q.z
    ============================================================ */
 {
-const AP = { M: new Map(), G: new Map(), stat: { asked: 0, moved: 0 } }, STEP = .72, NEAR = .6, SEATS = .42, cell = (x, z) => Math.floor(x) * 4096 + Math.floor(z), foot = (x, z) => typeof _ctyFoot !== 'function' || _ctyFoot(x, z / ZS);
+const AP = { M: new Map(), G: new Map(), stat: { asked: 0, moved: 0 } }, STEP = .88, NEAR = .74, SEATS = .42, cell = (x, z) => Math.floor(x) * 4096 + Math.floor(z), foot = (x, z) => typeof _ctyFoot !== 'function' || _ctyFoot(x, z / ZS);
 const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; };
 const first = (a, b) => a.rank !== b.rank ? a.rank < b.rank : a.since !== b.since ? a.since < b.since : a.key < b.key;
 const each = (x, z, fn) => { const i = Math.floor(x), j = Math.floor(z); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = AP.G.get(a * 4096 + b); if (L) for (const c of L) if (fn(c)) return true; } return false; };
