@@ -3,7 +3,7 @@
 {
   const BK = ['#93745a', '#80634b', '#a2835f'], MO = ['#6f9f3e', '#87b84c', '#5b8839'], jt = (k, a) => (k.R() - .5) * 2 * a;
   const cap = (k, x, z, h, w, c, lean) => { const lx = jt(k, lean), lz = jt(k, lean); k.tube([[x, -.01, z], [x + lx * .4, h * .55, z + lz * .4], [x + lx, h, z + lz]], [w * .24, w * .17, w * .2], '#d9ccb0', { seg: 6, vary: .06, shade: .3, surf: 'plain' }); k.turn([[w * .16, -.004], [w * .5, -w * .1], [w * .56, -.002], [w * .5, w * .2], [w * .28, w * .37], [0, w * .43]], c, { x: x + lx, y: h, z: z + lz, rx: lz * 2, rz: -lx * 2, seg: 11, vary: .12, shade: .42, surf: 'plain' }); };
-  const moss = (k, x, y, z, r, o) => k.lump(r, MO[Math.floor(k.R() * 3)], Object.assign({ det: 2, x, y, z, sy: .42, lump: .5, vary: .1, shade: .45, surf: 'plain' }, o));
+  const moss = (k, x, y, z, r, o) => k.lump(r, MO[Math.floor(k.R() * 3)], Object.assign({ det: 1, x, y, z, sy: .42, lump: .34, vary: .1, shade: .45, surf: 'plain' }, o));
   const brk = (k, x, y, z, r, a) => k.group({ x, y, z, ry: a }, () => k.turn([[0, -.012], [r * .9, -.012], [r, .004], [r * .75, .022], [0, .036]], ['#b58a58', '#cbb08a', '#8d6a44'][Math.floor(k.R() * 3)], { seg: 12, sz: .8, vary: .1, shade: .2, surf: 'plain' }));
   const limb = (k, L, r, c, o) => { o = o || {}; const n = 7, P = [], W = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([(t - .5) * L, r * (o.up == null ? .55 : o.up) + (o.arch || 0) * Math.sin(t * Math.PI) + jt(k, r * .12), Math.sin(t * 3 + (o.ph || 0)) * L * .035]); W.push(r * (1 - t * (o.thin == null ? .28 : o.thin)) * (1 + jt(k, .06))); } k.tube(P, W, c, { seg: o.seg || 11, surf: 'bark', vary: .06, shade: .4 }); return [P, W]; };
   const MAKE = {
