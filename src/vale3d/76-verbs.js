@@ -185,9 +185,9 @@ V.thing = (kind, id, svg) => {
 };
 const v2 = new THREE.Vector3(), at3 = (p, out) => { const q = typeof p === 'function' ? p() : p; return Array.isArray(q) ? out.set(q[0], q[1], q[2]) : out.copy(q); };
 V.away = (o) => { if (!o) return; if (o.parent) o.parent.remove(o); if (o.userData.card) o.userData.card.remove(); };
-/** Your pocket, your hands, over your head: where things fly to. */
+/** Your pocket, your hands, over your head: where things fly to. (V.over's h is for a crown a little under 1.42; it goes with the head it is over) */
 V.pocket = (a) => { a = a || LV.me; return () => a ? v2.set(a.root.position.x, a.root.position.y + .55, a.root.position.z) : v2.set(0, 0, 0); };
-V.over = (a, h) => { a = a || LV.me; return () => a ? v2.set(a.root.position.x, (a._sea && a._sy != null ? a._sy - .26 : a.root.position.y) + (h || 1.42), a.root.position.z + .05) : v2.set(0, 0, 0); };
+V.over = (a, h) => { a = a || LV.me; return () => a ? v2.set(a.root.position.x, (a._sea && a._sy != null ? a._sy - .26 : a.root.position.y) + V.headTop(a) + (h || 1.42) - 1.42, a.root.position.z + .05) : v2.set(0, 0, 0); };
 /** One step of a timeline: object o through the air. arc (height), spin, s0/s1 (size at each end), end() */
 V.fly = (o, from, to, q) => { q = q || {}; const a = new THREE.Vector3(), b = new THREE.Vector3(); return { at: q.at, d: q.d || .6, ease: q.ease || 'lin', on() { S.actors.add(o); at3(from, a); o.position.copy(a); }, run(k, dt) { at3(to, b); o.position.lerpVectors(a, b, k); o.position.y += Math.sin(k * Math.PI) * (q.arc == null ? .7 : q.arc); o.scale.setScalar(lerp(q.s0 == null ? 1 : q.s0, q.s1 == null ? 1 : q.s1, k)); if (q.spin) { o.rotation.y += dt * q.spin; o.rotation.z = Math.sin(k * 9) * .3; } if (o.userData.card) o.children[0].rotation.set(V.cardLean(), S.cam.yaw, 0, 'YXZ'); }, off() { if (!q.keep) V.away(o); if (q.end) q.end(o); } }; };
 /** Several of a thing from a place into your bag, one after another. */

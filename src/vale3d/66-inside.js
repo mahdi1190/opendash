@@ -59,7 +59,7 @@ IN.bodyOff = () => { if (IN.on) return; for (const r of IN.people.values()) r.a.
 /* Where the garden was looked at from, kept while you are in: the rooms move the point everything is built round (U.uFocus) and the lens, and the first picture outside
    asks them before the camera has been set. Seen from the corner of the map all that stands about your door was let go and made anew. */
 const OUT = { f: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 32, near: .5, on: false };
-function leaveOut() { const c = S.camera; OUT.f.copy(U.uFocus.value); OUT.p.copy(c.position); OUT.q.copy(c.quaternion); OUT.fov = c.fov; OUT.near = c.near; OUT.on = true; }
+function leaveOut() { const c = S.camera; OUT.f.copy(U.uFocus.value); OUT.p.copy(c.position); OUT.q.copy(c.quaternion); OUT.fov = c.fov; OUT.near = c.near; OUT.on = true; if (c.view) c.clearViewOffset(); c.fov = 32; c.updateProjectionMatrix(); }   // (the rooms are framed for this lens; close up outside it is a good deal wider)
 function backOut() {
   if (!OUT.on) return; OUT.on = false; const c = S.camera, C = S.cam, f = U.uFocus.value; f.copy(OUT.f); c.position.copy(OUT.p); c.quaternion.copy(OUT.q); if (c.view) c.clearViewOffset(); c.fov = OUT.fov; c.near = OUT.near; c.updateProjectionMatrix();
   if (typeof _gw !== 'undefined' && Number.isFinite(_gw.px) && Number.isFinite(_gw.py)) { const x = _gw.px, z = _gw.py * ZS; if (Math.hypot(x - f.x, z - f.z) > 12) { const y = V.top ? V.top(x, _gw.py) : f.y; c.position.x += x - f.x; c.position.y += y - f.y; c.position.z += z - f.z; f.set(x, y, z); C.x = x; C.y = y; C.z = z; C.init = false; } }   /* (out by another way: there, at once) */
@@ -71,7 +71,7 @@ IN.close = function () { if (!IN.on) return; shutSpecial(); if (floorNet) floorN
 function carried(r, p) {
   const sig = p ? p.d + ',' + p.v : ''; if (r.held && r.held.sig !== sig) { IN.things.remove(r.held.g); r.held.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); r.held = null; } if (!p) return;
   if (!r.held) { let g = new THREE.Group(); try { if (p.hp !== 'string' && V.has(p.d)) g = piece(p).g; } catch (e) { console.warn('[vale3d] ' + p.d, e); } const b = new THREE.Box3().setFromObject(g), s = b.isEmpty() ? 1 : Math.min(1, .8 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, .01)); g.scale.setScalar(s); r.held = { g, sig, foot: b.isEmpty() ? 0 : b.min.y * s }; IN.things.add(g); }
-  const g = r.held.g, a = r.a.root; g.position.set(a.position.x, a.position.y + 1.96 - r.held.foot, a.position.z); g.rotation.y = r.yaw;
+  const g = r.held.g, a = r.a.root; g.position.set(a.position.x, a.position.y + V.headTop(r.a) + .3 - r.held.foot, a.position.z); g.rotation.y = r.yaw;
 }
 /* how high you sit on what you sit on (the top of the seat itself, not of its back) */
 const SEAT = { 'hf-stool': .3, 'hf-ladder-chair': .335, 'hf-armchair': .35, 'hf-rocking-chair': .415, 'hf-settle': .41 };

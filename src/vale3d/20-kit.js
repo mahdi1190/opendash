@@ -148,5 +148,5 @@ class Scatter {
 }
 V.Scatter = Scatter; const _sf = { x: 1e9, z: 1e9, a: null };
 V.parts.push({ frame() { U.uNearCut.value = !V.playing || V.underground || V.inside && V.inside.on ? 0 : V.cine ? V.photo && V.photo.on ? 2 : 4 : S.cam.arm;   // (in a scene: only what is nearer than an arm's length)
-   U.uShy.value = V.cine ? V.photo && V.photo.on ? .5 : 1 : clamp(S.cam.arm * .6, .5, 3.6);
+   U.uShy.value = V.cine ? V.photo && V.photo.on ? .5 : 1 : clamp(S.cam.arm * .5, .5, 3);
    const f = U.uFocus.value, turn = V.turnedBy(_sf.a), moved = Math.abs(f.x - _sf.x) + Math.abs(f.z - _sf.z) > 2.5 || turn !== _sf.a; if (moved) { _sf.x = f.x; _sf.z = f.z; _sf.a = turn; } const far = Math.max(1, V.span(.55) / 18); for (const s of scatters) if (moved || s.dirty || s._far !== Math.round(far * 4)) { const r = s.reach; s.reach = r * far; s.refresh(f.x, f.z); s.reach = r; s._far = Math.round(far * 4); } } });
