@@ -10,6 +10,18 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.6] - 2026-12-30
+
+Play this with a friend only when both of you have it: the map has changed.
+
+### Fixed
+- **You, your friend and what stands near you are in the picture when the garden opens.** The opening takes about a second longer for it.
+- **The camera** keeps you in view far more often when you walk along walls, up steps and under trees.
+- **The carousel's animals** are there about a second after you first come near.
+- **The guildhall** no longer leaves a hole on the square for a moment.
+- **Boards and bicycles** in thirteen towns stand where their town means them to, and two huts stand clear of the bridge.
+- **Less work for your computer**: garden changes that wait for another device to update are left to rest instead of being looked at again and again. Your tasks sync as before.
+
 ## [4.11.5] - 2026-12-30
 
 Play this with a friend only when both of you have it: the map has changed.
