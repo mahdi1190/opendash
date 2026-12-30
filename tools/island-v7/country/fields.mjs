@@ -84,4 +84,4 @@ export const THINGS = [
   ['long-bench', 308.7, 189.9, 0, null, 'The Colour Bench']];
 
 export const SPOTS = [
-  ['pickers', 'market-row', 295.6, 210.8, 0, 1.4], ['maze-mouth', 'gathering', 349.8, 210.4, 0, 1.2], ['upper-hand-view', 'lookout', 283, 166.6, 315, 1], ['second-wind-sacks', 'yard', 301.6, 207.4, 0, 1.4], ['hop-pickers', 'yard', 321, 195.4, 0, 1.2], ['late-mill-wait', 'tables', 263, 238.4, 0, 1], ['retired-view', 'lookout', 355.4, 222.4, 270, 1.2]];
+  ['pickers', 'market-row', 295.6, 210.8, 0, 1.4], ['maze-mouth', 'gathering', 349.8, 210.4, 0, 1.2], ['upper-hand-view', 'lookout', 283, 166.6, 315, 1], ['second-wind-sacks', 'yard', 301.6, 207.4, 0, 1.4], ['hop-pickers', 'yard', 321, 195.4, 0, 1.2], ['late-mill-wait', 'tables', 262.2, 238.4, 0, 1], ['retired-view', 'lookout', 355.4, 222.4, 270, 1.2]];
