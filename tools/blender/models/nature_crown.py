@@ -1,5 +1,5 @@
 """What crowns are made of (src/vale3d/30b-crowns.js): one mass of leaves, a conifer's skirt, a willow's lock, a flame, a cap of snow, a fruit.
-A mass is a cloud of round puffs with clean creases between them, so its edge is scalloped and the light on it steps from puff to puff. u: 0 in the crease, 1 on the puff's top; v: a number of the puff's own.
+A mass is a cloud of round puffs of all sizes, so its edge is scalloped and the light on it steps from puff to puff. u: 0 where a puff sinks in, 1 on its top; v: a number of the puff's own.
 Unit size (radius 1, or 1 tall); four sizes each, the last for a wood on the far side of the vale."""
 import math, random
 from mathutils import Vector, Matrix
@@ -53,41 +53,52 @@ def fib(n, seed=0, jig=.0):
         y = 1 - 2 * (i + .5) / n; a = i * 2.399963 + r.uniform(-jig, jig); q = math.sqrt(1 - y * y); out.append(Vector((math.cos(a) * q, math.sin(a) * q, y)))
     return out
 
-def lobes(n, c, rho, seed, fine, g=lambda p: p, soft=.62, under=.0):
-    """A cloud of n round puffs that meet in clean creases, laid round a ball and then bent into shape by g. fine 2: a puff has a middle ring, 1: its rim has points between its corners, 0: corners only.
-    u of a vert: 0 in the crease .. 1 on the top of its puff; v: the puff's own number."""
-    import bmesh
-    h = Heap(); r = random.Random(seed); D = [(d + Vector((r.uniform(-.13, .13), r.uniform(-.13, .13), r.uniform(-.13, .13)))).normalized() for d in fib(n, seed, .2)]
-    bm = bmesh.new(); vs = [bm.verts.new(d) for d in D]; bm.verts.index_update(); bmesh.ops.convex_hull(bm, input=vs); at = {i: [] for i in range(n)}
-    for f in bm.faces:
-        q = [D[w.index] for w in f.verts]; m = (q[1] - q[0]).cross(q[2] - q[0]).normalized(); m = m if m.dot(q[0]) > 0 else -m
-        for w in f.verts: at[w.index].append(m)
-    bm.free()
-    for i in range(n):
-        d = D[i]; x = d.orthogonal().normalized(); y = d.cross(x); K = sorted(at[i], key=lambda m: math.atan2(m.dot(y), m.dot(x))); K = [m for j, m in enumerate(K) if (m - K[j - 1]).length > .012]; own = r.random()
-        def vert(m, u):
-            cs = max(-1, min(1, m.dot(d))); q = rho * rho - c * c * (1 - cs * cs); R = c * cs + math.sqrt(max(q, .0004)); p = m * R; e = 1e-3; no = ((p - d * c).normalized() * soft + m * (1 - soft)).normalized(); t = no.orthogonal().normalized(); w = no.cross(t); p2 = g(p); N = (g(p + t * e) - p2).cross(g(p + w * e) - p2)
-            return h.vert(p2, N if N.length > 1e-12 else no, u, own, (.60 + .40 * u) * (.80 + .20 * (m.z * .5 + .5) if under else 1))
-        top = vert(d, 1); rim = []
-        for j, m in enumerate(K):
-            rim.append(m)
-            if fine: rim.append((m + K[(j + 1) % len(K)]).normalized())
-        out = [vert(m, 0) for m in rim]; L = len(rim)
-        if fine > 1:
-            inn = [vert(d.lerp(m, .56).normalized(), .62) for m in K]; k = len(K)
-            for j in range(k):
-                a, b = inn[j], inn[(j + 1) % k]; o0, o1, o2 = out[2 * j], out[2 * j + 1], out[(2 * j + 2) % L]; h.F += [(top, a, b), (a, o0, o1), (a, o1, b), (b, o1, o2)]
-        else:
-            for j in range(L): h.F.append((top, out[j], out[(j + 1) % L]))
+def puffs(n, seed, rings, core, g=lambda p: p, W=.60, soft=.62):
+    """A cloud: a ball with n round puffs of all sizes set into it, each a dome that sinks into its neighbours, so every edge is a scallop; then bent into shape by g.
+    rings: how many points on each ring of a puff from its middle out; core: how fine the ball beneath is. u of a vert: 0 where a puff sinks in .. 1 on its top; v: the puff's own number."""
+    h = Heap(); r = random.Random(seed); D = [(d + Vector((r.uniform(-.12, .12), r.uniform(-.12, .12), r.uniform(-.12, .12)))).normalized() for d in fib(n, seed, .2)]; e = 1e-3
+    def bent(p, no):
+        no = no.normalized(); t = no.orthogonal().normalized(); w = no.cross(t); q = g(p); N = (g(p + t * e) - q).cross(g(p + w * e) - q); return q, (N if N.length > 1e-12 else no)
+    c = Heap(); c.core(.80, core, .5, .0)
+    for p, s in zip(c.P, c.S): q, N = bent(Vector(p), Vector(p)); h.vert(q, N, 0, .5, s)
+    h.F += c.F
+    for i, d in enumerate(D):
+        own = r.random(); k = (1.12 if i % 3 == 0 else 1 if i % 3 == 1 else .88) * r.uniform(.96, 1.04); rho = W * k; mid = d * (1.03 - rho)
+        if d.z < -.9: continue
+        up = (Vector((0, 0, 1)) - d * d.z); up = up.normalized() if up.length > .05 else Vector((1, 0, 0)); sd = up.cross(d).normalized()
+        def at(q, a):
+            w = q * 1.62; n = d * math.cos(w) + (sd * math.cos(a) + up * math.sin(a)) * math.sin(w); return n, mid + n * rho
+        def vert(q, a):
+            n, p = at(q, a); m = p.normalized(); P, N = bent(p, n * soft + m * (1 - soft)); sunk = max(0, min(1, (p.length - .70) / .24))   # (how far it stands out of the rest)
+            return h.vert(P, N, sunk, own, (.58 + .42 * sunk) * (.84 + .16 * (m.z * .5 + .5)))
+        a0 = r.uniform(0, 1); R1 = [vert(0, 0)]; was = None
+        for ri, m in enumerate(rings):
+            q = 1 if ri == len(rings) - 1 else [.36, .68][ri] if len(rings) > 2 else .52; row = [vert(q, a0 + i / m * TAU) for i in range(m)]
+            if was is None: h.F += [(R1[0], row[i], row[(i + 1) % m]) for i in range(m)]
+            elif len(was) == m:
+                for i in range(m): h.F += [(was[i], row[i], row[(i + 1) % m]), (was[i], row[(i + 1) % m], was[(i + 1) % m])]
+            else:   # twice as many points as the ring inside it
+                for i in range(len(was)): a, b = was[i], was[(i + 1) % len(was)]; o0, o1, o2 = row[2 * i], row[2 * i + 1], row[(2 * i + 2) % m]; h.F += [(a, o0, o1), (a, o1, b), (b, o1, o2)]
+            was = row
     return h
 
-def sizes(kind, L, last, g):
+def rough(n, seed, W, g, sub, soft=.62):
+    """The same cloud from further off: one closed skin of few triangles drawn over the very same puffs."""
+    h = Heap(); c = Heap(); c.core(1, sub); r = random.Random(seed); D = [(d + Vector((r.uniform(-.12, .12), r.uniform(-.12, .12), r.uniform(-.12, .12)))).normalized() for d in fib(n, seed, .2)]; B = []; e = 1e-3
+    for i, d in enumerate(D): own = r.random(); rho = W * (1.12 if i % 3 == 0 else 1 if i % 3 == 1 else .88) * r.uniform(.96, 1.04); r.uniform(0, 1); B.append((d * (1.03 - rho), rho, own))
+    for p in c.P:
+        m = Vector(p).normalized(); best = (.80, m, .5)
+        for q, rho, own in B:
+            b = m.dot(q); k = rho * rho - q.length_squared + b * b
+            if k > 0 and b + math.sqrt(k) > best[0]: R = b + math.sqrt(k); best = (R, (m * R - q) / rho, own)
+        R, n, own = best; q = g(m * R); n = (n * soft + m * (1 - soft)).normalized(); t = n.orthogonal().normalized(); w = n.cross(t); N = (g(m * R + t * e) - q).cross(g(m * R + w * e) - q); u = max(0, min(1, (R - .70) / .30)); h.vert(q, N, u, own, (.58 + .42 * u) * (.84 + .16 * (m.z * .5 + .5)))
+    h.F = c.F; return h
+
+def sizes(kind, L, g):
     def make(v):
         obs = []
-        for n, c, rho, seed, fine in L: h = lobes(n, c, rho, seed, fine, g, under=1); obs.append(build(v, kind, h.P, h.F, h.N, h.U, h.S))
-        if last:
-            h = Heap(); h.core(1, 1, .72, .5, seed=2); P = [Vector(p) for p in h.P]; obs.append(build(v, kind, [g(p) for p in P], h.F, h.N, h.U, h.S))
-        return obs
+        for n, seed, rings, core, W in L: h = puffs(n, seed, rings, core, g, W) if rings else rough(n, seed, W, g, core); obs.append(build(v, kind, h.P, h.F, h.N, h.U, h.S))
+        h = Heap(); h.core(1, 1, .72, .5, seed=2); obs.append(build(v, kind, [g(Vector(p)) for p in h.P], h.F, h.N, h.U, h.S)); return obs
     return make
 
 def egg(p):   # a round mass drawn up to a blunt point
@@ -122,13 +133,13 @@ def skirt(v):
 def lock(v):
     """A willow's lock: a sheaf of long leaves that hangs from z 0 to -1, .3 or so wide, bellied outward (toward -y)."""
     obs = []
-    for n, rows in ((9, 4), (6, 3), (4, 2), (2, 1)):
+    for n, rows in ((11, 4), (8, 3), (5, 2), (2, 1)):
         h = Heap(); r = random.Random(3)
         for i in range(n):
             t = i / max(1, n - 1); a = (t - .5) * 2.6; e = Vector((math.sin(a), -math.cos(a), 0)); L = 1 - .34 * abs(t - .5) * 2 - r.uniform(0, .12); I = []; w = .30 / n * 2.1 if n > 2 else .22
             c = r.random(); s = Vector((math.cos(a), math.sin(a), 0))
             for k in range(rows + 1):
-                q = k / rows; b = .13 + .13 * math.sin(math.pi * min(1, q * .8 + .1)); p = e * b + Vector((0, 0, -L * q)); ww = w * (.55 + .75 * math.sin(math.pi * min(1, .15 + q * .7)));
+                q = k / rows; b = .13 + .13 * math.sin(math.pi * min(1, q * .8 + .1)); p = e * b + Vector((0, 0, -L * q)); ww = w * (.62 + .42 * math.sin(math.pi * min(1, .15 + q * .7)));
                 if k == rows: I.append([h.vert(p, e + Vector((0, 0, .1)), 1, c, 1)])
                 else: I.append([h.vert(p + s * ww * f - e * abs(f) * .02, e + s * f * .5 + Vector((0, 0, .45 * (1 - q))), q, c, .60 + .40 * q) for f in (-1, 1)])
             for a1, b1 in zip(I, I[1:]): h.F.append((a1[0], a1[1], b1[1], b1[0]) if len(b1) > 1 else (a1[0], a1[1], b1[0]))
@@ -150,6 +161,6 @@ def ball(v):
     return obs + [obs[1], obs[1]]
 
 MODELS = {
-    'crown.round': sizes('round', ((26, .60, .44, 1, 2), (17, .52, .52, 1, 1), (11, .46, .60, 1, 0)), 1, lambda p: p), 'crown.point': sizes('point', ((26, .60, .44, 2, 2), (17, .52, .52, 2, 1), (11, .46, .60, 2, 0)), 1, egg),
-    'crown.flame': sizes('flame', ((38, .66, .37, 3, 2), (24, .58, .46, 3, 1), (14, .50, .55, 3, 0)), 1, candle), 'crown.block': sizes('block', ((34, .66, .39, 4, 2), (22, .58, .47, 4, 1), (14, .50, .55, 4, 0)), 1, brick),
+    'crown.round': sizes('round', ((14, 1, (6, 12, 12), 1, .50), (14, 1, (6, 6), 1, .50), (14, 1, 0, 2, .50)), lambda p: p), 'crown.point': sizes('point', ((14, 2, (6, 12, 12), 1, .50), (14, 2, (6, 6), 1, .50), (14, 2, 0, 2, .50)), egg),
+    'crown.flame': sizes('flame', ((21, 3, (6, 12, 12), 1, .43), (21, 3, (6, 6), 1, .43), (21, 3, 0, 2, .43)), candle), 'crown.block': sizes('block', ((20, 4, (6, 12, 12), 2, .44), (20, 4, (6, 6), 2, .44), (20, 4, 0, 2, .44)), brick),
     'crown.skirt': skirt, 'crown.lock': lock, 'crown.cap': cap, 'crown.ball': ball }
