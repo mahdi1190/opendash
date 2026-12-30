@@ -304,6 +304,7 @@ function _grmOutAgain(id) { setTimeout(() => { if (_grm.on || _grwh.id || typeof
 function _grmSend(x, y, e) {
   if (e === 'out' && _grm.R) _grmOutAgain(_grm.R.id); else if (_grm.R) { const q = _grmClamp(x, y); x = q.x; y = q.y; }   // (while you walk, what is told lies a step ahead: never through the wall)
   try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, tt: gardenRoomCount(e === 'out' ? '' : _grm.R.id), x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))), n: e !== 'out' ? gardenRoomHow() : 0, p: e !== 'out' && _grm.R.house && _grm.S && _grm.S.carry ? _grm.S.carry.d : undefined }); } catch (err) { /* only a message */ }
+  if (e === 'in' && typeof gardenRoomFill === 'function') gardenRoomFill();
 }
 
 /* ---------- the loop ---------- */
@@ -576,7 +577,7 @@ function gardenRoomHear(A, ev) {
   if (e === 'do') { gardenRoomDoIn(A, ev); return; }
   if (e === 'hold') { if (_grm.on && _grm.R === R && typeof gardenHouseHold === 'function') gardenHouseHold(A, R, ev); return; }   // (what someone carries in a house: 94-garden-house-6share.js)
   if ((e !== 'in' && e !== 'at') || !Number.isInteger(ev.x) || !Number.isInteger(ev.y)) return;
-  clearTimeout(A.rmT); A.rmT = 0; _grmShow(A, true); A.rm = R.id; _grmChipCheck();
+  clearTimeout(A.rmT); A.rmT = 0; _grmShow(A, true); A.rm = R.id; A.inAt = ev; _grmChipCheck();
   if (typeof _gll !== 'undefined' && _gll.role === 'host') _grwStock(R);   // (a fish for them, from whoever runs the water)
   if (!_grm.on || _grm.R !== R) { if (e === 'in' && was !== R.id) _grmChip(A, R); return; }
   const { x, y } = _grmClamp(ev.x * GRM.U, ev.y * GRM.U);   // (told in steps of sixteen: that alone can lie in the wall)
