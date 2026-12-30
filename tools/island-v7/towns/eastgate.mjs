@@ -71,5 +71,7 @@ export const SPOTS = [
   ['eastgate-washing', 'yard', 260, 196.4, 0, 1.2], ['eastgate-pump-talk', 'gathering', 269.4, 204, 0, 1.1],
   ['eastgate-tram-stop', 'queue', 239.8, 226.1, 0, .9], ['eastgate-cafe', 'cafe', 231.8, 219, 0, .8], ['eastgate-goose', 'tables', 241.1, 203.6, 0, 1.1, 'boules'], ['eastgate-swings', 'playground', 243.7, 203.6, 0, 2],
   ['eastgate-stalls', 'market-row', 252, 212.4, 90, 2.4], ['eastgate-busker', 'busker', 253.6, 216.4, 0, .9], ['eastgate-football', 'playground', 255.9, 232.2, 0, 1.9, 'football'], ['eastgate-bowls', 'playground', 255.9, 235.4, 0, 1.2, 'boules'], ['eastgate-brewery-tables', 'tables', 255.6, 228.8, 0, 1.1],
-  ['eastgate-crossing', 'gate', 264.5, 220.1, 270, 2.4], ['eastgate-allotments', 'yard', 233.8, 238.8, 0, 2]];
+  ['eastgate-crossing', 'gate', 264.5, 220.1, 270, 2.4], ['eastgate-allotments', 'yard', 233.8, 238.8, 0, 2],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 250.34, 206.13, 0, 0.8], ['bikes', 'bikes', 241.79, 202.83, 0, 1]];
 export const JOINS = [{ id: 'west', at: [230, 222.2], h: 2.6 }, { id: 'north', at: [238, 187], h: 3.4 }, { id: 'east', at: [278, 218], h: 3.4 }, { id: 'south', at: [244, 241], h: 2 }];

@@ -104,5 +104,7 @@ export const TREES = [...run('plane', [333.3, 143], [334.4, 156], 4), ['lime', 3
 export const SPOTS = [
   ['ob-stalls-n', 'market-row', 311.9, 148, 90, 2.6], ['ob-stalls-m', 'market-row', 312.8, 156, 90, 3.2], ['ob-stalls-s', 'market-row', 315.2, 173, 90, 2.6], ['ob-night-market', 'market-row', 304.4, 174.8, 90, 2.4], ['ob-cafe-ferryman', 'cafe', 316, 158.4, 90, 1.6], ['ob-busker-cross', 'busker', 316.6, 166.8, 270, 1.2],
   ['ob-lock-tables', 'tables', 321.2, 171, 0, 1.8], ['ob-lock-look', 'lookout', 322.4, 173.2, 270, 1], ['ob-weir-look', 'lookout', 337, 170, 90, 1], ['ob-ink-queue', 'queue', 302.8, 150.6, 0, 1.4], ['ob-church', 'gathering', 312, 143.6, 270, 1.6], ['ob-cabs', 'queue', 302.4, 176, 270, 1.4],
-  ['ob-band', 'stage', 341.2, 146.7, 270, 1.4], ['ob-tun-yard', 'yard', 339, 183.6, 0, 1.6], ['ob-tun-crane', 'crane', 338.3, 183.6, 90, 1], ['ob-swan-moor', 'moor', 332.8, 150, 90, 1.6], ['ob-lock-moor', 'moor', 326.7, 184.2, 270, 1.2]];
+  ['ob-band', 'stage', 341.2, 146.7, 270, 1.4], ['ob-tun-yard', 'yard', 339, 183.6, 0, 1.6], ['ob-tun-crane', 'crane', 338.3, 183.6, 90, 1], ['ob-swan-moor', 'moor', 332.8, 150, 90, 1.6], ['ob-lock-moor', 'moor', 326.7, 184.2, 270, 1.2],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 313.25, 161.02, 0, 0.8], ['bikes', 'bikes', 303.61, 167.1, 0, 1]];
 export const JOINS = [{ id: 'north', at: [312, 136], h: 4.5 }, { id: 'west', at: [288, 165], h: 4 }, { id: 'south', at: [318, 187], h: 2.8 }, { id: 'east', at: [354, 160], h: 3.6 }];

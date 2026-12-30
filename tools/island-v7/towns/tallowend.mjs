@@ -59,4 +59,6 @@ export const MARKS = [['tallow-works', 'ta-works', 272, 182.2, 180, 'The Tallow 
 export const TREES = [['apple', 263.4, 189.6], ['birch', 276.2, 167.6]];
 export const SPOTS = [
   ['ta-queue', 'queue', 261, 180.6, 0, .9], ['ta-corner', 'gathering', 265.6, 178.2, 0, .9], ['ta-preacher', 'busker', 264.4, 181.4, 0, .7], ['ta-fire', 'gathering', 266.6, 184.4, 0, .7], ['ta-cards', 'tables', 227, 185.4, 0, .9],
-  ['ta-washing', 'yard', 271.2, 170.7, 0, 1], ['ta-football', 'playground', 271.2, 173, 0, 1.4, 'football'], ['ta-allotment', 'yard', 264.6, 188.3, 0, 1.3], ['ta-steps-talk', 'gathering', 239, 185.2, 0, .8]];
+  ['ta-washing', 'yard', 271.2, 170.7, 0, 1], ['ta-football', 'playground', 271.2, 173, 0, 1.4, 'football'], ['ta-allotment', 'yard', 264.6, 188.3, 0, 1.3], ['ta-steps-talk', 'gathering', 239, 185.2, 0, .8],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 267.11, 176.61, 0, 0.8], ['bikes', 'bikes', 270.53, 186.32, 0, 1]];

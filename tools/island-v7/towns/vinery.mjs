@@ -29,6 +29,8 @@ export const ROWS = [
   { id: 'vi-w', q: [[16.4, 235.8], [16.4, 228.6], [13.2, 229.2], [12.8, 235.8]], open: 'lr', back: 'yard', list: [[3.6, S, 2, 'bakery', 'Lees & Loaves', { side: 1 }], [3.6, S, 2, H]] }];
 export const MARKS = [['chateau', 'vi-chateau', 28, 228.1, 0, 'Chateau Sourvigne', [16, 9]], ['koi-basin', 'vi-fountain', 28, 238.4, 0, 'The Basin', [3.6, 2.2]], ['wine-cellar', 'vi-cellar', 37.9, 226.6, 0, 'The Long Cellar', [3.6, 2]], ['press-shed', 'vi-press', 18.1, 226.6, 0, 'The Treading Shed', [3.4, 2.6]]];
 export const TREES = [['cypress', 25.4, 243.6], ['cypress', 30.6, 243.6], ['cypress', 25.4, 242], ['cypress', 30.6, 242], ['cypress', 25.4, 240.5], ['cypress', 30.6, 240.5]];
-export const SPOTS = [['vi-tasting', 'tables', 31.6, 238.2, 90, 1.4], ['vi-cafe', 'cafe', 24.4, 238.4, 270, 1.4], ['vi-view', 'lookout', 13.9, 238.1, 90, 1.1], ['vi-party', 'stage', 22.6, 234, 0, .9]];
+export const SPOTS = [['vi-tasting', 'tables', 31.6, 238.2, 90, 1.4], ['vi-cafe', 'cafe', 24.4, 238.4, 270, 1.4], ['vi-view', 'lookout', 13.9, 238.1, 90, 1.1], ['vi-party', 'stage', 22.6, 234, 0, .9],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 35.31, 236.41, 0, 0.8], ['bikes', 'bikes', 20.89, 237.2, 0, 1]];
 /** How its houses are built (src/vale3d/52-city-5looks.js). */
 export const LOOK = 'mill';

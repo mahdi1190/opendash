@@ -24,6 +24,8 @@ export const ROWS = [
   { id: 'po-w', q: [[230.3, 173.5], [230.3, 169.7], [226.3, 169.6], [226.6, 173.3]], open: 'lr', back: 'yard', list: [[3.8, S, 2, 'beekeeper', 'Hum', { garden: 1 }]] }];
 export const MARKS = [['chapel', 'po-chapel', 229.7, 166.9, 270, 'Saint Pip’s', [4.4, 6.2]], ['maypole', 'po-maypole', 233.2, 172.3, 0, 'The Maypole', [.8, .8]], ['well', 'po-well', 237.4, 164.2, 0, 'The Square Well', [1.6, 1.6]]];
 export const TREES = [['apple', 235.2, 165.8], ['apple', 232, 174.2], ['willow', 250.8, 165.2], ['apple', 226.4, 158.6], ['apple', 246.6, 174.8]];
-export const SPOTS = [['po-stalls', 'market-row', 239.8, 166.4, 180, 2.2], ['po-tables', 'cafe', 243.4, 163.4, 90, 1.4], ['po-may', 'gathering', 233.2, 172.3, 0, 2.1], ['po-fiddle', 'busker', 234.6, 162.4, 270, 1], ['po-pomace', 'yard', 242.8, 168, 0, 1.1]];
+export const SPOTS = [['po-stalls', 'market-row', 239.8, 166.4, 180, 2.2], ['po-tables', 'cafe', 243.4, 163.4, 90, 1.4], ['po-may', 'gathering', 233.2, 172.3, 0, 2.1], ['po-fiddle', 'busker', 234.6, 162.4, 270, 1], ['po-pomace', 'yard', 242.8, 168, 0, 1.1],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 230.37, 161.57, 0, 0.8], ['bikes', 'bikes', 246.62, 166.78, 0, 1]];
 /** How its houses are built (src/vale3d/52-city-5looks.js). */
 export const LOOK = 'orchard';
