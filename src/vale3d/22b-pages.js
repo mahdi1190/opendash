@@ -9,7 +9,7 @@
    A shape's lists lie in the page only (its own are windows into it), so they are not kept twice.
    ============================================================ */
 {
-const PAGED = V.PAGED = 1 << 30, BOOKS = [], ITEMS = new Set(), _c = new THREE.Vector4(), RAY = THREE.Raycaster.prototype;
+let passing = false; const PAGED = V.PAGED = 1 << 30, BOOKS = [], ITEMS = new Set(), _c = new THREE.Vector4(), RAY = THREE.Raycaster.prototype;
 if (!RAY._paged) { RAY._paged = 1; for (const k of ['intersectObject', 'intersectObjects']) { const f = RAY[k]; RAY[k] = function (...a) { this.layers.mask |= PAGED; return f.apply(this, a); }; } }   // (once for the page: a ray meets them as before)
 V.Book = class {
   constructor(name, mat, o) { this.name = name; this.mat = mat; this.o = Object.assign({ verts: 150000, index: 420000, cast: true, cull: false, sec: .5 }, o); this.clear(); BOOKS.push(this); }
@@ -26,11 +26,11 @@ V.Book = class {
     if (!s) { const o = this.o, few = this.pages.some(q => q.sig === sig) ? 1 : .35 /* (a first page is a small one: some kinds of corners are rare) */, m = new THREE.BatchedMesh(256, Math.max(o.verts * few | 0, nv), Math.max(ni ? o.index * few | 0 : 1, ni), this.mat()), p = { m, sig, cap: 256, n: 0, slots: 1, free: [] }; m._initColorsTexture(); /* (its colours from birth: a page that gets them with its first thing is another program than the one that was asked for) */ m.name = this.name + ' page ' + this.pages.length; m.frustumCulled = false; m.perObjectFrustumCulled = !!o.cull; m.sortObjects = false; m.castShadow = o.cast; m.receiveShadow = true; m.matrixAutoUpdate = false; m.raycast = () => {}; m.userData.noTop = true; s = { p, id: m.addGeometry(g), nv, ni }; this.pages.push(p); S.things.add(m); }
     s.n = 0; s.g = g; s.keep = !!g.userData.shared; this.of.set(g, s); const R = s.p.m.getGeometryRangeAt(s.id), A = s.p.m.geometry.attributes; for (const k in g.attributes) { const a = g.attributes[k], w = a.itemSize; a.array = A[k].array.subarray(R.vertexStart * w, (R.vertexStart + nv) * w); } return s;
   }
-  add(g, matrix, on) { const s = this._lay(g), p = s.p; if (p.n >= p.cap) { p.cap *= 2; p.m.setInstanceCount(p.cap); } p.n++; s.n++; const h = { s, i: p.m.addInstance(s.id), on: on !== false, go: 0, dir: 0, end: null }; p.m.setMatrixAt(h.i, matrix); this._tint(h, 0); if (!h.on) p.m.setVisibleAt(h.i, false); p.m.visible = true; return h; }
+  add(g, matrix, on) { V.sunStale(); const s = this._lay(g), p = s.p; if (p.n >= p.cap) { p.cap *= 2; p.m.setInstanceCount(p.cap); } p.n++; s.n++; const h = { s, i: p.m.addInstance(s.id), on: on !== false, go: 0, dir: 0, end: null }; p.m.setMatrixAt(h.i, matrix); this._tint(h, 0); if (!h.on) p.m.setVisibleAt(h.i, false); p.m.visible = true; return h; }
   _tint(h, go) { h.s.p.m.setColorAt(h.i, _c.set(1, 1, 1, 1 + go)); }
-  show(h, on) { if (h.dir) { h.dir = 0; h.go = 0; h.end = null; this.on.delete(h); this._tint(h, 0); } if (h.on !== on) { h.on = on; h.s.p.m.setVisibleAt(h.i, on); } }
-  melt(h, dir, end) { if (h.dir === dir) { h.end = end || null; return; } h.go = h.dir ? 1 - h.go : 0; h.dir = dir; h.end = end || null; if (!h.on) { h.on = true; h.s.p.m.setVisibleAt(h.i, true); } this.on.add(h); this._tint(h, dir * V.melt.k(h.go)); }
-  drop(h) { const s = h.s, p = s.p; if (h.gone) return; h.gone = true; this.on.delete(h); p.m.deleteInstance(h.i); p.n--; if (!p.n) p.m.visible = false; if (!--s.n && !s.keep) { this.of.delete(s.g); s.g = null; p.free.push(s); } }
+  show(h, on) { if (h.dir) { h.dir = 0; h.go = 0; h.end = null; this.on.delete(h); this._tint(h, 0); } if (h.on !== on) { if (!passing) V.sunStale(); h.on = on; h.s.p.m.setVisibleAt(h.i, on); } }
+  melt(h, dir, end) { if (h.dir === dir) { h.end = end || null; return; } h.go = h.dir ? 1 - h.go : 0; h.dir = dir; h.end = end || null; if (!h.on) { V.sunStale(); h.on = true; h.s.p.m.setVisibleAt(h.i, true); } this.on.add(h); this._tint(h, dir * V.melt.k(h.go)); }
+  drop(h) { const s = h.s, p = s.p; if (h.gone) return; V.sunStale(); h.gone = true; this.on.delete(h); p.m.deleteInstance(h.i); p.n--; if (!p.n) p.m.visible = false; if (!--s.n && !s.keep) { this.of.delete(s.g); s.g = null; p.free.push(s); } }
   /** A shared shape nobody shows any more gives its place back (whoever shared it has forgotten it). */
   forget(g) { const s = this.of.get(g); if (!s || s.n) return; this.of.delete(g); s.g = null; s.p.free.push(s); }
   /** Pages with nothing in them go; one of each kind of corners stays. */
@@ -58,6 +58,9 @@ V.pageGone = (it) => { if (!it.paged) return; ITEMS.delete(it); const go = it.pa
 const loose = (q) => { solid.own(q.h); solid.drop(q.h); if (q.m.layers.mask === PAGED) q.m.layers.mask = 1; };
 const moved = (a, b) => { for (let i = 0; i < 15; i++) if (Math.abs(a[i] - b[i]) > 1e-4) return true; return false; };
 V.pagesPass = () => {
+  passing = true; try { pass(); } finally { passing = false; }   // (who is out of the picture is not drawn in it: nothing the sun's map need hear of)
+};
+const pass = () => {
   for (const it of ITEMS) {
     const n = it.node, c = n.parent; if (!c || !c.isCell) { for (const q of it.paged) loose(q); it.paged = null; ITEMS.delete(it); continue; }   // (picked up, carried, sent off: whoever has it now draws it)
     const on = c.visible && n.visible; if (!on) { if (it.pageOn) { it.pageOn = false; for (const q of it.paged) solid.show(q.h, false); } continue; }

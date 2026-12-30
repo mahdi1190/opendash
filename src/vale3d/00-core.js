@@ -28,7 +28,7 @@ const purseful = () => { const f = U.uFocus.value, now = performance.now(), d = 
 V.n8 = (N) => { const n = N.length / 3, a = new Int8Array(n * 4); for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) { let v = N[j] * 127; a[k] = v > 127 ? 127 : v < -127 ? -127 : v < 0 ? v - .5 : v + .5; v = N[j + 1] * 127; a[k + 1] = v > 127 ? 127 : v < -127 ? -127 : v < 0 ? v - .5 : v + .5; v = N[j + 2] * 127; a[k + 2] = v > 127 ? 127 : v < -127 ? -127 : v < 0 ? v - .5 : v + .5; } return a; };
 V.n3 = (q) => { if (q.itemSize === 3 && !q.normalized && !q.isInterleavedBufferAttribute) return q.array; const n = q.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = q.getX(i); a[i * 3 + 1] = q.getY(i); a[i * 3 + 2] = q.getZ(i); } return a; };
 /* Small whole numbers (which joint a corner hangs on) as half floats: 21-detail.js says why. */
-V.half4 = (L) => { const H = V.half4.t || (V.half4.t = Uint16Array.from({ length: 256 }, (_, i) => THREE.DataUtils.toHalfFloat(i))), a = new Uint16Array(L.length); for (let i = 0; i < a.length; i++) a[i] = H[L[i]]; return new THREE.Float16BufferAttribute(a, 4); };
+V.half4 = (L) => new THREE.Float16BufferAttribute(L, 4);
 V.rushing = () => performance.now() < PURSE.rush;
 V.mayTake = (who, ms, wait) => { /* wait: after how many frames with nothing it is let in all the same, 8 when not said */ PURSE.who = who; if (!V.playing || V.covered) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8) || PURSE.over === V.frame) return 0; PURSE.over = V.frame; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
 V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; V.built = (V.built || 0) + d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
@@ -155,6 +155,6 @@ function depthFor(o) {
         ${o.vWorld || ''}
         vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`);
   };
-  m.customProgramCacheKey = () => 'v3d-' + (o.key || 'x'); return m;
+  m.userData.still = !/uTime|uWind|uWalk|uGust|uHead|uLens|gustAt|sway/.test((o.vBegin || '') + (o.vWorld || '') + (o.vDecl || '')) && !o.uniforms; m.customProgramCacheKey = () => 'v3d-' + (o.key || 'x'); return m;
 }
 V.depthFor = depthFor;

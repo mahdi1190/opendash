@@ -15,7 +15,7 @@ const swept = V.swept = (s) => {
 };
 const inSun = THREE.Frustum.prototype.intersectsObject, _b = new THREE.Sphere();
 function casts(o) {
-  if (!inSun.call(this, o)) return false; if (!drawing || !V.rest) return true; if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); _b.copy(o.boundingSphere); } else _b.copy(o.geometry.boundingSphere); return swept(_b.applyMatrix4(o.matrixWorld));
+  if (!inSun.call(this, o)) return false; if (!drawing || !V.rest || V.sunAll) return true; if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); _b.copy(o.boundingSphere); } else _b.copy(o.geometry.boundingSphere); return swept(_b.applyMatrix4(o.matrixWorld));
 }
 /** Down a body for the picture alone: what is hidden on it (another coat, a tool put away) is passed by, and hears that it moved when it is shown again. */
 function shown(n, force) {
@@ -32,7 +32,7 @@ const REACH = 3.2, _q = new THREE.Box3();
 V.stillNow = () => {
   const c = S.camera, h = S.sun.shadow; _cam.setFromProjectionMatrix(_m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); _sun.setFromProjectionMatrix(_m.multiplyMatrices(h.camera.projectionMatrix, h.camera.matrixWorldInverse)); _d.copy(S.sun.position).sub(S.sun.target.position).normalize(); falls = V.rest && _d.y > .08 && !V.underground;
   const F = h.getFrustum(); if (F.intersectsObject !== casts) F.intersectsObject = casts; drawing = true; const me = V.live && V.live.me; kin.clear(); if (me) kin.add(me); if (V.live && V.live.friends) for (const q of V.live.friends.values()) if (q && q.a) kin.add(q.a);
-  if (falls) for (const q of V.world.cells.values()) if (q.visible && !q.box.isEmpty() && !_cam.intersectsBox(_q.copy(q.box).expandByScalar(2.5)) && !swept(q.box.getBoundingSphere(_s))) q.visible = false;
+  if (falls && !V.sunWhole) for (const q of V.world.cells.values()) if (q.visible && !q.box.isEmpty() && !_cam.intersectsBox(_q.copy(q.box).expandByScalar(2.5)) && !swept(q.box.getBoundingSphere(_s))) q.visible = false;
   for (const r of S.actors.children) {
     const a = r.actor; if (!a || a.building) continue; if (r.updateMatrixWorld !== lazily) r.updateMatrixWorld = lazily; let on = !V.rest || a === me; if (!on && r.visible) { _s.center.copy(r.position); _s.center.y += .7; _s.radius = REACH * Math.max(1, r.scale.x); on = _cam.intersectsSphere(_s) || _sun.intersectsSphere(_s) && swept(_s); }
     if (on !== !!a._out) continue; const hip = a.J.hip;
