@@ -50,6 +50,7 @@ function _gllPipe(path, body) {
     if (key) for (let i = _gllQ.list.length - 1; i >= 0; i--) { const q = _gllQ.list[i]; if (!q.stateKey) break; if (q.stateKey === key) { was = q; break; } }
     if (was) {
       if (body.k === 'pp') { const pets = new Map(); for (const r of (was.body.body && was.body.body.l) || []) pets.set(r.u, r); for (const r of (body.body && body.body.l) || []) pets.set(r.u, r); body = { ...body, body: { ...body.body, l: [...pets.values()].slice(0, 4) } }; }
+      if (body.k === 'snap') { const p = was.body.body && was.body.body.p, q = body.body && body.body.p; if (q) { const { p: gone, ...rest } = body.body; void gone; body = { ...body, body: p ? { ...rest, p: [...new Set([...p, ...q])] } : rest }; } }   // (parts of the garden that wait for each other go together; one that takes the place of a whole garden is whole)
       was.body = body; was.waiters.push(res);
       _gllQ.list.splice(_gllQ.list.indexOf(was), 1); _gllQ.list.push(was);
       _gllQ.coalesced++; return;
@@ -500,6 +501,7 @@ function gardenLiveOnEvent(d) {
     }).catch(() => {});
     return;
   }
+  if (Number.isInteger(ev.w) && ev.k !== 'state') _gll.wordAt = Date.now();   // clock-ok: when a friend's word last came, by whichever road (94-garden-live-8rtc.js gardenRoad)
   if (_gll.role === 'visit' && typeof _glvEvent === 'function') { try { _glvEvent(ev); } catch (e) { console.error('[garden-live]', e); } }
   else if (_gll.role === 'host' && typeof _glhEvent === 'function') { try { _glhEvent(ev); } catch (e) { console.error('[garden-live]', e); } }
 }

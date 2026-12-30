@@ -25,12 +25,12 @@ function _glvAmbientClock(ac) { const session = [_glv.fid, _glv.boot, _glv.gen].
 function _glvAmbientClear() { if (typeof gardenTravellerClearClock === 'function') gardenTravellerClearClock(); }
 function _glvSend(k, body) { return _gllPipe('/api/garden-live/send', { k, body, f: _glv.fid, gen: _glv.gen, boot: _glv.boot }); }
 function _glvLookSig(l) { return JSON.stringify([l.a || null, l.g || null, l.pet || null]); }
-function _glvLook() { const l = gardenLiveLook(); if (typeof _gw !== 'undefined' && _gw.on) { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return l; }   // (move360: and the way you face and walk, h and gt)
+function _glvLook() { const l = gardenLiveLook(); l.pt = 1;   /* (this page takes parts of a garden: _glvPartIn) */ if (typeof _gw !== 'undefined' && _gw.on) { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return l; }   // (move360: and the way you face and walk, h and gt)
 function gardenLiveVisitEnter(fid) {
   if (_glv.fid === fid && _gll.role === 'visit') return;
   _glvClear();
   _gll.role = 'visit'; _glv.fid = fid; _glv.state = 'knocking';
-  _gllApi('/api/garden-live/here', { role: 'visit', on: true, ...glWorldFields(), v: GL_V, f: fid, look: gardenLiveLook() }).then(_glvTake).catch(() => { _glv.state = 'look'; _glv.why = 'quiet'; _glvHud(); });
+  _gllApi('/api/garden-live/here', { role: 'visit', on: true, ...glWorldFields(), v: GL_V, f: fid, look: { ...gardenLiveLook(), pt: 1 } }).then(_glvTake).catch(() => { _glv.state = 'look'; _glv.why = 'quiet'; _glvHud(); });
   clearInterval(_glv.beatT);
   _glv.beatAt = Date.now();   // clock-ok: spacing
   _glv.beatT = setInterval(_glvBeat, 30000);
@@ -511,6 +511,7 @@ function _glvEvent(ev) {
     }
     case 'res': _glvResult(Object.assign({}, ev, { k: ev.ik })); return;
     case 'snap': {
+      if (Array.isArray(ev.part)) { _glvPartIn(ev); return; }
       const first = !_glv.snap;
       _glv.snap = ev.snap;
       if (!_glvAmbientClock(ev.snap && ev.snap.ac)) _glvAmbientClear();
@@ -556,6 +557,12 @@ function _glvEvent(ev) {
   }
 }
 /* ---------- the garden changed ---------- */
+/** Only what is new in it (part: the names of those rows; one that is named and not there is gone). Everything else stays as I have it, plants and decorations too: they have changes of their own. */
+function _glvPartIn(ev) {
+  if (!_glv.snap || !ev.snap) return;   // (the whole is on its way, and newer; if it is not, it is asked for: _glyNoSnap)
+  const s = { ..._glv.snap }; for (const k of ev.part) { if (k === 'plants' || k === 'decor') continue; if (ev.snap[k] !== undefined) s[k] = ev.snap[k]; else delete s[k]; }
+  _glv.snap = s; _gdvTouch();
+}
 function _glvDelta(ops) {
   const s = _glv.snap; if (!s || !Array.isArray(ops)) return;
   // (a path and a bench can share a cell: a decoration's row is told apart by what it is, and by its layer)

@@ -10,6 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.4] - 2026-12-30
+
+### Fixed
+- **When your internet address changes** in the middle of a game (wifi to cable, a VPN, a laptop that wakes), your friend goes on after 5 to 8 seconds instead of standing still for up to half a minute, and the sign says what is going on.
+- **If the graphics card drops the picture**, the garden comes back by itself in about 6 seconds, where you were. Your friend stays with you meanwhile.
+- **Small changes to the garden** send only what changed, not the whole garden.
+- **Trees, insects and grown plants** take a little less of the computer's time.
+
 ## [4.11.3] - 2026-12-30
 
 Play this with a friend only when both of you have it: the map has changed.
