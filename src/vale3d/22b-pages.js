@@ -9,8 +9,7 @@
    A shape's lists lie in the page only (its own are windows into it), so they are not kept twice.
    ============================================================ */
 {
-let passing = false; const PAGED = V.PAGED = 1 << 30, BOOKS = [], ITEMS = new Set(), _c = new THREE.Vector4(), RAY = THREE.Raycaster.prototype;
-if (!RAY._paged) { RAY._paged = 1; for (const k of ['intersectObject', 'intersectObjects']) { const f = RAY[k]; RAY[k] = function (...a) { this.layers.mask |= PAGED; return f.apply(this, a); }; } }   // (once for the page: a ray meets them as before)
+let passing = false; const PAGED = V.PAGED = 1 << 30, BOOKS = [], ITEMS = new Set(), _c = new THREE.Vector4();   // (a ray meets what lies on this layer as before: 00-a-three.js, which knows the same number)
 /* What the card has the page need not keep: of a page and of the shapes in it only the corners' places and their order stay here (rays and feet go by them). A shape that comes later is written straight
    into the card's list, and whoever asks for such a list after all gets it back from there: a slow thing for a rare case, as in 89-ready.js. */
 V.pagesLet = { bytes: 0, back: 0 };

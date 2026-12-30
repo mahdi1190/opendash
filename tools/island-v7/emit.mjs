@@ -1,4 +1,4 @@
-import { ROUTES } from './routes.mjs'; import { deckList } from './decks.mjs';
+import { ROUTES } from './routes.mjs'; import { deckList, pierDecks } from './decks.mjs';
 // The map as the game reads it: assets/garden/island-v7.json (rules, places, rows, small baked grids) and island-v7-fields.bin (the land for the 3D world).
 import { deflateRawSync } from 'node:zlib';
 import * as P from './plan.mjs'; import * as CITY from './city.mjs'; import { TOWNS } from './towns/index.mjs'; import * as T from './things.mjs'; import * as Y from './layers.mjs';
@@ -64,7 +64,7 @@ export function emit(M, V5, V6, CJ) {
       rivers: Object.fromEntries(D.rivers.map(r => [r.id, { line: thin(r.line, .9), halfWidth: r.w, level: r.level.filter((_, i) => i % 2 === 0) }])), falls: { id: 'fleet-falls', name: 'Fleet Falls', x: 192, y: 169.2, w: 3, h: 3, pool: [193.6, 174], caveStair: links.find(l => l.id === 'behind-falls').a.map(r2) }, crossings, plazas: D.plazas.map(p => ({ id: p.id, route: p.id, x: p.x, y: p.y, rx: p.rx, ry: p.ry, surface: p.surface, lawn: p.surface === 'lawn' ? ell(p, .72) : [] })), weir: [196.4, 217], shortcuts: [{ id: 'coast-walk', route: 'coast-walk', from: 'east-mill', to: 'home-island', level: 6 }, { id: 'postern', route: 'postern-yard', from: 'southwest-ruins', to: 'home-island', level: 10, at: P.PO }, { id: 'lakeside-steps', route: 'lakeside-steps', from: 'orchard-headland', to: 'home-island', level: 14, at: [206.4, 199.4] }, { id: 'spa-stair', route: 'spa-stair', from: 'orchard-headland', to: 'orchard-headland', level: 14, at: [264, 158] }],
       landmarks: { lighthouse: 'ld-lighthouse', watchtower: 'ld-tower', folly: 'ld-folly', greatOak: 'great-oak', beacon: 'ld-beacon', millWheel: 'ld-mill', falls: 'ld-falls' }, woodland: { glades: {}, lamps: [] }, oldwood: { lamps: [] }, orchard: { lamps: [], seats: [] } },
     cells: { terrain: pack(terrain), zone: pack(zone), route: pack(lo8(route)), routeHi: pack(hi8(route)), hold: pack(hold), static: pack(lo8(stat)), staticHi: pack(hi8(stat)) }, walk: { n: SG, k: SDF_K, sdf: pack(Uint8Array.from(ground, sdfByte)) },
-    decks: decks(D), ...lineRoutes(D, CJ), rail: { id: P.RAIL.id, name: P.RAIL.name, w: P.RAIL.w, line: D.rail, stops: P.RAIL.stops }, towns: TOWNS.map(t => ({ id: t.id, name: t.name, zone: t.zone, at: [r2(t.bend(...t.at)[0]), r2(t.bend(...t.at)[1] / ZS)] })),
+    decks: decks(D, S.rows), ...lineRoutes(D, CJ), rail: { id: P.RAIL.id, name: P.RAIL.name, w: P.RAIL.w, line: D.rail, stops: P.RAIL.stops }, towns: TOWNS.map(t => ({ id: t.id, name: t.name, zone: t.zone, at: [r2(t.bend(...t.at)[0]), r2(t.bend(...t.at)[1] / ZS)] })),
     things: { cols: ['kind', 'x', 'y', 'turn', 'layer', 'id', 'name', 'size', 'v', 'use'], kinds, kind: kindRows, rows }, layers, links: links.map(l => ({ id: l.id, kind: l.kind, name: l.name, a: { layer: 0, x: r2(l.a[0]), y: r2(l.a[1]) }, b: { layer: l.sheet, x: r2(l.b[0]), y: r2(l.b[1]) }, ...(l.one ? { one: l.one } : {}), ...(l.when ? { when: l.when } : {}) })), rides: feet.rides.map(r => ({ id: r.id, kind: r.kind, name: r.name, a: r.a.map(r2), b: r.b.map(r2), way: r.way })),
     storyPlaces: story, waterLevels: P.MERE.levels.map(v => r2(D.pools[0].at + v)), mere: { pool: 'pond', names: P.MERE.names, wade: P.MERE.wade, box: MB, bed: pack(bed), bedK: 50, sdf: levels.map((l, i) => i ? sub(l.sheets[0].sdf) : 0), lane: { w: P.MERE.lane.w, line: P.MERE.lane.line }, lamp: P.MERE.lamp, hatch: P.MERE.hatch, gate: P.MERE.gate } };
   /* the land for the 3D world: heights (16 bit), then byte fields at the same samples */
@@ -75,7 +75,7 @@ export function emit(M, V5, V6, CJ) {
 }
 const V5_LH = '735872ac0b7291fbdefefa62', V6_LH = '82f2afd1c25821709590e652';
 /** Boards on legs (piers, stilt lanes): the floor's height where the ground below lies lower. */
-const decks = () => deckList().map(q => ({ id: q.id, poly: q.poly.map(([x, z]) => [r2(x), r2(z / ZS)]), h: r2(q.h) }));
+const decks = (D, rows) => [...deckList().map(q => ({ id: q.id, poly: q.poly.map(([x, z]) => [r2(x), r2(z / ZS)]), h: r2(q.h) })), ...pierDecks(D, rows).map(q => ({ ...q, poly: q.poly.map(p => p.map(r2)), h: r2(q.h) }))];
 /** The outline of a range, roughly: a band round its spine. */
 function ridge(r) { const a = [], b = [], w = r.reach * .5; r.spine.forEach((p, i) => { const q = r.spine[Math.min(r.spine.length - 1, i + 1)], o = r.spine[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1; a.push([r2(p[0] - dy / l * w), r2(p[1] + dx / l * w)]); b.push([r2(p[0] + dy / l * w), r2(p[1] - dx / l * w)]); }); return a.concat(b.reverse()); }
 /** How a garden of an earlier vale moves here (lib/garden-move.mjs): each old cell's section, how far each section went, and how far each water went. */
