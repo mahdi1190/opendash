@@ -189,11 +189,11 @@ function gardenTideField() {
   return null;
 }
 /* The field is asked for from the garden's own second (94-garden-tide-3comb.js) and made between pictures, a little at a time: nothing of the shore is
- * offered or shown till it is there. */
+ * offered or shown till it is there: some 1.6 s of work, so a busy page gives it 3 ms every 60 ms (half a minute, once), an idle one is done at once. */
 function gardenTideFieldSoon() {
   if (_gtd.soon || gardenTideField()) return; _gtd.soon = 1;
-  const later = typeof requestIdleCallback === 'function' ? (f) => requestIdleCallback(f, { timeout: 150 }) : (f) => setTimeout(f, 30);
-  const go = (d) => { const left = d && d.timeRemaining ? d.timeRemaining() : 0; if (!_gtd.job || gardenTideFieldStep(Math.max(1, Math.min(5, left - 1)))) _gtd.soon = 0; else later(go); }; later(go);
+  const later = typeof requestIdleCallback === 'function' ? (f) => requestIdleCallback(f, { timeout: 60 }) : (f) => setTimeout(f, 30);
+  const go = (d) => { const left = d && d.timeRemaining ? d.timeRemaining() : 0; if (!_gtd.job || gardenTideFieldStep(Math.max(3, Math.min(6, left - 1)))) _gtd.soon = 0; else later(go); }; later(go);
 }
 /** Work on the field for at most ms milliseconds now. True when it is ready. */
 function gardenTideFieldStep(ms) {
