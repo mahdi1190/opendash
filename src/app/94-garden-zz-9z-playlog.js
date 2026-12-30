@@ -31,7 +31,7 @@ function _plogSend() {
 function gardenPlayLogFrame(f) {
   const G = _plog, now = performance.now(), dt = Math.min(1, f.gap / 1000); if (!_gw.on || document.hidden) { G.px = null; return; }
   if (f.ms > 4) G.long = f.part; G.n++; G.sum += f.gap; if (f.gap > G.worst) G.worst = f.gap; if (f.gap > 34) G.over++; { const A = G.avg, a = _gw.turnAt || now; A[0] += f.tick; A[1] += f.draw; A[2] += Math.max(0, now - a - f.tick - f.draw); A[3] += Math.max(0, f.gap - (now - a)); } const x = _gw.px, y = _gw.py, room = typeof _grm !== 'undefined' && _grm.on, ride = !!(_lp.r || _gw.boat || _m6.ride || gardenLayerBlend());
-  if (f.gap > PLOG.slow && f.gap < 60000) _plogSlow(f, now, { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls, ...(f.born ? { born: f.born } : {}), ...(f.tex ? { tex: f.tex } : {}), ...(f.left ? { left: f.left } : {}) });
+  if (f.gap > PLOG.slow && f.gap < 60000) _plogSlow(f, now, { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls, ...(f.born ? { born: f.born } : {}), ...(f.tex ? { tex: f.tex } : {}), ...(f.left ? { left: f.left } : {}) }); _plogW.msg = null;
   if (G.px != null) {
     const d = Math.hypot(x - G.px, (y - G.py) * .8), far = d > 40; if (d > PLOG.jump + dt * 9 && !room && !G.room) gardenPlayNote(far ? 'travel' : 'jump', { d: _plogR(d), fx: _plogR(G.px), fy: _plogR(G.py) });
     const kv = gardenKeyVec(), busy = room || ride || gardenLayer() || _gw.netting; if (kv && !busy && d < dt * .25) { if ((G.push += dt) > PLOG.stuck && G.push - dt <= PLOG.stuck) gardenPlayNote('stuck', { kx: _plogR(kv[0]), ky: _plogR(kv[1]) }, 20); } else G.push = 0;
@@ -49,13 +49,19 @@ function gardenPlayLogFrame(f) {
      turn   the other things done for that picture (walking, creatures, people, the board on the screen)
      out    from the end of the last picture to the start of this one, of which
      by       the scripts that ran there, longest first ("EventSource.onmessage _glhEvent 120")        lay   the page's own layout
+     msg      the longest word from a friend worked out there, by its kind
      still    what no script and no layout accounts for: the graphics card, the garbage, another program
    An 's' row's avg is the same for an ordinary picture, in ms: [tick, draw, turn, out].
    gc: a full clearing of garbage ended about then. The browser tells of a long turn a moment after it, so the row is filled in then. */
 const _plogW = { rows: [], long: [], at: -1e9, gc: [], reg: null, back: 0, hid: 0, tells: false };
 function gardenPlayBack() { return _plogW.back; }
+/* A word from a friend is worked out between two pictures: the longest one since the last picture, by its kind ('go 120': they walk somewhere, and the way was looked for). */
+{
+  const long = (f0) => function (ev) { const t = performance.now(); try { return f0.apply(this, arguments); } finally { const d = performance.now() - t; if (d > (_plogW.msg ? _plogW.msg[1] : 8)) _plogW.msg = [String(ev && ev.k || '').replace(/[^\w-]/g, '').slice(0, 12), d]; } };
+  if (typeof _glhEvent === 'function') _glhEvent = long(_glhEvent); if (typeof _glvEvent === 'function') _glvEvent = long(_glvEvent);   // eslint-disable-line no-func-assign
+}
 function _plogSlow(f, now, o) {
-  const W = _plogW, G = _plog, n = G.out.length, a = _gw.turnAt || now, e = Math.max(f.from, _gw.turnEnd || 0); gardenPlayNote('slow', { ...o, turn: Math.max(0, Math.round(now - a - f.tick - f.draw)), out: Math.max(0, Math.round(a - e)) }, 1.5);
+  const W = _plogW, G = _plog, n = G.out.length, a = _gw.turnAt || now, e = Math.max(f.from, _gw.turnEnd || 0); gardenPlayNote('slow', { ...o, turn: Math.max(0, Math.round(now - a - f.tick - f.draw)), out: Math.max(0, Math.round(a - e)), ...(W.msg ? { msg: W.msg[0] + ' ' + Math.round(W.msg[1]) } : {}) }, 1.5);
   if (G.out.length > n) { W.at = now; W.rows.push({ r: G.out[n], a: e, b: a, to: now }); if (W.rows.length > 12) W.rows.shift(); _plogName(); }
 }
 /** Kinds of the page and names of our own functions only: never an address, an id or a word of anybody's. */
