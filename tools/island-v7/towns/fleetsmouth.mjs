@@ -47,4 +47,6 @@ export const MARKS = [];
 export const EDGES = [];
 export const STAIRS = [];
 export const TREES = [['willow', 327.4, 246], ['willow', 349.6, 236.4]];
-export const SPOTS = [['floating-market', 'market-row', 334.4, 240.2, 90, 1.5], ['moor-pool', 'moor', 341.6, 240.4, 0, 1.4], ['moor-gut', 'moor', 340.6, 247, 0, .9]];
+export const SPOTS = [['floating-market', 'market-row', 334.4, 240.2, 90, 1.5], ['moor-pool', 'moor', 341.6, 240.4, 0, 1.4], ['moor-gut', 'moor', 340.6, 247, 0, .9],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 334.9, 236, 0, 0.8], ['bikes', 'bikes', 330.55, 238.84, 0, 1]];

@@ -53,5 +53,7 @@ const run = (kind, a, b, n) => Array.from({ length: n }, (_, i) => [kind, a[0] +
 export const TREES = [...run('lime', [278.6, 108.4], [290.6, 108.4], 5), ['lime', 299.6, 108.4], ['lime', 305, 108.4], ['lime', 273.4, 110.2], ['birch', 308.4, 117.4]];
 export const SPOTS = [
   ['bellmere-ferry', 'queue', 295.3, 98.4, 0, 1.1], ['bellmere-pier-gate', 'gate', 295.3, 108.4, 180, 1.2], ['bellmere-bathers', 'lookout', 302, 102.6, 0, .9], ['bellmere-bandstand', 'stage', 276.4, 108.8, 0, 1],
-  ['bellmere-hotel-terrace', 'cafe', 281, 111.4, 180, .9], ['bellmere-roses', 'gathering', 311, 116.9, 0, 1.4], ['bellmere-west-lookout', 'lookout', 273.9, 127.7, 90, .9], ['bellmere-east-lookout', 'lookout', 317.3, 127.7, 270, .9]];
+  ['bellmere-hotel-terrace', 'cafe', 281, 111.4, 180, .9], ['bellmere-roses', 'gathering', 311, 116.9, 0, 1.4], ['bellmere-west-lookout', 'lookout', 273.9, 127.7, 90, .9], ['bellmere-east-lookout', 'lookout', 317.3, 127.7, 270, .9],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 298.17, 119.75, 0, 0.8], ['bikes', 'bikes', 297.13, 123.17, 0, 1]];
 export const JOINS = [{ id: 'west', at: [273, 117], h: 6.6 }, { id: 'south', at: [300, 134], h: 8.4 }, { id: 'east', at: [318, 114], h: 6 }];
