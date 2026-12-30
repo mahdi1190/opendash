@@ -3,19 +3,19 @@
    still is drawn into a map of its own, once, and that one is copied into the sun's map, where only what moves (people, beasts, leaves in the wind) is drawn on top.
    The still map is made anew when the sun's square moves on (90-stage.js: by some two units at a time), a few times a second at most while things there come, go or change, and now and then in any
    case (snow deepens, trees put on leaves).
-     V.sunStale()      something that stands still has changed
+     V.sunStale(now)   something that stands still has changed (now: it is being carried, and its shadow with it)
      V.sunWhole        this picture makes the still map anew: nothing is left out of it that is only out of the lens's sight (92b-still.js)
      V.sunKeep = false one map, all of it drawn every time (to compare the two)
    ============================================================ */
 {
 V.sunKeep = true; V.sunWhole = false; V.sunAll = false; V.casters = V.sunList = null;
 const K = V.sunKept = { map: null, turn: 1, frame: -99, t: -9, stale: true, k: new Float64Array(12), on: false, n: 0, whole: 0, made: 0 }, _k = new Float64Array(12), still = [], moving = [];
-V.sunStale = () => { K.stale = true; };
+V.sunStale = (now) => { K.stale = true; if (now) K.now = true; };
 /** Where the sun's square lies: another place, another map. */
 function place() { const s = S.sun, h = s.shadow, c = h.camera, p = s.position, q = s.target.position; _k[0] = p.x; _k[1] = p.y; _k[2] = p.z; _k[3] = q.x; _k[4] = q.y; _k[5] = q.z; _k[6] = c.left; _k[7] = c.right; _k[8] = c.top; _k[9] = c.bottom; _k[10] = c.far; _k[11] = h.mapSize.x; for (let i = 0; i < 12; i++) if (Math.abs(_k[i] - K.k[i]) > 1e-4) return true; return false; }
 { const now = V.stillNow; V.stillNow = () => {
   const h = S.sun.shadow; K.on = V.sunKeep && V.rest && V.lean && S.things.parent === S.scene && !V.underground && !V.covered && h.map !== null && h.map.texture.format === THREE.RedFormat && h.map.width === h.mapSize.x;
-  const f = V.frame - K.frame; V.sunWhole = K.on && S.sunDue === true && (!K.map || place() || K.stale && f > 9 && V.t - K.t > .15 || f > 160 || V.t < K.t); if (!K.on) K.k[0] = NaN; now();
+  const f = V.frame - K.frame; V.sunWhole = K.on && S.sunDue === true && (!K.map || place() || K.now || K.stale && f > 9 && V.t - K.t > .15 || f > 160 || V.t < K.t); if (!K.on) K.k[0] = NaN; now();
 }; }
 /** May it lie in the still map? Whatever turned out to stir after all does not. */
 const keeps = (n) => n.isSkinnedMesh !== true && (n._root !== undefined || n.isBatchedMesh === true || n.name === 'city' || n.userData.field !== undefined) && !(n._stirs > 4) && (n.userData.field !== undefined || !Object.hasOwn(n, 'onBeforeShadow')) && (!n.customDepthMaterial || n.customDepthMaterial.userData.still === true);
@@ -32,11 +32,11 @@ V.parts.push({ name: 'casts', build(S) {
     const sun = V.sunList, h = S.sun.shadow; V.sunList = null; if (!K.on || !sun || !sm.needsUpdate || L.length !== 1 || L[0] !== S.sun || h.map === null || !V.sunWhole && !K.map) return render.call(this, L, sc, cam);
     if (V.sunWhole) {
       if (K.map && K.map.width !== h.map.width) { K.map.depthTexture.dispose(); K.map.dispose(); K.map = null; } if (!K.map) { K.map = V.sunMap(h.map.width); K.map.texture.name = 'sun.still'; }
-      place(); K.k.set(_k); K.turn++; K.frame = V.frame; K.t = V.t; K.stale = false; K.whole++; still.length = 0; for (const n of sun) if (keeps(n)) { still.push(n); note(n); }
-      const map = h.map; V.casters = still; V.sunAll = true; h.map = K.map; try { render.call(this, L, sc, cam); } finally { h.map = map; V.sunAll = false; V.casters = null; sm.needsUpdate = true; } K.n = still.length;
+      place(); K.k.set(_k); K.turn++; K.frame = V.frame; K.t = V.t; K.stale = K.now = false; K.whole++; still.length = 0; for (const n of sun) if (keeps(n)) { still.push(n); note(n); }
+      const map = h.map; V.casters = still; V.sunAll = true; h.map = K.map; try { render.call(this, L, sc, cam); } finally { h.map = map; V.sunAll = false; V.casters = null; sm.needsUpdate = true; } K.n = still.length; still.length = 0;
     }
     moving.length = 0; for (const n of sun) { if (n._kept === K.turn) { if (n.isBatchedMesh === true) continue; const l = lies(n); if (l && n._ks[6] === list(n)) continue; if (n.userData.field === undefined) n._stirs = (n._stirs || 0) + 1; n._kept = 0; K.stale = true; } moving.push(n); if (n.isSkinnedMesh === true) cheap(n); }
-    V.casters = moving; r.clear = lay; try { render.call(this, L, sc, cam); } finally { r.clear = clear; V.casters = null; K.made++; for (let i = 0; i < swap.length; i += 2) swap[i].geometry = swap[i + 1]; swap.length = 0; }
+    V.casters = moving; r.clear = lay; try { render.call(this, L, sc, cam); } finally { r.clear = clear; V.casters = null; K.made++; for (let i = 0; i < swap.length; i += 2) swap[i].geometry = swap[i + 1]; swap.length = moving.length = 0; }
   };
 } });
 V.leave(() => { if (K.map) { K.map.depthTexture.dispose(); K.map.dispose(); K.map = null; } });
