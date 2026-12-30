@@ -247,6 +247,19 @@ function gardenLeapGo(P) {
 }
 /** A step told while friend A is still on the wall, sliding or in the air comes after that: where it leads, kept for the end of it (F.next). */
 const _lpAfter = A => { if (A.tx == null) return null; const n = A.way && A.way.length ? A.way[A.way.length - 1] : [A.tx, A.ty]; A.tx = null; A.way = null; return n; }, _lpOn = (A, n) => { if (n && Math.hypot(n[0] - A.x, n[1] - A.y) > .08) _gllWalkVia(A, null, n[0], n[1]); };
+/** What is told piece by piece (a wall, a glide, a slide) ends with a word on the road that loses nothing: one packet gone, and it comes a second late, and all that while they hung there though they had walked off.
+ * Their steps come by the quick road, and nobody takes one up there: two of them after the last piece, and it is over, at the place they walk. The late word is then no news (_lpOver). */
+function gardenLeapWalked(A, ev) {
+  const F = A.leap6; if (!F || !F.wall && F.kind !== 'glide' && F.kind !== 'sled' || F.then || F.last || ev.kw !== 1 || !Number.isInteger(ev.t) || !Number.isFinite(ev.x) || !Number.isFinite(ev.y)) return false; const W = F.w9, ms = W ? _trkWrap(ev.t - W.t) : 0;
+  if (!W || ms <= 0) { if (!W) F.w9 = { t: ev.t, x: ev.x, y: ev.y }; return false; } if (ms < 80 || F.t * F.T < .25 || Math.hypot(ev.x - W.x, ev.y - W.y) < .1) return false;   // (a step from before the piece may still have been on its way)
+  const g = A.g6 != null ? A.g6 : F.g1, h = _lpH(ev.x, ev.y, 0), T = _tpAt(ev.x, ev.y, g + .3, 1.3), up = T && T.h > h + .3 && Math.abs(T.h - g) < 1.7 ? T.h : null; if (up == null && (_tpFoot(ev.x, ev.y) || { h }).h > h + .3 || _ghtWet(ev.x, ev.y)) return false;   // (a roof or water there, and not where they were: their own word says which)
+  const e = F.wall ? up != null ? 'up' : g - h > 1.3 ? 'drop' : 'off' : F.kind, q = { c: 'mv', e, own: 1, late: 1, x: Math.floor(ev.x), y: Math.floor(ev.y), pc: [Math.round(ev.x * 10), Math.round(ev.y * 10), F.wall ? 0 : 1], ...(F.wall ? _lpTell(up ?? h) : { ..._lpHigh(up ?? h), ...(up != null ? { nw: 2 } : {}) }) }; A.offAt = performance.now(); A.offOf = F.wall ? 'climb' : F.kind; gardenLeapHeard(A, q); return true;
+}
+/** True: a word about what is over here already. */
+function _lpOver(A, ev) {
+  if (performance.now() - A.offAt > 6000) { A.offAt = 0; return false; } if (ev.e === A.offOf && !(ev.pc && ev.pc[2] === 1 && ev.e !== 'climb')) return true; A.offAt = 0; if (ev.e === A.offOf) return true; if (A.offOf !== 'climb' || !/^(off|drop|leap|up|across|mantle)$/.test(ev.e)) return false;
+  const h = _lpTold(ev), at = A.leap6 ? A.leap6.g1 : A.top && A.topH != null ? A.topH : _lpH(A.x, A.y, 0); return !(h != null && /^(up|across|mantle)$/.test(ev.e) && Math.abs(h - at) > .9);   // (up on something this page did not know of: that is news)
+}
 /** Each frame: true while the leap has you. */
 function gardenLeapFrame(dt) {
   if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { const q = A.hop6; if (!q) continue; const h = Math.min(dt, .05), f = A.flo && A.flo.y != null ? A.flo.y : _lpFloor(A.x, A.y, A.pl || 0, q.z), v = A.flo ? A.flo.v * (A.moving ? 1 : 0) : Math.hypot(A.x - q.x, A.y - q.y) / Math.max(h, .004); q.v += (v - q.v) * .3; q.x = A.x; q.y = A.y; q.t += h; q.z += q.vz * h - HOP.G * h * h / 2; q.vz = Math.max(-HOP.most, q.vz - HOP.G * h); if (A.leap6 || q.t > 5 || q.z <= f && (q.vz < 0 || q.t > .14)) { A.hop6 = null; continue; } if (q.z < f) q.z = f; q.b = _lpHopBody(q, A.x, A.y, f, q.v > 4.1); }   /* (a friend's jump: only how high. Where they are comes from their steps, as always, so they can turn in the air here too) */
@@ -262,6 +275,7 @@ function gardenLeapCarry() { const c = _lp.carry; if (_lp.r) return 0; _lp.carry
 /** A friend jumped (their 'mv'). What older apps call vault, clamber, climb and so on is drawn as the nearest thing there still is. */
 const LEAP_OLD = Object.freeze({ vault: 'leap', clamber: 'leap', climb: 'up', mantle: 'up', descend: 'shin' });
 function gardenLeapHeard(A, ev) {
+  if (A && A.offAt && !ev.own && _lpOver(A, ev)) return;
   { const q = A && A.restSaid; if (q && (++q.n > 1 || Math.hypot(ev.x + .5 - q.x, ev.y + .5 - q.y) < 1.5)) { A.restSaid = null; clearTimeout(A.restL); } }   /* (off again from where they rested, or two words on: that rest is over. One word from elsewhere is a late one) */
   { const L = A && A.leap6, w = L && L.then; if (w) { L.then = null; gardenLeapHeard(A, w); } else if (L && L.wall && L.t < .95 && !ev.late && /^(off|across|up|mantle|dive|leap)$/.test(ev.e)) { L.then = Object.assign({}, ev, { late: 1 }); return; } }   /* (to where they let go of the wall first, then down or over from there) */
   if (!A || !LEAP_KINDS.includes(ev.e) || !Array.isArray(ev.pc) || !Number.isFinite(A.x)) return; const to = { x: ev.pc[0] / 10, y: ev.pc[1] / 10 }; if (Math.hypot(to.x - A.x, to.y - A.y) > 14) { if (!Number.isFinite(ev.x) || !Number.isFinite(ev.y) || Math.hypot(to.x - ev.x, to.y - ev.y) > 14) return; A.x = ev.x + .5; A.y = ev.y + .5; A.way = null; A.tx = null; A.leap6 = null; A.g6 = ev.e === 'glide' || ev.e === 'sled' || ev.e === 'climb' && ev.pc[2] === 1 ? _lpHeard(ev) : null; }   // (their figure here had fallen far behind: it is put where they are)
