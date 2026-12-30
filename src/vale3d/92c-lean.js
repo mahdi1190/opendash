@@ -7,7 +7,7 @@
    ============================================================ */
 {
 V.lean = true; V.pre = -1;
-const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), seen = [], sun = []; let mask = 1, on = false, stamp = 0;
+const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), _c = new THREE.Sphere(), seen = [], sun = []; let mask = 1, on = false, stamp = 0;
 const draws = (n) => n.isMesh === true || n.isLine === true || n.isPoints === true || n.isSprite === true, whole = (n) => n.isLOD === true || n.isGroup === true && n.renderOrder !== 0 || n.children.length > 0 && draws(n);   // (whole: three.js goes down it by itself)
 /** Its own place, when it or what it hangs on has moved. */
 function place(n, force) { if (n.matrixAutoUpdate) n.updateMatrix(); if (!n.matrixWorldNeedsUpdate && !force) return false; if (n.matrixWorldAutoUpdate) { if (n.parent) n.matrixWorld.multiplyMatrices(n.parent.matrixWorld, n.matrix); else n.matrixWorld.copy(n.matrix); } n.matrixWorldNeedsUpdate = false; return true; }
@@ -32,7 +32,7 @@ function write(q, F, n, way) {
   for (const c of n.children) write(q, F, c, way);
 }
 function cell(q) {
-  if (place(q, false)) { down(q, true, 0); return; } let F = q._flat; if (!F || F.mask !== mask) { F = { mask, all: [], odd: [], draw: [], whole: [] }; for (const c of q.children) write(q, F, c, 1); q._flat = F; V.sunStale(); }
+  if (place(q, false)) { down(q, true, 0); return; } let F = q._flat; if (!F || F.mask !== mask) { F = { mask, all: [], odd: [], draw: [], whole: [] }; for (const c of q.children) write(q, F, c, 1); q._flat = F; if (q.box.isEmpty()) V.sunStale(); else { q.box.getBoundingSphere(_c); V.sunStaleAt(_c.center.x, _c.center.y, _c.center.z, _c.radius); } }
   const A = F.all, D = F.draw; for (let i = 0; i < A.length; i++) { const n = A[i]; if (n.matrixAutoUpdate) n.updateMatrix(); if (n.matrixWorldNeedsUpdate) down(n, false, 2); } for (const n of F.odd) n.updateMatrixWorld(false);
   const near = q.box.isEmpty() || _f.intersectsBox(_b.copy(q.box).expandByScalar(2.5)); for (let i = 0; i < D.length; i++) { const n = D[i]; if (near) into(n); if (n.castShadow) sun.push(n); } for (const n of F.whole) { seen.push(n); sun.push(n); }
 }

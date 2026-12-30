@@ -4,6 +4,7 @@
    The still map is made anew when the sun's square moves on (90-stage.js: by some two units at a time), a few times a second at most while things there come, go or change, and now and then in any
    case (snow deepens, trees put on leaves).
      V.sunStale(now)   something that stands still has changed (now: it is being carried, and its shadow with it)
+     V.sunStaleAt(x, y, z, r, now)   the same, if a ball of r there is in the sun's square at all
      V.sunWhole        this picture makes the still map anew: nothing is left out of it that is only out of the lens's sight (92b-still.js)
      V.sunKeep = false one map, all of it drawn every time (to compare the two)
    ============================================================ */
@@ -11,6 +12,7 @@
 V.sunKeep = true; V.sunWhole = false; V.sunAll = false; V.casters = V.sunList = null;
 const K = V.sunKept = { map: null, turn: 1, frame: -99, t: -9, stale: true, k: new Float64Array(12), on: false, n: 0, whole: 0, made: 0 }, _k = new Float64Array(12), still = [], moving = [];
 V.sunStale = (now) => { K.stale = true; if (now) K.now = true; };
+V.sunStaleAt = (x, y, z, r, now) => { if (K.stale && !now) return; const c = S.sun.shadow.camera, e = c.matrixWorld.elements, t = S.sun.target.position, w = c.right + r; x -= t.x; y -= t.y; z -= t.z; if (Math.abs(x * e[0] + y * e[1] + z * e[2]) < w && Math.abs(x * e[4] + y * e[5] + z * e[6]) < w) V.sunStale(now); };
 /** Where the sun's square lies: another place, another map. */
 function place() { const s = S.sun, h = s.shadow, c = h.camera, p = s.position, q = s.target.position; _k[0] = p.x; _k[1] = p.y; _k[2] = p.z; _k[3] = q.x; _k[4] = q.y; _k[5] = q.z; _k[6] = c.left; _k[7] = c.right; _k[8] = c.top; _k[9] = c.bottom; _k[10] = c.far; _k[11] = h.mapSize.x; for (let i = 0; i < 12; i++) if (Math.abs(_k[i] - K.k[i]) > 1e-4) return true; return false; }
 { const now = V.stillNow; V.stillNow = () => {
