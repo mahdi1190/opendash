@@ -25,7 +25,7 @@ V.sew = (root, mat, key) => {
     for (let i = 0; i < c; i += 3) { I[i0 + i] = X[i] + v0; I[i0 + i + 1] = X[i + (q.flip ? 2 : 1)] + v0; I[i0 + i + 2] = X[i + (q.flip ? 1 : 2)] + v0; } v0 += n; i0 += c;
     /* (of the piece itself only its corners are kept, to be touched and measured by) */ if (!key) for (const k in G.attributes) if (k !== 'position') G.deleteAttribute(k); q.m.layers.mask = V.PAGED;
   });
-  g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4, true)); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.sewn = 1;   // (89-ready.js: once the card has it, none of its lists is kept)
+  g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('skinIndex', V.half4(SI)); g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4, true)); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.sewn = 1;   // (89-ready.js: once the card has it, none of its lists is kept)
   const inv = L.map(q => q.rel.clone().invert()), s = hang(g, mat, root, L.map(q => q.m), inv, cast); if (key) { DONE.set(key, { g, inv }); s.userData.shared = true; } return s;
 };
 V.twin = (root) => {

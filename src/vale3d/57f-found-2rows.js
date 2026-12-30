@@ -13,7 +13,7 @@ FOUND.curve = (P, curved, closed, st) => { P = closed ? P.concat([P[0]]) : P; if
 /* ---------- kinds ---------- */
 const measure = (k) => { const P = k.P, b = [1e9, 1e9, -1e9, -1e9, 0]; for (let i = 0; i < P.length; i += 3) { b[0] = Math.min(b[0], P[i]); b[2] = Math.max(b[2], P[i]); b[4] = Math.max(b[4], P[i + 1]); b[1] = Math.min(b[1], P[i + 2]); b[3] = Math.max(b[3], P[i + 2]); } return b; };
 /* a bush that stands up stops you as far in as its branches are thick (measured: assets/garden/bodies-v7.json), what bends does not */
-const leafFoot = (id) => { const g = window.GardenBodies7 && window.GardenBodies7.grown[FOUND.treeName(id)]; return g && g.length === 6 && g[5] && g[4] > .3 ? [g[0] - g[2], g[0] + g[2], g[1] - g[3], g[1] + g[3]] : null; };
+const leafFoot = (id) => { const g = window.GardenBodies7 && window.GardenBodies7.grown[FOUND.treeName(id)]; const m = g && Array.isArray(g[2]) && g[2][0]; return m && m[3] > .3 ? [m[0] - m[2], m[0] + m[2], m[1] - m[2], m[1] + m[2]] : null; };
 FOUND.kindOf = (id) => {
   if (KIND.has(id)) return KIND.get(id); let r = null; const S9 = V.street.K[id]; if (typeof FO_TREE !== 'undefined' && FO_TREE[id]) { const low = !id.startsWith('tree-'), T = { h: low ? 1 : 4 }; r = { id, as: 'tree', w: low ? .7 : 1, d: low ? .7 : 1, h: T.h, foot: low ? leafFoot(id) : [-.26, .26, -.26, .26], round: 1, low, leaf: low }; }
   else if (V.MARKS && V.MARKS[id] && FO_MARK[id]) { const M = V.MARKS[id], f = M.foot, rd = /mill|carousel|fountain$|well$|lighthouse|bandstand|skelter/.test(id); r = { id, as: 'mark', w: Math.max(-f[0], f[1]) * 2, d: Math.max(-f[2], f[3]) * 2, h: M.h, foot: f, round: rd, M, opt: { id, w: f[1] - f[0], d: f[3] - f[2] } }; }

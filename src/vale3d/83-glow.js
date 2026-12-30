@@ -32,7 +32,7 @@
   }
   /** Where a door is on its wall: the nearest wall round the spot, looked for from the side you stand on. */
   function doorAt(r) {
-    const c = lotDoor(r); if (c) return { lot: c.id, x: c.x + c.n[0] * .03, z: c.y * ZS + c.n[1] * .03, y: c.h, w: c.w, h: c.high, a: Math.atan2(-c.n[1], -c.n[0]), real: 1 };
+    const c = lotDoor(r), L = c && c.door; if (L && L.at) return { lot: c.id, x: L.at[0] + L.n[0] * .05, z: L.at[1] + L.n[1] * .05, y: L.y, w: L.w, h: L.h, a: Math.atan2(-L.n[1], -L.n[0]), real: 1 }; /* (the leaf itself, back in its frame) */ if (c) return { lot: c.id, x: c.x + c.n[0] * .03, z: c.y * ZS + c.n[1] * .03, y: c.h, w: c.w, h: c.high, a: Math.atan2(-c.n[1], -c.n[0]) };
     const D = V.doorNear && V.doorNear(r.x, r.y, 1.7); if (D) return { x: D.at[0] + D.n[0] * .03, z: D.at[1] + D.n[1] * .03, y: D.y, w: D.w, h: D.h, a: Math.atan2(-D.n[1], -D.n[0]), real: 1 };
     const x = r.x, y = r.y, px = _gw.px, py = _gw.py, dx = px - x, dz = (py - y) * ZS, l = Math.hypot(dx, dz) || 1, fx = x + dx / l * .5, fy = y + dz / l * .5 / ZS; let best = null;
     if (V.wallAt) for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; let q = null; try { q = V.wallAt(fx, fy, a, .9, 1.5); } catch (e) { return null; } if (!q) continue; const hx = fx + Math.cos(a) * q.d, hz = fy * ZS + Math.sin(a) * q.d, d = Math.hypot(hx - x, hz - y * ZS); if (!best || d < best.d) best = { d, x: hx, z: hz, a: q.a == null ? a : q.a }; }
@@ -40,7 +40,7 @@
   }
   const doors = new Map();
   function doorThing(r) {
-    let m = doors.get(r.key); if (!m || !m.userData.real && performance.now() - m.userData.t > 1500) { const q = doorAt(r); if (!q) return null; m = still(new THREE.Mesh(door(), flat())); m.userData.real = q.real; m.userData.lot = q.lot; m.userData.t = performance.now(); m.matrix.compose(P0.set(q.x, q.y != null ? q.y : V.stand(q.x, q.z / ZS, V.underground ? 1 : 0), q.z), Q0.setFromAxisAngle(UP, Math.atan2(-Math.cos(q.a), -Math.sin(q.a))), q.real ? S0.set(q.w / .68 * 1.08, q.h / 1.32 * 1.03, 1) : ONE); m.matrixWorld.copy(m.matrix); if (doors.size > 60) doors.clear(); doors.set(r.key, m); m.userData.box = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m.matrix).expandByScalar(.06); }
+    let m = doors.get(r.key); if (!m || !m.userData.real && performance.now() - m.userData.t > 1500) { const q = doorAt(r); if (!q) return null; m = still(new THREE.Mesh(door(), flat())); m.userData.real = q.real; m.userData.lot = q.lot; m.userData.t = performance.now(); m.matrix.compose(P0.set(q.x, q.y != null ? q.y : V.stand(q.x, q.z / ZS, V.underground ? 1 : 0), q.z), Q0.setFromAxisAngle(UP, Math.atan2(-Math.cos(q.a), -Math.sin(q.a))), q.w ? S0.set(q.w / .68 * 1.08, q.h / 1.32 * 1.03, 1) : ONE); m.matrixWorld.copy(m.matrix); if (doors.size > 60) doors.clear(); doors.set(r.key, m); m.userData.box = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m.matrix).expandByScalar(.06); }
     return { key: 'd:' + r.key, kind: 'door', lot: m.userData.lot, box: m.userData.box, small: true, nodes(add) { add(m); } };
   }
   function spotThing(r) {

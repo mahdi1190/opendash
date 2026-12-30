@@ -10,76 +10,77 @@ const { sin, cos, PI, abs, hypot } = Math, C = V.carve, { loft, pipe, dk, lt } =
 const geo = (key, fn) => { let g = GEO.get(key); if (!g) { const k = new Kit(key); k.vary = .03; k.shade = .1; fn(k); GEO.set(key, g = k.build()); } return g; };
 const node = (g, p, x, y, z) => { const n = V.mesh(g, mats.actor); n.position.set(x || 0, y || 0, z || 0); n.castShadow = true; n.userData.keep = 1; p.add(n); return n; };
 
-/* ---------- coats: (x, y, z, part) => colour. part: body | leg | head ---------- */
-const spot = (p, f, cut, s) => noise(p[2] * f + s, p[1] * f * .8 + abs(p[0]) * f * .5 * Math.sign(p[0] || 1) + s * 2.3) > cut;
+const T = V.toy, { E, L: Lb, soft, put: skin, dots, front, ear } = T, one = T.one, FUR = T.FUR, NOSE = 5, OF = { tex: FUR };
+/* ---------- coats: f(x, y, z, part) above nought is the second colour, cut along its line. part: body | leg | head ---------- */
+const blot = (x, y, z, f, cut, s) => noise(z * f + s, y * f * .8 + abs(x) * f * .5 * Math.sign(x || 1) + s * 2.3) - cut;
 const COATS = {
   cow: [
-    { a: '#2b2522', b: '#ece4d2', nose: '#4a3a38', horn: '#d9cba6', f: (p, w) => (w === 'body' && abs(p[2] + .04 + sin(p[1] * 9) * .014) < .165 ? 'b' : 'a') },
-    { a: '#ece2cd', b: '#8f4526', nose: '#d3a08c', horn: '#cdbb92', f: (p, w) => (w === 'leg' ? (p[1] < -.13 ? 'a' : 'b') : w === 'head' ? (abs(p[0]) < .035 + p[2] * .1 ? 'a' : 'b') : spot(p, 4.6, .47, 3.7) ? 'b' : 'a') },
-    { a: '#b67f4a', b: '#6e4a30', nose: '#3a2b28', horn: '#3f352e', pale: 1, f: (p, w) => (w === 'leg' ? (p[1] < -.16 ? 'b' : 'a') : w === 'head' ? (p[2] > .1 ? 'b' : 'a') : 'a') },
-    { a: '#7d8084', b: '#d9d6cc', nose: '#5a4a4a', horn: '#d9cba6', f: (p, w) => (w === 'head' ? (spot(p, 26, .62, 9) ? 'b' : 'a') : w === 'leg' ? 'a' : spot(p, 25, .5 - (p[1] > .82 ? .25 : 0), 5) ? 'b' : 'a') },
-    { a: '#eadfc6', b: '#9a4d2a', nose: '#3a2b2a', horn: '#e4d6b2', ear: 'b', f: (p, w) => (w === 'body' && p[2] > .36 && spot(p, 24, .6, 2) ? 'b' : w === 'leg' && p[1] < -.2 && spot(p, 20, .5, 4) ? 'b' : 'a') },
+    { a: '#3a3234', b: '#fbf3e2', nose: '#8a6a70', horn: '#f0e2c0', f: (x, y, z, w) => (w === 'body' ? .17 - abs(z + .04) : -1) },
+    { a: '#fbf3e0', b: '#b8582e', nose: '#efa89c', horn: '#ecd8a8', f: (x, y, z, w) => (w === 'leg' ? y + .13 : w === 'head' ? abs(x) - .036 - Math.max(0, z) * .14 : blot(x, y, z, 4.2, .47, 3.7)) },
+    { a: '#d39a5e', b: '#7a5038', nose: '#4a3634', horn: '#5a4a40', pale: '#f4dcb4', f: (x, y, z, w) => (w === 'leg' ? -.16 - y : w === 'head' ? z - .155 - abs(x) * .3 : -1) },
+    { a: '#93a0ac', b: '#eef0ec', nose: '#c0949a', horn: '#f0e2c0', f: (x, y, z, w) => (w === 'head' ? .042 - Math.hypot(x, (y - .075) * .8) - Math.max(0, .02 - z) * 3 : w === 'leg' ? -.16 - y : blot(x, y, z, 3.6, .56, 5)) },
+    { a: '#fbf0d8', b: '#c0643a', nose: '#5a4242', horn: '#f0e2c0', ear: 'b', f: (x, y, z, w) => (w === 'body' ? blot(x, y, z, 5.4, .62, 2) : w === 'leg' ? -.2 - y : -1) },
   ],
   goat: [
-    { a: '#ece5d6', b: '#262220', nose: '#2a2220', horn: '#8f8168', f: (p, w) => (w === 'head' ? 'b' : w === 'body' ? (p[2] > .03 + sin(p[1] * 30) * .012 ? 'b' : 'a') : 'a'), front: 'b' },
-    { a: '#8a5f3e', b: '#e9dcc2', nose: '#5a4438', horn: '#6d6252', f: (p, w) => (w === 'head' ? (abs(abs(p[0]) - .036) < .012 && p[2] > -.01 || p[2] > .135 ? 'b' : 'a') : w === 'leg' ? (p[1] < -.09 ? 'b' : 'a') : 'a') },
-    { a: '#2d2724', b: '#b3753f', nose: '#1f1a18', horn: '#4a4138', f: (p, w) => (w === 'head' ? (abs(abs(p[0]) - .034) < .01 && p[2] > -.01 || p[2] > .14 ? 'b' : 'a') : w === 'leg' ? (p[1] < -.06 ? 'b' : 'a') : p[1] < .345 ? 'b' : 'a') },
-    { a: '#e8dcc4', b: '#a35a30', nose: '#c39a86', horn: '#a89878', f: (p, w) => (w === 'head' ? (abs(p[0]) < .018 ? 'a' : 'b') : w === 'leg' ? 'a' : spot(p, 7, .5, 6) ? 'b' : 'a'), front: 'b' },
+    { a: '#fbf5e8', b: '#3a3234', nose: '#6a565c', horn: '#c0ae90', f: (x, y, z, w) => (w === 'head' ? 1 : w === 'body' ? z - .03 : -1), front: 'b' },
+    { a: '#b0784a', b: '#fbeed2', nose: '#8a685c', horn: '#96866e', f: (x, y, z, w) => (w === 'head' ? Math.max(.017 - abs(abs(x) - .056 - y * .2) - Math.max(0, -z) * 2, z - .12) : w === 'leg' ? -.09 - y : -1) },
+    { a: '#42383a', b: '#d08a4a', nose: '#5a4644', horn: '#7a6a5c', f: (x, y, z, w) => (w === 'head' ? Math.max(.016 - abs(abs(x) - .056 - y * .2) - Math.max(0, -z) * 2, z - .125) : w === 'leg' ? -.06 - y : .375 - y) },
+    { a: '#fbf0dc', b: '#c8703e', nose: '#e8b4a0', horn: '#cfbf9a', f: (x, y, z, w) => (w === 'head' ? abs(x) - .024 : w === 'leg' ? -1 : blot(x, y, z, 6, .5, 6)), front: 'b' },
   ],
 };
-/** Coat colour with the brushing of a real coat over it. */
-const hide = (Q, part, lift) => { const A = C.fur(Q.a, .8), B = C.fur(Q.b, .8); return (a, t, p) => { const q = lift ? [p[0], p[1] + lift, p[2]] : p, c = (Q.f(q, part) === 'b' ? B : A)(a, t); if (Q.pale && part === 'body') { const u = sstep(.56, .46, p[1]) * .5; return [lerp(c[0], .72, u), lerp(c[1], .55, u), lerp(c[2], .36, u)]; } return c; }; };
-const eyes = (k, x, y, z, r, lid, bar) => { for (const s of [-1, 1]) { const o = { x: s * x, y, z, seg: 11, rows: 8, shade: 0, vary: 0 }; k.ball(r, bar ? '#c79a3e' : '#1c1310', o); if (bar) k.brick(r * .5, r * .34, r * 1.25, '#15100d', { x: s * (x + r * .66), y: y - r * .15, z, shade: 0, vary: 0 }); k.ball(r * .26, '#fff6e2', { x: s * (x + r * .74), y: y + r * .42, z: z + r * .38, seg: 5, rows: 4, shade: 0, vary: 0, glow: .2 }); k.group({ x: s * x, y, z, rz: s * -.35 }, () => k.geo(new THREE.SphereGeometry(r * 1.13, 11, 5, 0, TAU, 0, 1.22), lid, { shade: 0, vary: 0 })); for (let i = -2; i < 3; i++) k.tube([[s * (x + r * .7), y + r * .5, z + i * r * .34], [s * (x + r * 1.45), y + r * .62, z + i * r * .5]], [r * .07, r * .02], '#1c1310', { seg: 3 }); } };
+const isB = (Q, x, y, z, w) => Q.f(x, y, z, w) > 0, hue = (Q, x, y, z, w) => (isB(Q, x, y, z, w) ? Q.b : Q.a);
+/** One soft form in this coat. */
+const coat = (k, Q, kind, part, o, more) => skin(k, soft('graze-' + [kind, part, COATS[kind].indexOf(Q)], Object.assign({ marks: [(x, y, z) => Q.f(x, y, z, part)] }, o)), [Q.a, Q.b, Q.pale], Object.assign({ tex: FUR, ao: .4 }, more));
+const shank = (k, Q, S, top, lo) => loft(k, S, (a, t) => C.lin(hue(Q, 0, t + lo, 0, 'leg')), { seg: 10, sub: 3, tex: FUR });
+const horn = (k, P, R, c) => pipe(k, P, R, (t) => C.mix(dk(c, .25), lt(c, .25), t), { seg: 8, sub: 2, tex: 4 });
 
 /* ---------- the cow ---------- */
 const COW = {
-  hip: .56, up: .27, low: .27, lx: .135, fz: .33, bz: -.4, neck: [0, .8, .4], nk: .3, idle: -.52, graze: 1.28, head: .3, bellyY: .44, s: 1.1,
-  body: (k, Q) => { const c = hide(Q, 'body');
-    loft(k, [[-.61, .03, .04, .82, .05], [-.585, .11, .085, .8, .14], [-.5, .185, .125, .775, .235], [-.36, .205, .115, .775, .27], [-.16, .222, .105, .77, .32], [.05, .232, .1, .765, .335], [.24, .21, .125, .765, .3], [.38, .165, .13, .775, .26], [.48, .11, .1, .785, .2], [.53, .045, .05, .775, .1]], c, { axis: 'z', seg: 26, sub: 4, cut: .03 });
-    for (const s of [-1, 1]) { const col = Q.f([s * .13, .87, -.4], 'body') === 'b' ? Q.b : Q.a; k.lump(.062, col, { x: s * .115, y: .832, z: -.41, sx: 1.05, sy: .6, sz: 1.5, det: 3, lump: .02, shade: 0 }); }
-    k.lump(.13, '#d79a8c', { y: .47, z: -.27, sx: 1.05, sy: .74, sz: 1.1, det: 2, lump: .05, shade: .1 }); for (const s of [-1, 1]) for (const z of [-.33, -.21]) k.tube([[s * .055, .41, z], [s * .06, .345, z]], [.02, .014], '#c9857a', { seg: 6 }); },
-  leg: (k, Q, f) => { const c = hide(Q, 'leg'); loft(k, [[.1, .06, .1, 0, .1], [0, .075, .1, 0, .1], [-.12, .056, .068, f ? 0 : -.01, .064], [-.25, .045, .048, 0, .048], [-.29, .04, .04, 0, .04]], c, { seg: 11, sub: 2 }); },
-  shin: (k, Q) => { const c = hide(Q, 'leg', -.27); loft(k, [[.02, .04, .042, 0, .042], [-.05, .032, .032, 0, .034], [-.15, .029, .029, 0, .031], [-.19, .037, .037, .003, .037]], c, { seg: 10, sub: 2 }); loft(k, [[-.18, .036, .036, .004, .036], [-.235, .045, .054, .01, .042], [-.27, .05, .062, .012, .046]], '#2d2420', { seg: 10, sub: 1 }); k.brick(.007, .07, .02, '#14100e', { y: -.268, z: .066, shade: 0 }); },
-  neckG: (k, Q) => { const f = Q.f([0, .8, .4], 'body') === 'b' ? Q.b : Q.a, c = C.fur(f, .8); loft(k, [[-.1, .13, .14, 0, .23], [0, .115, .125, 0, .2], [.12, .092, .105, .008, .15], [.25, .08, .09, .012, .105], [.33, .072, .075, .012, .08]], c, { axis: 'z', seg: 18, sub: 3 }); },
+  hip: .56, up: .27, low: .27, lx: .15, fz: .3, bz: -.36, neck: [0, .8, .36], nk: .27, idle: -.52, graze: 1.2, head: .3, bellyY: .44, s: 1.1,
+  body: (k, Q) => {
+    coat(k, Q, 'cow', 'body', { at: [0, .68, -.05], n: 11, R: .8, list: [E(0, .69, -.2, .265, .245, .33), E(0, .7, .16, .25, .235, .28, .16), E(0, .62, -.05, .262, .2, .36, .1)], marks: [(x, y, z) => Q.f(x, y, z, 'body')].concat(Q.pale ? [(x, y, z) => .56 - y + z * .1] : []) });
+    k.ball(.135, '#f4b0a8', { y: .455, z: -.24, sx: 1.05, sy: .74, sz: 1.05, seg: 13, rows: 9, vary: 0, tex: FUR }); for (const s of [-1, 1]) for (const z of [-.3, -.18]) k.tube([[s * .055, .4, z], [s * .06, .345, z]], [.026, .02], '#ee9c98', { seg: 7 }); },
+  leg: (k, Q, f) => shank(k, Q, [[-.3, .05, .052, 0], [-.27, .064, .064, 0], [-.14, .076, .08, 0], [0, .092, .115, 0], [.09, .06, .08, 0]], 0, 0),
+  shin: (k, Q) => { shank(k, Q, [[-.19, .056, .058, 0], [-.1, .058, .06, 0], [0, .062, .064, 0], [.03, .04, .042, 0]], 0, -.27); loft(k, [[-.272, .062, .074, .012], [-.255, .07, .082, .012], [-.18, .058, .062, .002]], '#5a4640', { seg: 10, sub: 1, tex: NOSE }); },
+  neckG: (k, Q) => skin(k, soft('cow-n', { at: [0, .0, .1], n: 6, R: .5, list: [Lb(0, -.05, .0, 0, .0, .26, .155, .112, .03)] }), [hue(Q, 0, .8, .4, 'body')], OF),
   headG: (k, Q, sd) => {
-    const c = hide(Q, 'head'), base = Q.f([.08, 0, .03], 'head') === 'b' ? Q.b : Q.a; loft(k, [[-.075, .045, .045, .02, .045], [-.04, .083, .072, .012, .075], [.03, .092, .072, .004, .088], [.1, .078, .058, -.008, .088], [.18, .062, .046, -.022, .07], [.245, .066, .046, -.03, .058], [.29, .062, .044, -.034, .05], [.32, .03, .026, -.034, .03]], (a, t, p) => (p[2] > .232 ? C.lin(Q.pale && p[2] < .252 ? '#ecdcc0' : Q.nose) : c(a, t, p)), { axis: 'z', seg: 20, sub: 3, cut: .012 });
-    for (const s of [-1, 1]) { k.ball(.0155, dk(Q.nose, .6), { x: s * .034, y: -.016, z: .312, sx: 1.1, sy: .7, sz: .5, seg: 8, rows: 5, shade: 0 }); const er = Q.ear ? Q.b : base; k.group({ x: s * .085, y: .035, z: -.03, rz: s * -.2, ry: s * .25 }, () => { k.ball(.055, er, { x: s * .062, sx: 1.45, sy: .3, sz: .72, seg: 12, rows: 7, shade: .1 }); k.ball(.045, '#d9a898', { x: s * .064, y: -.004, z: .016, sx: 1.35, sy: .28, sz: .6, seg: 10, rows: 6, shade: 0 }); });
-      if (sd % 3) k.tube(sd % 2 ? [[s * .05, .07, -.045], [s * .12, .1, -.04], [s * .165, .15, -.015], [s * .16, .19, .015]] : [[s * .05, .07, -.045], [s * .13, .085, -.05], [s * .2, .12, -.03], [s * .245, .175, -.02]], [.025, .021, .014, .004], Q.horn, { seg: 8, vary: .02 }); }
-    k.tube([[-.045, -.071, .285], [0, -.08, .305], [.045, -.071, .285]], .0045, dk(Q.nose, .55), { seg: 4 }); eyes(k, .079, .018, .062, .023, dk(base, .12)); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; k.lump(.028, lt(base, .12), { x: sin(a) * .032, y: .083 - (i % 3) * .01, z: -.02 + cos(a) * .024 + i * .003, det: 1, lump: .3, sy: .75, shade: .1 }); }
+    const base = hue(Q, .1, 0, .03, 'head'), S = soft('cow-h' + COATS.cow.indexOf(Q), { at: [0, .0, .08], n: 9, R: .5, list: [E(0, .02, .05, .14, .128, .14), E(0, -.045, .19, .11, .078, .096, .08), E(.05, -.03, .13, .07, .064, .09, .05)], marks: [(x, y, z) => Q.f(x, y, z, 'head'), (x, y, z) => .066 - Math.hypot(x * .56, (y + .052) * .9) - Math.max(0, .17 - z) * 1.2] });
+    skin(k, S, [Q.a, Q.b, Q.nose], OF); for (const s of [-1, 1]) k.ball(.019, dk(Q.nose, .45), { x: s * .046, y: -.026, z: front(S, .046, -.026)[2], sx: .8, sz: .4, rz: s * .3, seg: 8, rows: 5, shade: 0, vary: 0 }); C.smile(k, .05, -.076, front(S, 0, -.076)[2] + .003, dk(Q.nose, .55), { l: .016, r: .016, curve: .3 });
+    dots(k, S, [.082, .05, .036, 1.22], { iris: '#8a5a34', line: '#2a1c20', lid: dk(base, .1), shut: .86 });
+    for (const s of [-1, 1]) { ear(k, 'leaf', .085, .165, [Q.ear ? Q.b : base, '#f0b0a4'], { x: s * .118, y: .065, z: -.005, rz: -s * 1.72, ry: s * .3, d: .05 }); if (sd % 3) horn(k, sd % 2 ? [[s * .06, .11, -.02], [s * .13, .145, -.015], [s * .165, .2, .005], [s * .15, .25, .02]] : [[s * .06, .11, -.02], [s * .15, .125, -.02], [s * .22, .165, -.005], [s * .245, .225, .01]], [.038, .034, .024, .004], Q.horn); }
+    for (const [x, z, d] of [[0, .05, 0], [-.036, .03, -.03], [.036, .03, .03], [0, .0, 0]]) pipe(k, [[x, .135, z - .02], [x + d * .6, .152, z + .03], [x + d, .112, z + .085]], [.034, .032, .005], lt(base, .1), { seg: 7, tex: FUR });
   },
-  tail: (k, Q) => { const c = Q.f([0, .85, -.6], 'body') === 'b' ? Q.b : Q.a; pipe(k, [[0, 0, 0], [0, .012, -.045], [0, -.06, -.07], [0, -.22, -.07], [0, -.36, -.065]], [.026, .022, .016, .013, .012], c, { seg: 7 }); for (let i = 0; i < 9; i++) k.tube([[0, -.35, -.065], [sin(i * 2.4) * .02, -.41, -.065 + cos(i * 2.4) * .02], [sin(i * 2.4) * .014, -.5 - (i % 3) * .012, -.065 + cos(i * 2.4) * .014]], [.012, .014, .003], dk(c, .35), { seg: 4 }); }, tailAt: [0, .845, -.59],
-  collar: (k, sd) => { if (sd % 2) return; k.turn([[.108, -.018], [.114, 0], [.108, .018]], '#6a3f28', { rx: PI / 2, sx: 1, sy: 1.28, seg: 22, shade: 0 }); k.group({ y: -.165 }, () => { k.turn([[0, 0], [.014, 0], [.022, -.02], [.032, -.055], [.028, -.056], [0, -.03]], '#b98a35', { seg: 12, shade: .1 }); k.ball(.009, '#6b5020', { y: -.058, seg: 6, rows: 5 }); }); },
+  tail: (k, Q) => { const c = hue(Q, 0, .85, -.6, 'body'); pipe(k, [[0, -.02, .08], [0, .0, -.0], [0, -.08, -.045], [0, -.24, -.05], [0, -.34, -.045]], [.04, .036, .024, .021, .022], c, { seg: 7, tex: FUR }); skin(k, soft('cow-t', { at: [0, -.42, -.045], n: 5, R: .3, list: [one(Lb(0, -.38, -.045, 0, -.42, -.045, .036, .052)), one(Lb(0, -.42, -.045, .012, -.52, -.05, .044, .006, .02))] }), [dk(c, .3)], OF); }, tailAt: [0, .82, -.5],
+  collar: (k, sd) => { if (sd % 2) return; k.geo(new THREE.TorusGeometry(.142, .017, 7, 24), '#c8503c', { sy: 1.0, vary: 0, tex: NOSE }); k.group({ y: -.165, z: .01 }, () => { k.turn([[0, .014], [.022, .014], [.034, -.012], [.048, -.066], [.04, -.068], [0, -.05]], '#e0aa40', { seg: 14, tex: 7 }); k.ball(.014, '#8a6424', { y: -.07, seg: 7, rows: 5 }); }); },
 };
 
 /* ---------- the goat ---------- */
 const GOAT = {
-  hip: .355, up: .17, low: .185, lx: .078, fz: .2, bz: -.22, neck: [0, .5, .235], nk: .2, idle: -.98, graze: 1.12, head: .2, bellyY: .285, s: 1.12,
-  body: (k, Q) => { const c = hide(Q, 'body');
-    loft(k, [[-.35, .02, .03, .52, .03], [-.33, .07, .055, .505, .08], [-.26, .108, .075, .495, .125], [-.12, .122, .07, .49, .165], [.03, .126, .066, .488, .172], [.16, .11, .078, .492, .15], [.25, .078, .072, .5, .115], [.3, .03, .035, .5, .05]], c, { axis: 'z', seg: 20, sub: 4, cut: .04 });
-    // the long hair along its sides and a ridge of it down the back
-    for (let i = 0; i < 74; i++) { const s = i % 2 ? 1 : -1, z = -.31 + (i >> 1) / 36 * .56, u = (i * 7 % 5) / 5, y = .425 - u * .085, x = s * (.118 - u * .02 - abs(z + .03) * .09), q = Q.f([x, y, z], 'body') === 'b' ? Q.b : Q.a; k.tube([[x, y + .03, z], [x + s * .008, y - .02, z - .008], [x - s * .004, y - .06 - (i * 13 % 7) * .004, z - .02]], [.017, .016, .002], i % 3 ? q : lt(q, .16), { seg: 4, vary: .06, shade: .15 }); }
-    for (let i = 0; i < 15; i++) { const z = -.31 + i * .04, q = Q.f([0, .56, z], 'body') === 'b' ? Q.b : Q.a; k.tube([[0, .55, z + .01], [sin(i * 3) * .014, .582, z - .012], [sin(i * 3) * .02, .572, z - .04]], [.013, .011, .003], dk(q, .14), { seg: 4 }); }
-    k.lump(.05, '#d8a496', { y: .335, z: -.18, sy: .9, det: 2, lump: .04 }); for (const s of [-1, 1]) k.tube([[s * .022, .305, -.18], [s * .028, .255, -.18]], [.012, .008], '#c98a80', { seg: 5 }); },
-  leg: (k, Q, f) => { const c = f && Q.front === 'b' && Q.f([0, 0, 0], 'leg') === 'a' && Q.b === '#262220' ? C.fur(Q.b, .7) : hide(Q, 'leg'); loft(k, [[.06, .036, .056, 0, .056], [0, .046, .06, 0, .06], [-.08, .033, .038, f ? 0 : -.006, .038], [-.17, .024, .026, 0, .026], [-.19, .021, .021, 0, .021]], c, { seg: 9, sub: 2 }); },
-  shin: (k, Q) => { const c = hide(Q, 'leg', -.17); loft(k, [[.012, .022, .024, 0, .024], [-.05, .017, .018, 0, .019], [-.13, .015, .016, 0, .017]], c, { seg: 8, sub: 2 }); for (const s of [-1, 1]) loft(k, [[-.125, .011, .016, .002, .016, s * .009], [-.16, .013, .023, .006, .018, s * .012], [-.185, .015, .029, .01, .019, s * .013]], '#2d2520', { seg: 8, sub: 1 }); },
-  neckG: (k, Q) => { const f = Q.f([0, .5, .24], 'body') === 'b' ? Q.b : Q.a, c = C.fur(f, .9); loft(k, [[-.07, .07, .075, 0, .1], [0, .062, .066, 0, .085], [.1, .045, .05, .004, .058], [.2, .04, .042, .008, .042]], c, { axis: 'z', seg: 14, sub: 3 }); for (let i = 0; i < 14; i++) { const z = -.03 + i * .014, s = i % 2 ? 1 : -1; k.tube([[s * .024, -.05 + z * .1, z], [s * .022, -.1 + z * .22, z - .008], [s * .008, -.13 + z * .3, z - .016]], [.012, .011, .002], i % 3 ? f : lt(f, .15), { seg: 4 }); } },
+  hip: .355, up: .17, low: .185, lx: .085, fz: .17, bz: -.2, neck: [0, .5, .2], nk: .17, idle: -.98, graze: 1.05, head: .2, bellyY: .285, s: 1.12,
+  body: (k, Q) => {
+    coat(k, Q, 'goat', 'body', { at: [0, .45, -.03], n: 10, R: .6, list: [E(0, .45, -.1, .148, .138, .2), E(0, .455, .1, .138, .132, .17, .1)] });
+    // the long hair along its sides
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -.26 + i * .085, w = .148 * Math.sqrt(Math.max(.1, 1 - ((z + .02) / .34) ** 2)), q = hue(Q, s * .12, .4, z, 'body'); pipe(k, [[s * w * .92, .44, z], [s * (w * 1.02 + .006), .37, z - .008], [s * w * .84, .272 - (i % 2) * .018, z - .028]], [.05, .054, .006], i % 2 ? q : lt(q, .1), { seg: 6, sub: 2, flat: .6, tex: FUR }); }
+    k.ball(.056, '#f0b0a8', { y: .322, z: -.15, sy: .9, seg: 10, rows: 7, vary: 0, tex: FUR }); for (const s of [-1, 1]) k.tube([[s * .024, .29, -.15], [s * .03, .25, -.15]], [.016, .012], '#e89c98', { seg: 6 }); },
+  leg: (k, Q, f) => { const q = f && Q.front === 'b' && !isB(Q, 0, 0, 0, 'leg') && Q === COATS.goat[0] ? Object.assign({}, Q, { a: Q.b }) : Q; shank(k, q, [[-.19, .032, .034, 0], [-.17, .04, .041, 0], [-.08, .048, .052, 0], [0, .06, .074, 0], [.055, .038, .05, 0]], 0, 0); },
+  shin: (k, Q) => { shank(k, Q, [[-.13, .034, .035, 0], [-.06, .036, .037, 0], [0, .039, .04, 0], [.02, .025, .026, 0]], 0, -.17); loft(k, [[-.187, .04, .05, .01], [-.175, .045, .055, .01], [-.122, .036, .039, .002]], '#5a4640', { seg: 9, sub: 1, tex: NOSE }); },
+  neckG: (k, Q) => { const c = hue(Q, 0, .5, .24, 'body'); skin(k, soft('goat-n', { at: [0, .0, .06], n: 6, R: .4, list: [Lb(0, -.035, -.01, 0, 0, .17, .092, .07, .03)] }), [c], OF); for (let i = 0; i < 3; i++) pipe(k, [[(i - 1) * .04, -.05, .03], [(i - 1) * .046, -.095, .045], [(i - 1) * .03, -.14, .05]], [.036, .032, .004], i === 1 ? c : lt(c, .1), { seg: 6, tex: FUR }); },
   headG: (k, Q, sd) => {
-    const c = hide(Q, 'head'), base = Q.f([.07, 0, .03], 'head') === 'b' ? Q.b : Q.a, lop = sd % 3 === 1; loft(k, [[-.045, .028, .028, .012, .03], [-.02, .05, .045, .008, .048], [.03, .054, .044, .002, .054], [.08, .042, .034, -.006, .05], [.14, .033, .025, -.016, .036], [.18, .031, .022, -.02, .028], [.2, .014, .012, -.02, .014]], (a, t, p) => (p[2] > .178 ? C.lin(Q.nose) : c(a, t, p)), { axis: 'z', seg: 16, sub: 3, cut: .012 });
-    for (const s of [-1, 1]) { k.ball(.007, '#120d0b', { x: s * .014, y: -.01, z: .194, sx: 1.2, sy: .6, sz: .5, seg: 6, rows: 4, shade: 0 }); k.group(lop ? { x: s * .047, y: .02, z: -.012, rz: s * -1.15, ry: s * .2 } : { x: s * .046, y: .028, z: -.018, rz: s * .22, ry: s * .5 }, () => { k.ball(.03, base, { x: s * (lop ? .05 : .042), sx: lop ? 1.9 : 1.6, sy: .24, sz: lop ? .85 : .62, seg: 10, rows: 6, shade: .1 }); k.ball(.025, '#cf9c8c', { x: s * (lop ? .05 : .042), y: lop ? .003 : -.002, z: .008, sx: lop ? 1.7 : 1.45, sy: .22, sz: .5, seg: 9, rows: 5, shade: 0 }); });
-      const H = [], R = [], n = 9; for (let i = 0; i <= n; i++) { const u = i / n; H.push([s * (.02 + u * (sd % 2 ? .1 : .045) + (sd % 2 ? sin(u * 3) * .02 : 0)), .04 + sin(u * 1.75) * .15, -.022 - (1 - cos(u * 2.1)) * .12]); R.push(.0165 * (1 - u * .82) + .001); } k.tube(H, R, Q.horn, { seg: 7, vary: .02, shade: 0 }); for (let i = 1; i < 7; i++) k.ball(R[i] * 1.16, dk(Q.horn, .18), { x: H[i][0], y: H[i][1], z: H[i][2], sy: .42, seg: 8, rows: 5, rx: -i * .22, shade: 0 }); }
-    for (let i = 0; i < 9; i++) k.tube([[sin(i * 2.4) * .012, -.045, .11 + cos(i * 2.4) * .014], [sin(i * 2.4) * .014, -.085, .115 + cos(i * 2.4) * .01], [sin(i) * .006, -.125 - (i % 3) * .012, .112]], [.008, .008, .0015], i % 3 ? base : lt(base, .2), { seg: 4 }); eyes(k, .045, .014, .03, .0135, dk(base, .1), true); k.tube([[-.022, -.036, .18], [0, -.041, .192], [.022, -.036, .18]], .0026, '#1a1210', { seg: 4 });
-    for (let i = 0; i < 5; i++) k.tube([[(i - 2) * .009, .045, -.012], [(i - 2) * .014, .058, .022], [(i - 2) * .016, .04, .05]], [.008, .008, .002], dk(base, .1), { seg: 4 });
+    const base = hue(Q, .1, 0, .03, 'head'), lop = sd % 3 === 1, S = soft('goat-h' + COATS.goat.indexOf(Q), { at: [0, .0, .05], n: 9, R: .4, list: [E(0, .018, .03, .092, .09, .094), Lb(0, -.012, .07, 0, -.03, .14, .062, .046, .05), E(.03, -.02, .08, .046, .042, .056, .03)], marks: [(x, y, z) => Q.f(x, y, z, 'head')] });
+    skin(k, S, [Q.a, Q.b], OF); const nz = front(S, 0, -.008)[2]; k.ball(.022, Q.nose, { y: -.01, z: nz - .003, sx: 1.15, sy: .62, sz: .6, seg: 9, rows: 6, vary: 0, tex: NOSE }); C.smile(k, .024, -.045, front(S, 0, -.045)[2] + .002, dk(Q.nose, .5), { l: .009, r: .009, curve: .4 }); dots(k, S, [.056, .034, .026, 1.14], { iris: '#e0aa40', bar: 1, line: '#2a1c20' });
+    for (const s of [-1, 1]) { ear(k, 'leaf', .058, lop ? .14 : .12, [base, '#f0b0a4'], { x: s * .076, y: .05, z: -.005, rz: -s * (lop ? 2.45 : 1.7), ry: s * .35, d: .036 }); const H = [], R = [], n = 6; for (let i = 0; i <= n; i++) { const u = i / n; H.push([s * (.034 + u * (sd % 2 ? .1 : .05) + (sd % 2 ? sin(u * 3) * .02 : 0)), .08 + sin(u * 1.75) * .125, .0 - (1 - cos(u * 2.1)) * .105]); R.push(.026 * (1 - u * .82) + .001); } horn(k, H, R, Q.horn); }
+    pipe(k, [[0, -.05, .1], [0, -.09, .112], [.006, -.15, .105]], [.026, .03, .004], lt(base, .14), { seg: 8, tex: FUR }); for (const d of [-1, 0, 1]) pipe(k, [[d * .016, .098, .0], [d * .024, .115, .034], [d * .03, .088, .066]], [.022, .021, .004], lt(base, .1), { seg: 6, tex: FUR });
   },
-  tail: (k, Q) => { const c = Q.f([0, .55, -.34], 'body') === 'b' ? Q.b : Q.a; for (let i = 0; i < 7; i++) k.tube([[0, 0, 0], [(i - 3) * .007, .03, -.024], [(i - 3) * .012, .07 - abs(i - 3) * .009, -.05]], [.013, .013, .003], i % 2 ? c : dk(c, .15), { seg: 4 }); }, tailAt: [0, .535, -.335],
-  collar: (k, sd) => { if (sd % 2) return; k.turn([[.053, -.009], [.057, 0], [.053, .009]], '#8a3a30', { rx: PI / 2, seg: 18, shade: 0 }); k.turn([[0, 0], [.008, 0], [.017, -.032], [0, -.02]], '#b98a35', { y: -.06, seg: 10 }); },
+  tail: (k, Q) => { const c = hue(Q, 0, .55, -.34, 'body'); pipe(k, [[0, -.03, .05], [0, .03, -.01], [0, .085, -.05]], [.036, .042, .005], c, { seg: 8, tex: FUR }); }, tailAt: [0, .54, -.28],
+  collar: (k, sd) => { if (sd % 2) return; k.geo(new THREE.TorusGeometry(.085, .012, 7, 20), '#c8503c', { vary: 0, tex: NOSE }); k.turn([[0, .006], [.014, .006], [.03, -.044], [0, -.03]], '#e0aa40', { y: -.1, z: .012, seg: 10, tex: 7 }); },
 };
 const FORM = { cow: COW, goat: GOAT };
 class Grazer {
   constructor(kind, coat, seed) {
     const F = this.F = FORM[kind] || GOAT, L = COATS[kind] || COATS.goat, q = coat % L.length, Q = L[q], sd = this.sd = seed % 997, v = sd % 6, K = (n, fn, x) => geo([kind, q, n, x == null ? '' : x].join(), fn); this.kind = kind; this.root = new THREE.Group(); const b = this.b = new THREE.Group(); this.root.add(b); this.root.scale.setScalar(F.s * (1 + (sd % 5 - 2) * .02));
-    node(K('body', k => F.body(k, Q)), b); this.neck = new THREE.Group(); this.neck.position.set(...F.neck); b.add(this.neck); node(K('neck', k => F.neckG(k, Q)), this.neck); this.col = node(K('collar', k => { k.ball(.0001, '#6a3f28', { seg: 3, rows: 2 }); F.collar(k, v); }, v), this.neck, 0, .002, F.nk * .42); this.head = node(K('head', k => F.headG(k, Q, v), v), this.neck, 0, .012, F.nk);
+    node(K('body', k => F.body(k, Q)), b); this.neck = new THREE.Group(); this.neck.position.set(...F.neck); b.add(this.neck); node(K('neck', k => F.neckG(k, Q)), this.neck); this.col = node(K('collar', k => { k.ball(.0001, '#6a3f28', { seg: 3, rows: 2 }); F.collar(k, v); }, v), this.neck, 0, .002, F.nk * .42); this.head = node(K('head', k => F.headG(k, Q, v), v), this.neck, 0, .012, F.nk); this.head.scale.setScalar(1.16);
     this.tail = node(K('tail', k => F.tail(k, Q)), b, ...F.tailAt); this.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const f = z > 0, u = node(K('leg', k => F.leg(k, Q, f), f ? 'f' : 'b'), b, x * F.lx, F.hip, f ? F.fz : F.bz), l = node(K('shin', k => F.shin(k, Q)), u, 0, -F.up, 0); u.low = l; u.f = f; return u; });
-    this.s = { speed: 0, graze: 0, look: 0, lie: 0, fuss: 0, glad: 0 }; this.ph = sd; this.sp = this.g = this.hd = this.ly = this.fs = this.gl = 0; this.fl = { n: 2 + sd % 4, u: 0 };
+    V.sew(this.root, mats.actor, ['graze', kind, q, v].join()); this.s = { speed: 0, graze: 0, look: 0, lie: 0, fuss: 0, glad: 0 }; this.ph = sd; this.sp = this.g = this.hd = this.ly = this.fs = this.gl = 0; this.fl = { n: 2 + sd % 4, u: 0 };
   }
   set(q) { Object.assign(this.s, q); }
   frame(dt, t) {
@@ -92,7 +93,7 @@ class Grazer {
     this.fl.n -= dt; if (this.fl.n < 0) { this.fl.n = cow ? 2 + Math.random() * 5 : 1 + Math.random() * 3; this.fl.u = 1; } this.fl.u = Math.max(0, this.fl.u - dt * (cow ? .8 : 1.4)); this.tail.rotation.set(cow ? .06 + go * .1 : -.1, sin(this.fl.u * PI * 2) * (cow ? .75 : .5) + (this.gl > .3 && !cow ? sin(T * 17) * .35 : 0), sin(this.fl.u * PI * 2) * (cow ? .5 : 0));
   }
   hop() { return 0; }
-  remove() { this.root.removeFromParent(); }
+  remove() { this.root.removeFromParent(); this.root.traverse(m => { if (m.skeleton) m.skeleton.dispose(); }); }
 }
 V.Grazer = Grazer;
 

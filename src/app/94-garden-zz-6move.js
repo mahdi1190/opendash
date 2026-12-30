@@ -59,7 +59,7 @@ function gartMoveSteer(ux, uy, dt) {
   _gmv.keyAt = performance.now();
   if (!_gmvMotion()) { _gmv.steer = null; _gmv.keyH = _gmvKeyHeading(ux, uy); return [ux, uy]; }
   const want = Math.atan2(uy, ux);
-  if (!_gmv.steer || _gmv.steerT < performance.now() - 250) { _gmv.steer = want; _gmv.steerT = performance.now(); _gmv.keyH = _gmvKeyHeading(ux, uy); return [ux, uy]; }
+  if (_gmv.steer == null || _gmv.steerT < performance.now() - 250) { _gmv.steer = want; _gmv.steerT = performance.now(); _gmv.keyH = _gmvKeyHeading(ux, uy); return [ux, uy]; }   // (0 is a heading too: due east. Taken for none, every turn from there was a snap at full speed)
   _gmv.steerT = performance.now();
   // (n-move) two keys are never let go in the same instant: a diagonal that drops to one key for a moment before you stop keeps its way
   // (and its facing) for that moment, so you stop facing the diagonal you walked, not turned a sixteenth towards the key let go last
@@ -70,7 +70,7 @@ function gartMoveSteer(ux, uy, dt) {
   // (round 3) a reversal (or near one) is a pivot, as in Animal Crossing or Stardew: the feet go back the way you came at once, from a
   // planted step (the speed drops, then builds again), and only the drawing turns through the in-between ways. An arc there walked you
   // three quarters of a cell off the line, off a plank or a bridge's edge
-  if (Math.abs(d) > 2.1) { _gmv.steer = want; _gmv.keyH = _gmvKeyHeading(ux, uy); if (typeof _gw !== 'undefined') _gw.spd = Math.min(_gw.spd || 0, 40); return [ux, uy]; }
+  if (Math.abs(d) > 2.1) { _gmv.steer = want; _gmv.keyH = _gmvKeyHeading(ux, uy); if (typeof _gw !== 'undefined') { if (_gw.spd > 215) _gw.skidT = .1; _gw.spd = Math.min(_gw.spd || 0, 40); } return [ux, uy]; }   // (skidT: turned round at a run, the feet skid before they bite: 94-garden-game-1world.js)
   const step = 13 * dt;   // radians a second: a quarter turn in about 0.12 s, a reversal in 0.24 s
   _gmv.steer += Math.abs(d) <= step ? d : Math.sign(d) * step;
   _gmv.keyH = _gmvKeyHeading(Math.cos(_gmv.steer), Math.sin(_gmv.steer));
