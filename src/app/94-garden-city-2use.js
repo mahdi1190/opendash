@@ -39,7 +39,7 @@ function _ctuByDoor(R, S) {
   for (const u of S.P.uses || []) { const d = Math.hypot(M.x - u.x, Math.max(0, M.y - Math.max(u.y, 500))); if (d < bd && _ctuFree(R, S, u)) { bd = d; best = u; } } return best;
 }
 /** Your own number among those who play here (the host's is 0). */
-function _ctuSlot() { if (typeof _gll === 'undefined' || _gll.role === 'host') return 0; for (const A of _gll.actors.values()) if (A.me) return A.w; return 0; }
+function _ctuSlot() { return typeof _gll !== 'undefined' && _gll.role === 'visit' ? _glv.w || 0 : 0; }   // (a visitor is not among the figures of their own page: looked for there, everybody was number 0, and two stayed on one chair)
 const _ctuPick = (L, salt) => L[gardenHash(salt + '|' + _gdToday()) % L.length];
 function _ctuSay(R, u) {
   if (u.k === 'read') return _ctuPick(_CTU_BOOK, 'book|' + R.id + u.id); if (u.k === 'look') { const T = cityClock(), h = T.s / 3600; return _ctuPick(_CTU_OUT[T.wet ? 'rain' : T.snow ? 'snow' : h < 5 || h >= 21 ? 'night' : h < 7.5 ? 'dawn' : h >= 17.5 ? 'dusk' : 'day'], 'out|' + R.id + Math.floor(h / 3)); }
@@ -91,6 +91,6 @@ Promise.resolve().then(function cityUses() {
     // two on one chair: the lower number keeps it
     if (S.use) { const u = _ctuOf(S, S.use), me = _ctuSlot(); for (const Q of _grm.m.values()) { const q = _ctuOf(S, Q.use); if (q && (q.stand || q.id) === (u.stand || u.id) && Q.w < me) { _ctuEnd(R, S); _grmSay('You were both going to sit there. They were quicker.'); break; } } }
   };
-  { const send0 = _grmSend; _grmSend = function (x, y, e) { const S = _grm.S, R = _grm.R; if (!R || !R.city || !S || !S.use || e === 'out') return send0(x, y, e); try { gardenLiveFx('hall', e || 'at', { i: R.id, x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))), p: S.use }); } catch (err) { /* only a message */ } }; }
-  { const hear0 = gardenRoomHear; gardenRoomHear = function (A, ev) { hear0(A, ev); if (!A || A.me || !ev || !_grm.on || !_grm.R || !_grm.R.city || ev.i !== _grm.R.id) return; const Q = _grm.m.get(A.w); if (Q && (ev.e === 'in' || ev.e === 'at')) { const u = typeof ev.p === 'string' && _ctuOf(_grm.S, ev.p); Q.use = u ? u.id : ''; if (u) { Q.x = Q.tx = u.x; Q.y = Q.ty = u.y; } } }; }
+  { const send0 = _grmSend; _grmSend = function (x, y, e) { const S = _grm.S, R = _grm.R; if (!R || !R.city || !S || !S.use || e === 'out') return send0(x, y, e); try { gardenLiveFx('hall', e || 'at', { i: R.id, tt: gardenRoomCount(R.id), x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))), p: S.use }); } catch (err) { /* only a message */ } }; }
+  { const hear0 = gardenRoomHear; gardenRoomHear = function (A, ev) { hear0(A, ev); if (!A || A.me || !ev || !_grm.on || !_grm.R || !_grm.R.city || ev.i !== _grm.R.id || A.inN != null && ev.tt !== A.inN) return; const Q = _grm.m.get(A.w); if (Q && (ev.e === 'in' || ev.e === 'at')) { const u = typeof ev.p === 'string' && _ctuOf(_grm.S, ev.p); Q.use = u ? u.id : ''; if (u) { Q.x = Q.tx = u.x; Q.y = Q.ty = u.y; } } }; }
 });

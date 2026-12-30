@@ -28,3 +28,4 @@
 # Third-party code: hidden from GitHub's language statistics and collapsed in diffs.
 vendor/** linguist-vendored
 vendor/*.min.js -diff
+*.vm binary

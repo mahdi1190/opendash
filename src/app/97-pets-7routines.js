@@ -22,7 +22,7 @@ function petGardenPlaySend(P, name, options) {
   const slot = _ptwPlaySlot(P); if (slot < 0 || slot > 3) return true;
   if (P.lf) P.lf.force = true;
   if (typeof gardenLivePets === 'function') gardenLivePets(_ptw.pets);
-  const target = { pc: [Math.max(0, Math.min(640, Math.round(P.x * 10))), Math.max(0, Math.min(GARDEN_WORLD.rows * 10, Math.round(P.y * 10))), P.dir < 0 ? 1 : 0] };
+  const target = { pc: [Math.max(0, Math.min(GARDEN_WORLD.cols * 10, Math.round(P.x * 10))), Math.max(0, Math.min(GARDEN_WORLD.rows * 10, Math.round(P.y * 10))), P.dir < 0 ? 1 : 0] };
   if (typeof petGardenGuideClipId === 'function' && petGardenGuideClipId(name)) {
     if (!P.guide || !P.guide.live) return true;
     target.p = P.guide.id; P.guide.endpoint = target.pc.slice(); P.guide.endpointSent = true;

@@ -13,7 +13,7 @@ V.STATE = V.STATE || {};
 const { sin, cos, PI } = Math, OAK = ['#7a5636', '#8d6843', '#a17c52', '#694a30'], DARK = '#463425', SLATES = ['#5a666e', '#4c585f', '#677178', '#707a74'], BONE = '#e4dac0', IRON = '#4a4c4e', BRASS = '#c2943c', M = V.model;
 const pk = (k, L) => L[k.R() * L.length | 0], j = (k, a) => (k.R() - .5) * 2 * a;
 const shadeOf = (c, f) => '#' + new THREE.Color(c).multiplyScalar(f).getHexString();
-const tufts = (k, n, w, d) => { for (let i = 0; i < n; i++) { const a = k.R() * TAU, x = cos(a) * w, z = sin(a) * d; for (let q = 0; q < 4; q++) { const l = .08 + k.R() * .1, b = k.R() * TAU; k.tube([[x, -.01, z], [x + cos(b) * .02, l * .6, z + sin(b) * .02], [x + cos(b) * .06, l, z + sin(b) * .06]], [.011, .008, .002], pk(k, ['#66803f', '#7d9548', '#55703a']), { seg: 3 }); } } };
+const tufts = (k, n, w, d) => { for (let i = 0; i < n; i++) { const a = k.R() * TAU, x = cos(a) * w, z = sin(a) * d; for (let q = 0; q < 3; q++) { const l = .10 + k.R() * .1, b = k.R() * TAU; k.tube([[x, -.01, z], [x + cos(b) * .02, l * .6, z + sin(b) * .02], [x + cos(b) * .06, l, z + sin(b) * .06]], [.020, .022, .004], pk(k, ['#7fae45', '#98c457', '#64983f']), { seg: 3 }); } } };
 const plank = (k, x, y, z, w, h, d, i, o) => k.box(w, h, d, OAK[i % 4], Object.assign({ x, y, z, r: .01, lite: 1, vary: .08 }, o));
 
 /* ---------- jars and dishes ---------- */
@@ -138,7 +138,7 @@ const BOX = { w: .62, h: .52, d: .3, y: .62 };
 const swapBox = (k) => {
   const { w, h, d, y } = BOX, C = '#dccfa8'; k.tube([[.02, -.05, 0], [-.01, .35, .01], [.015, y + .02, 0]], [.065, .056, .06], OAK[0], { seg: 7 }); for (const s of [-1, 1]) k.tube([[s * .03, y - .2, 0], [s * .2, y, 0]], .024, OAK[3], { seg: 5 });
   k.group({ y, rz: -.035 }, () => {
-    k.box(w + .05, .035, d + .06, OAK[1], { r: .01 }); k.box(w, h, .03, shadeOf(C, .8), { y: .03, z: -d / 2 + .015, r: .006 }); for (const s of [-1, 1]) k.box(.035, h, d, C, { x: s * (w / 2 - .017), y: .03, r: .008 }); k.box(w, .03, d, C, { y: h, r: .008 }); k.brick(w - .06, .012, d - .06, '#4a3a2c', { y: .036, shade: 0 }); k.box(w - .05, .018, d - .06, OAK[2], { y: .285, z: -.01, r: .004 });
+    k.box(w + .05, .035, d + .06, OAK[1], { r: .01 }); k.box(w - .012, h, .03, shadeOf(C, .8), { y: .03, z: -d / 2 + .021, r: .006 }); for (const s of [-1, 1]) k.box(.035, h, d, C, { x: s * (w / 2 - .017), y: .03, r: .008 }); k.box(w, .03, d, C, { y: h, r: .008 }); k.brick(w - .06, .012, d - .06, '#4a3a2c', { y: .036, shade: 0 }); k.box(w - .05, .018, d - .06, OAK[2], { y: .285, z: -.01, r: .004 });
     for (const s of [-1, 1]) k.box(.46, .03, d + .07, '#6d4a38', { x: s * .19, y: h + .11, rz: s * -.55, r: .01 }); for (const s of [-1, 1]) for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) k.box(.13, .016, .118, pk(k, ['#7a5540', '#8d6448', '#6a4a3a', '#93725a']), { x: s * (.08 + r * .115), y: h + .2 - r * .07, z: -.15 + i * .096, rz: s * -.55, r: .005, lite: 1, vary: .12 }); k.slab([[-w / 2 + .03, 0], [w / 2 - .03, 0], [0, .17]], .03, C, { y: h + .02, z: d / 2 - .03, bevel: .004 }); k.box(.06, .05, .06, '#e0578a', { y: h + .235, z: d / 2 + .02, r: .02 });
   }); tufts(k, 4, .16, .14); for (let i = 0; i < 3; i++) { const x = -.2 + i * .17; k.tube([[x, 0, .14], [x + .02, .16 + i * .03, .15]], .007, '#5f7a42', { seg: 4 }); k.ball(.035, ['#c9584a', '#e8c65a', '#8a72a8'][i], { x: x + .02, y: .18 + i * .03, z: .15, sy: .6, seg: 7, rows: 5 }); }
 };

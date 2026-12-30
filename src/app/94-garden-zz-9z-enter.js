@@ -79,11 +79,12 @@ function _gneGate(R) {
 /** In by the gate on your own feet; whoever is held up on the last steps, whatever stands there, is set down inside. A key of your own calls it off. */
 function _gneBoard(R) {
   const q = _gneGate(R); if (!q) return false; const n = ++_gne.go, p = _gwFree(q.out[0], q.out[1]) ? { x: q.out[0], y: q.out[1] } : _gwNearestFreePt(q.out[0], q.out[1], 1.6);
-  if (p && Math.hypot(p.x - _gw.px, (p.y - _gw.py) * RIDE_ZS) > .3) gardenWalkToPoint(p, null, { radius: 1 });
+  /* (straight to it, or not at all: where the landing could not be reached the way led you off along the bank and the boat left without you) */
+  let step = 2.4; if (p && Math.hypot(p.x - _gw.px, (p.y - _gw.py) * RIDE_ZS) > .3) { const ok = gardenWalkToPoint(p, null, { radius: 1 }); let l = 0, a = _gw.px, b = _gw.py; for (const w of _gw.path || []) { l += Math.hypot(w.x - a, (w.y - b) * RIDE_ZS); a = w.x; b = w.y; } if (ok === false || l > q.d * 1.8 + 2.5) { _gw.path = []; _gw.then = null; if (q.d > 3.4) { gardenToast('There is no way aboard from here', { icon: 'map-pin' }); return true; } step = 3.5; } }
   let x = 1e9, y = 0, still = 0, inn = false; const t = setInterval(() => {
     if (n !== _gne.go || _ride.on || gardenFloorOn() || !_gw.on || _gw.keys.size) { clearInterval(t); return; }
     still = Math.hypot(_gw.px - x, _gw.py - y) < .03 ? still + 1 : 0; x = _gw.px; y = _gw.py; if (still < 2 && _gw.path && _gw.path.length) return;
-    const g = _gneGate(R); if (!g || g.d > 2.4) { clearInterval(t); return; } if (!inn) { inn = true; still = 0; _gw.path = [{ x: g.inn[0], y: g.inn[1] }]; _gw.then = null; _gwEnsureLoop(); return; }
+    const g = _gneGate(R); if (!g || g.d > step) { clearInterval(t); return; } if (!inn) { inn = true; still = 0; _gw.path = [{ x: g.inn[0], y: g.inn[1] }]; _gw.then = null; _gwEnsureLoop(); return; }
     clearInterval(t); _gw.path = []; gardenFloorGet(R, g.c, g.p, g.l[0], g.l[1], g.l[2]);
   }, 200); return true;
 }
@@ -97,7 +98,7 @@ function _gneRides(off) {
     if (!R.floor || (R.layer || 0) !== L || R.fair || R.open || gardenRests(R)) continue; const shut = !!R.shut && R.shut(_rideT(R, 0)); let i = R.stops.findIndex(q => Math.hypot(q.x - x, q.z - z) < (R.wait || 2.6)); const by = _fl.near.some(n => n.R === R), way = i < 0 && !by && off && R.stops.some(q => Math.hypot(q.x - x, q.z - z) < GNE.far + 1.5); if (i < 0 && (shut || !by && !way)) continue;
     const row = (o) => out.push(Object.assign({ src: 'rdw:' + R.id, act: 'way', kind: R.kind, name: '', x: _gw.px, y: _gw.py - .4, ride: 1 }, o)), g = shut ? null : _gneGate(R); if (way) { if (!g) continue; const t = _gneTo({ x: g.out[0], y: g.out[1] }); if (t.d > GNE.far || t.f < GNE.face) continue; }
     if (g && g.left > g.d / GNE.walk + 1.2 && g.d < 9) { row({ key: 'rdg:' + R.id, first: 1, words: _gneIn(R) + (g.left > 1e5 ? '. ' + (GNE_GO[R.kind] || 'It waits for you') : ', it leaves ' + (g.left < 12 ? 'any moment now' : g.left < 95 ? `in ${Math.floor(g.left / 10) * 10} seconds` : _rideSoon(g.left))), run: () => _gneBoard(R) }); continue; }
-    if (i < 0) continue; const N = _rideNext(R, i); row({ key: 'rdw:' + R.id, note: true, words: shut ? R.Name + (R.frozen && R.frozen() ? ' is frozen in. It goes again when the ice melts' : R.kind === 'balloon' ? ' is up. It comes down ' + _rideSoon(Math.max(2, N.d)) : ' is out. It comes back soon') : N.d < 1.5 ? N.name + (_gneStands(R, i) > 3 ? ' is here. Walk aboard' : ' is just leaving') : N.name + (N.d < 9 ? ' is just coming' : ' comes ' + _rideSoon(N.d)) + '. Wait here', run: () => { gardenRideTimes(R, i); return true; } });
+    if (i < 0) continue; const N = _rideNext(R, i); row({ key: 'rdw:' + R.id, note: true, words: shut ? R.Name + (R.frozen && R.frozen() ? ' is frozen in. It goes again when the ice melts' : R.kind === 'balloon' ? ' is up. It comes down ' + _rideSoon(Math.max(2, N.d)) : ' is out. It comes back soon') : N.d < 1.5 ? N.name + ((b) => (b > 3 ? ' is here. Walk aboard' : b > 0 ? ' is just leaving' : ' is just coming. Wait here'))(_gneStands(R, i)) : N.name + (N.d < 9 ? ' is just coming' : ' comes ' + _rideSoon(N.d)) + '. Wait here', run: () => { gardenRideTimes(R, i); return true; } });
   }
   return out;
 }

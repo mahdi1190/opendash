@@ -14,7 +14,7 @@ const BOARD = k => {
 };
 V.parts.push({ name: 'play', frame(dt, t) {
   if (!V.playing || typeof playFrame !== 'function' || typeof _gw === 'undefined' || !_gw.on) return; try { playFrame(dt); } catch (e) { if (!PL.bad) { PL.bad = 1; console.error('[play]', e); } }
-  if (typeof LV !== 'undefined') { if (LV.me && playHidden(vnSlot())) { LV.me.root.visible = false; PL.was = 1; } else if (PL.was) { PL.was = 0; if (LV.me) LV.me.root.visible = true; } for (const [w, r] of LV.friends) if (playHidden(w)) { r.a.root.visible = false; r.plHid = 1; } else if (r.plHid) { r.plHid = 0; r.a.root.visible = true; } }
+  if (typeof LV !== 'undefined') { if (LV.me && playHidden(vnSlot())) { LV.me.root.visible = false; LV.me.hidFor = V.t; PL.was = 1; } else if (PL.was) { PL.was = 0; if (LV.me) LV.me.root.visible = true; } for (const [w, r] of LV.friends) if (playHidden(w)) { r.a.root.visible = false; r.a.hidFor = V.t; r.plHid = 1; } else if (r.plHid) { r.plHid = 0; r.a.root.visible = true; } }
   if ((PL.t -= dt) <= 0) { PL.t = .6; const seen = new Set(), f = U.uFocus.value; if (!(typeof gardenLayer === 'function' && gardenLayer())) for (const T of playTowns()) { if (Math.hypot(T.bx - f.x, T.by * ZS - f.z) > 62) continue; seen.add(T.i); if (PL.boards.has(T.i)) continue; const m = PL.prop('board', BOARD); m.position.set(T.bx, V.stand(T.bx, T.by, 0), T.by * ZS); S.actors.add(m); PL.boards.set(T.i, m); } for (const [i, m] of PL.boards) if (!seen.has(i)) { S.actors.remove(m); PL.boards.delete(i); } }
   for (const f of PL.fs) f(dt, t);
 } });
