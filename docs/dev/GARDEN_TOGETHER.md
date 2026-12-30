@@ -1084,7 +1084,7 @@ What opens a direct channel, what does not, and what happens when a home's addre
 **An address that changes** (the provider gives a new one, wifi to cable, a VPN on or off, a phone that changes cells, a laptop that wakes). Both roads die and nobody says so: the channel hears nothing, and the socket to the relay still looks open, because a silent TCP socket does. The channel's new way is arranged by the relay, so the dead socket has to be found first. It took up to 45 s, with the friend standing still.
 
 - The channel quiet (1.2 s without a word) or `net` from the page: `checkRoads` asks both sockets, `check(true)`, 3 s for an answer. The computer's own networks changed (`netChanged`, each tick) and a wake from sleep do the same.
-- With no channel, silence is the only sign: after 5 s of it the socket is asked, 3 s for an answer.
+- With no channel, silence is the only sign: after 5 s of it the socket is asked at the next tick, 3 s for an answer (8 to 12 s in all).
 - A socket found dead is dialled again at once (the relay itself is well), then every few seconds while nothing else carries. When it stands, the page is told (`mend`) and asks for a new way there without waiting for its turn.
 - The sign: "Reconnecting…" after 2.5 s without a word by any road, "Through the relay" when the relay carries, "Direct" when they are heard in the channel again. It used to go on saying "Direct, 34 ms" all the while.
 
