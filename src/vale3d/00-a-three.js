@@ -30,6 +30,9 @@ if (!THREE.Object3D.prototype._told) {
   THREE.Mesh.prototype.intersectsFrustum = function (f) { const v = O._vale; return v && v.pre > 0 && this._pre === v.pre || f.intersectsObject(this); };   // (asked once already for this very picture)
   O.add = function (...a) { const r = add.apply(this, a); again(this); return r; }; O.remove = function (...a) { const r = remove.apply(this, a); again(this); return r; };
 }
+/* ---------- a ray meets what lies in a page ---------- */
+/* What was put in a page (22b-pages.js, V.PAGED: the same number) lies on a layer the lens does not look at. (Written there, inside the vale, it held on to the first garden of the page for good.) */
+if (!THREE.Raycaster.prototype._paged) { const R = THREE.Raycaster.prototype; R._paged = 1; for (const k of ['intersectObject', 'intersectObjects']) { const f = R[k]; R[k] = function (...a) { this.layers.mask |= 1 << 30; return f.apply(this, a); }; } }
 /* ---------- how big a shape is, read from its bare numbers ---------- */
 /* three.js reads every corner through three calls; a landmark's hundred thousand corners took 12 ms of the picture it was first seen in. The same box and ball, without the calls. */
 if (!THREE.BufferGeometry.prototype._bare) {

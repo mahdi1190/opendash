@@ -80,7 +80,7 @@ GFX.fps = () => (GFX.gap && GFX.gap.length > 30 ? Math.round(1000 / (GFX.gap.red
 /* ---------- the lamp map ---------- */
 /* For each spot of ground: A = the light that reaches it (rgb) and its weight; B = the way to that light (east, south), how high the lamp hangs, how high above its own ground. Weighted sums,
    so where two lamps meet they mix. A wall or a person asks the same picture and works out its own share from where it stands and which way it faces. */
-let LMN = 512; const LM = { a: null, b: null, A: null, B: null, box: null };
+let LMN = 512; const LM = { a: null, b: null, A: null, B: null, box: null, todo: [] };
 U.tLampA = { value: null }; U.tLampB = { value: null }; U.uLampBox = { value: new THREE.Vector4(0, 0, 1, 1) }; U.uLampOn = { value: 0 }; U.uCarry = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 0)) };
 const _lc = new THREE.Color(), _l0 = new THREE.Vector2(), _l1 = new THREE.Vector2(), _lb = new THREE.Box2();
 /** The square of the picture a lamp reaches. */
@@ -89,27 +89,36 @@ const LFADE = 10;   // how many lamps may be coming up or going down at once: th
 const much = (b) => (b[2] - b[0] + 1) * (b[3] - b[1] + 1);
 function lampMap(list, dt) {
   // a whole country of lamps is gone through every fourth frame after dark, and hardly ever while no lamp shows (the time that went by is kept, so they come up just as fast)
+  if (LM.todo.length && LM.under === V.underground) layLamps(LM.rush-- > 0 ? 6 : 2);
   LM.dt = (LM.dt || 0) + dt; if (LM.a && LM.under === V.underground && (LM.tick = (LM.tick || 0) + 1) < (U.uLampOn.value > .004 || U.uNight.value > .02 ? 4 : 45)) return; LM.tick = 0; dt = Math.min(.12, LM.dt); LM.dt = 0;
   // each lamp comes up and goes down over a third of a second; only the squares round lamps that are changing are laid again
-  const f = U.uFocus.value, now = !LM.a || LM.under !== V.underground; let turning = null, busy = 0;
+  const f = U.uFocus.value, first = !LM.a, now = first || LM.under !== V.underground; let turning = null, busy = 0;
   /* (what stands about you every time; the rest of the country every tenth time, or when you have gone some way) */ const full = now || !LM.near || LM.len !== list.length || ++LM.runs > 9 || Math.abs(f.x - LM.fx) + Math.abs(f.z - LM.fz) > 14; if (full) { LM.runs = 0; LM.len = list.length; LM.fx = f.x; LM.fz = f.z; LM.near = list.filter(q => Math.abs(q.x - f.x) + Math.abs(q.y * ZS - f.z) < 90 || q.lit > 0 && q.lit < 1); } if (!full) list = LM.near;
   for (const q of list) { const to = q.on && (q.floor === 1) === !!V.underground ? 1 : 0; if (q.lit == null) q.lit = now ? to : 0; if (q.lit === to) continue; if (now) { q.lit = to; continue; } if (q.lit > 0 && q.lit < 1) { busy++; q.lit = to > q.lit ? Math.min(to, q.lit + dt * 3) : Math.max(to, q.lit - dt * 3); } else (turning || (turning = [])).push(q); }
   if (turning && busy < LFADE) { const d = (q) => (q.x - f.x) ** 2 + (q.y * ZS - f.z) ** 2; if (turning.length > LFADE - busy) turning.sort((a, b) => d(a) - d(b)); for (const q of turning.slice(0, LFADE - busy)) q.lit = q.lit ? .97 : .03; }
-  if (!LM.a) { LMN = Math.min(1024, Math.round(512 * LS / 296 / 32) * 32); const T = (n) => { const t = new THREE.DataTexture(new Uint16Array(LMN * LMN * 4), LMN, LMN, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return U[n].value = t; }; LM.a = T('tLampA'); LM.b = T('tLampB'); U.uLampBox.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); LM.had = new Map(); }
+  if (!LM.a) { LMN = Math.min(1024, Math.round(512 * LS / 296 / 32) * 32); const T = (n) => { const t = new THREE.DataTexture(new Uint16Array(LMN * LMN * 4), LMN, LMN, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return U[n].value = t; }; LM.a = T('tLampA'); LM.b = T('tLampB'); U.uLampBox.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); LM.had = new Map(); LM.todo = []; }
   LM.under = V.underground; LM.turn = (LM.turn || 0) + 1; const had = LM.had, dirty = []; let gone = full ? had.size : 0;
   for (const q of list) { const o = q._lm && q._lm.of === had ? q._lm : null; if (o && full) gone--; if (o && o.lit === q.lit && Math.abs(o.x - q.x) < .02 && Math.abs(o.y - q.y) < .02 && Math.abs(o.h - q.h) < .02 && o.reach === q.reach && o.c === q.c && o.base === q.base) { o.turn = LM.turn; continue; } if (o && o.lit > .004) dirty.push(o.box); const box = lampBox(q); if (q.lit > .004) dirty.push(box); had.set(q, q._lm = { lit: q.lit, x: q.x, y: q.y, h: q.h, reach: q.reach, c: q.c, base: q.base, box, turn: LM.turn, of: had }); }
   if (gone > 0) for (const [q, o] of had) if (o.turn !== LM.turn) { had.delete(q); q._lm = null; if (o.lit > .004) dirty.push(o.box); }
-  if (!dirty.length) return;
-  for (let again = true; again;) { again = false; for (let i = 0; i < dirty.length && !again; i++) for (let j = i + 1; j < dirty.length; j++) { const a = dirty[i], b = dirty[j]; if (a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]) { const u = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; if (much(u) > (much(a) + much(b)) * 1.05) continue; dirty[i] = u; dirty.splice(j, 1); again = true; break; } } }   // (one square for both only where that is less to lay: a street of lamps joined by their corners was half a town)
+  if (!dirty.length) return; dirty.push(...LM.todo);
+  if (dirty.length > 40) { /* (so many: the tiles of the map they touch, each once) */ const T = new Set(); for (const [x0, y0, x1, y1] of dirty) for (let j = y0 >> 5; j <= y1 >> 5; j++) for (let i = x0 >> 5; i <= x1 >> 5; i++) T.add(j * 64 + i); dirty.length = 0; for (const k of T) dirty.push([(k & 63) << 5, (k >> 6) << 5, ((k & 63) << 5) + 31, ((k >> 6) << 5) + 31]); }
+  else for (let again = true; again;) { again = false; for (let i = 0; i < dirty.length && !again; i++) for (let j = i + 1; j < dirty.length; j++) { const a = dirty[i], b = dirty[j]; if (a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]) { const u = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; if (much(u) > (much(a) + much(b)) * 1.05) continue; dirty[i] = u; dirty.splice(j, 1); again = true; break; } } }   // (one square for both only where that is less to lay: a street of lamps joined by their corners was half a town)
+  LM.todo = dirty; LM.rush = now ? 20 : 0; layLamps(first ? 1e9 : now ? 6 : 2);   /* (going under the ground and coming up changes every lamp of the country: those about you first, in the dark of the stair) */
+}
+/** Lay the squares that wait, nearest first, for about ms: a street that lights up, or a quarter that comes into the lists as you walk, is a few pictures' work and never one long one. */
+function layLamps(ms) {
+  const t0 = performance.now(), had = LM.had, done = [], mid = (b) => (b[0] + b[2]) / 2 * LS / LMN + L0, far = (b) => Math.abs(mid(b) - U.uFocus.value.x) + Math.abs((b[1] + b[3]) / 2 * LS * ZS / LMN + L0 * ZS - U.uFocus.value.z);
   const sx = LS / LMN, sz = LS * ZS / LMN, z0 = L0 * ZS, H = THREE.DataUtils.toHalfFloat, a = LM.a.image.data, b = LM.b.image.data;
-  for (const [x0, y0, x1, y1] of dirty) {
+  while (LM.todo.length && (!done.length || performance.now() - t0 < ms)) {
+    let at = 0; if (ms < 1e9) for (let i = 1, d = far(LM.todo[0]); i < LM.todo.length; i++) { const e = far(LM.todo[i]); if (e < d) { d = e; at = i; } } const box = LM.todo.splice(at, 1)[0], [x0, y0, x1, y1] = box;
+    if (ms < 1e9 && much(box) > 1600) { if (x1 - x0 > y1 - y0) { const m = x0 + x1 >> 1; LM.todo.push([x0, y0, m, y1], [m + 1, y0, x1, y1]); } else { const m = y0 + y1 >> 1; LM.todo.push([x0, y0, x1, m], [x0, m + 1, x1, y1]); } continue; } done.push(box);
     const wide = x1 - x0 + 1, much4 = wide * (y1 - y0 + 1) * 4; if (!LM.A || LM.A.length < much4 || LM.A.length > 2e6 && much4 < 1e6) { LM.A = new Float32Array(Math.max(65536, much4)); LM.B = new Float32Array(LM.A.length); } else { LM.A.fill(0, 0, much4); LM.B.fill(0, 0, much4); } const { A, B } = LM;   // (a sheet to add up on, as big as the square being laid)
     for (const [q, o] of had) { const X = o.box; if (o.lit < .004 || X[0] > x1 || X[2] < x0 || X[1] > y1 || X[3] < y0) continue; _lc.set(q.c); const R = q.reach * 1.25, qz = q.y * ZS + .15, base = q.base == null ? V.height(q.x, q.y) : q.base, i0 = Math.max(x0, X[0]), i1 = Math.min(x1, X[2]), j0 = Math.max(y0, X[1]), j1 = Math.min(y1, X[3]);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = q.x - (L0 + (i + .5) * sx), dz = qz - (z0 + (j + .5) * sz), d2 = dx * dx + dz * dz + q.h * q.h, w0 = 1 - (d2 / (R * R)) ** 2; if (w0 <= 0) continue; const w = 7.5 * q.lit * (q.k || 1) * Math.pow(Math.max(d2, .05), -.85) * w0 * w0, k = ((j - y0) * wide + i - x0) * 4; A[k] += _lc.r * w; A[k + 1] += _lc.g * w; A[k + 2] += _lc.b * w; A[k + 3] += w; B[k] += dx * w; B[k + 1] += dz * w; B[k + 2] += (base + q.h) * w; B[k + 3] += q.h * w; } }
     for (let j = y0, k = 0; j <= y1; j++) for (let i = (j * LMN + x0) * 4, e = (j * LMN + x1 + 1) * 4; i < e; i++, k++) { a[i] = A[k] ? H(A[k]) : 0; b[i] = B[k] ? H(clamp(B[k], -60000, 60000)) : 0; }
   }
   /* (each square goes to the card in one piece, from a second hand on the same numbers: three.js would send it a row at a time, hundreds of them) */
-  for (const t of [LM.a, LM.b]) { const p = S.r && S.r.properties.get(t); if (!p || !p.__webglTexture || p.__version !== t.version) { t.needsUpdate = true; continue; } const hand = t.hand || (t.hand = new THREE.DataTexture(t.image.data, LMN, LMN, t.format, t.type)); for (const [x0, y0, x1, y1] of dirty) S.r.copyTextureToTexture(hand, t, _lb.set(_l0.set(x0, y0), _l1.set(x1 + 1, y1 + 1)), _l0); }
+  for (const t of [LM.a, LM.b]) { const p = S.r && S.r.properties.get(t); if (!p || !p.__webglTexture || p.__version !== t.version) { t.needsUpdate = true; continue; } const hand = t.hand || (t.hand = new THREE.DataTexture(t.image.data, LMN, LMN, t.format, t.type)); for (const [x0, y0, x1, y1] of done) S.r.copyTextureToTexture(hand, t, _lb.set(_l0.set(x0, y0), _l1.set(x1 + 1, y1 + 1)), _l0); }
 }
 const GLSL_LAMP = V.GLSL_LAMP = `
 #ifdef TOON
@@ -140,5 +149,6 @@ U.uMs = { value: 1 }; U.uTaps4 = { value: 0 }; U.uShIn = { value: 0 }; U.uShAt =
 const HDR_MARK = 1e-9, GLSL_SQUEEZE = '\nif ( viewMatrix[ 0 ][ 3 ] > 0. ) { if ( ! ( dot( abs( gl_FragColor.rgb ), vec3( 1. ) ) < 4e3 ) ) gl_FragColor.rgb = vec3( .4, .4, .44 ); gl_FragColor.rgb = max( gl_FragColor.rgb, vec3( 0. ) ); gl_FragColor.rgb /= 1. + .6 * max( gl_FragColor.r, max( gl_FragColor.g, gl_FragColor.b ) ); }\n';
 const GLSL_OPEN = 'vec3 hdr(vec3 c){ c = min(max(c, vec3(0.)), vec3(1.667)); return c / (1. - .6 * min(max(c.r, max(c.g, c.b)), 1.55)); }\n';
 THREE.ShaderChunk.fog_fragment += GLSL_SQUEEZE;
+{ const M = THREE.Material.prototype, X = THREE.ShaderMaterial.prototype, m = M.onBeforeCompile; V.leave(() => { M.onBeforeCompile = m; delete X.onBeforeCompile; }); }   /* (what is hung on every material here and in 88-sky.js knows this vale: it goes when the garden closes, or three.js keeps the closed one) */
 THREE.ShaderMaterial.prototype.onBeforeCompile = function (sh) { if (sh.fragmentShader.includes('<fog_fragment>') || sh.fragmentShader.includes('viewMatrix[ 0 ][ 3 ]')) return; const i = sh.fragmentShader.lastIndexOf('}'); sh.fragmentShader = sh.fragmentShader.slice(0, i) + GLSL_SQUEEZE + sh.fragmentShader.slice(i); };
 const squeezed = (c) => c.multiplyScalar(1 / (1 + .6 * Math.max(c.r, c.g, c.b)));

@@ -9,6 +9,7 @@
      friends                  show through as a soft shape too, always
    The lens goes out of the way first (92-cam-open.js, 92-cam-pick.js). It is so in a scene at a door too (V.shot): an awning over the way does not lie across your face.
      V.hidden(p)   over 0: the window is wanted (a room of a story says 0)      V.holeAt()   lays the window, once a picture, after the lens
+     V.holeOver(x, y, z)   0 to 1: how much of a floor over your head, at that place, the window has taken away. Who stands or sits on it goes with it (the upper deck of a ship), nobody hangs in the air
      V.seen  { on, hid, cov, open, k }   on: false leaves everything to the old ways;  hid / cov: how many of the six are out of sight / have something before them
    ============================================================ */
 {
@@ -77,6 +78,10 @@ V.roomWindow = (me, items, dt, t) => {
     if (RW.hid >= 3) { RW.bad += dt; RW.good = 0; } else { RW.bad = 0; RW.good = RW.hid <= 1 ? RW.good + dt : 0; } if (RW.bad > .25) RW.open = true; else if (RW.good > 1) RW.open = false; }
   K.value = clamp(K.value + (RW.open ? dt / .3 : -dt / .6), 0, 1); if (K.value <= 0 || !me) return; U.uHead.value.y = 0;
   const px = S.r.getPixelRatio() * (S.quality || 1), P = c.projectionMatrix.elements; HP.set(me.x, .72, me.z).applyMatrix4(c.matrixWorldInverse); const d = Math.max(.3, -HP.z); U.uHole.value.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, 1.15 * P[5] * S.h * px / 2 / d);
+};
+const HQ = new THREE.Vector3(); V.holeOver = (x, y, z) => {   /* (the same sum as HOLE_CUT in 20-kit.js, for one point) */
+  const k = U.uHoleK.value, H = U.uHole.value; if (H.w * k < .5 || y < U.uHead.value.y + .8) return 0; const c = S.camera, P = c.projectionMatrix.elements, px = S.r.getPixelRatio() * (S.quality || 1); HQ.set(x, y, z).applyMatrix4(c.matrixWorldInverse); const d = -HQ.z, hd = H.z - d; if (d < .1 || hd < .36) return 0;
+  return 1 - sstep(.75, 1.05, Math.hypot((HQ.x * P[0] / d + 1) / 2 * S.w * px - H.x, (HQ.y * P[5] / d + 1) / 2 * S.h * px - H.y) / (H.w * k * lerp(.5, 1, sstep(.36, 2, hd))));
 };
 V.holeAt = () => {
   const K = U.uHoleK, H = U.uHole.value, me = U.uHead.value, dt = Math.min(.1, V.dt || 0), ride = typeof _m6 !== 'undefined' && _m6.ride; if (V.sky && V.sky.gazing || ride && ride.m && ride.m.cage) { K.value = 0; walls(null, 0, false); return; }   /* (in the cage of a lift its own bars are not in your way) */

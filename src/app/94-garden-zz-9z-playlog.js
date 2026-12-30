@@ -10,7 +10,7 @@
    Rows: { k, t (shared seconds, so that two players' logs can be laid side by side), at (time of day), x, y, h, ... }
    ============================================================ */
 const PLOG = Object.freeze({ every: 2, slow: 90, send: 10, net: 20, stuck: 1.3, jump: 1.7, cam: 2.2, back: 30, most: 400 });
-const _plog = { out: [], ring: [], n: 0, sum: 0, worst: 0, over: 0, at: 0, sent: 0, px: null, py: 0, push: 0, in: 0, said: new Map(), fr: new Map(), link: '', sid: Math.random().toString(36).slice(2, 7), pic: null, el: null, err: '' };
+const _plog = { out: [], ring: [], n: 0, sum: 0, worst: 0, over: 0, at: 0, sent: 0, px: null, py: 0, push: 0, in: 0, said: new Map(), fr: new Map(), link: '', sid: Math.random().toString(36).slice(2, 7), pic: null, el: null, err: '', avg: [0, 0, 0, 0] };
 const _plogR = (v, n = 2) => (Number.isFinite(v) ? +v.toFixed(n) : 0);
 function _plogRow(k, o) {
   const d = new Date(), V = window.Vale3D, M = V && V.live && V.live.me, room = typeof _grm !== 'undefined' && _grm.on; let t = 0; try { t = gardenSeconds(); } catch (e) { /* no clock yet */ }
@@ -30,23 +30,68 @@ function _plogSend() {
 /** What nobody has to tell us, looked for after each picture. */
 function gardenPlayLogFrame(f) {
   const G = _plog, now = performance.now(), dt = Math.min(1, f.gap / 1000); if (!_gw.on || document.hidden) { G.px = null; return; }
-  if (f.ms > 4) G.long = f.part; G.n++; G.sum += f.gap; if (f.gap > G.worst) G.worst = f.gap; if (f.gap > 34) G.over++; const x = _gw.px, y = _gw.py, room = typeof _grm !== 'undefined' && _grm.on, ride = !!(_lp.r || _gw.boat || _m6.ride || gardenLayerBlend());
-  if (f.gap > PLOG.slow && f.gap < 60000) gardenPlayNote('slow', { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls, ...(f.born ? { born: f.born } : {}), ...(f.tex ? { tex: f.tex } : {}), ...(f.left ? { left: f.left } : {}) }, 1.5);
+  if (f.ms > 4) G.long = f.part; G.n++; G.sum += f.gap; if (f.gap > G.worst) G.worst = f.gap; if (f.gap > 34) G.over++; { const A = G.avg, a = _gw.turnAt || now; A[0] += f.tick; A[1] += f.draw; A[2] += Math.max(0, now - a - f.tick - f.draw); A[3] += Math.max(0, f.gap - (now - a)); } const x = _gw.px, y = _gw.py, room = typeof _grm !== 'undefined' && _grm.on, ride = !!(_lp.r || _gw.boat || _m6.ride || gardenLayerBlend());
+  if (f.gap > PLOG.slow && f.gap < 60000) _plogSlow(f, now, { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls, ...(f.born ? { born: f.born } : {}), ...(f.tex ? { tex: f.tex } : {}), ...(f.left ? { left: f.left } : {}) }); _plogW.msg = null;
   if (G.px != null) {
     const d = Math.hypot(x - G.px, (y - G.py) * .8), far = d > 40; if (d > PLOG.jump + dt * 9 && !room && !G.room) gardenPlayNote(far ? 'travel' : 'jump', { d: _plogR(d), fx: _plogR(G.px), fy: _plogR(G.py) });
     const kv = gardenKeyVec(), busy = room || ride || gardenLayer() || _gw.netting; if (kv && !busy && d < dt * .25) { if ((G.push += dt) > PLOG.stuck && G.push - dt <= PLOG.stuck) gardenPlayNote('stuck', { kx: _plogR(kv[0]), ky: _plogR(kv[1]) }, 20); } else G.push = 0;
     if (f.cam > PLOG.cam && d < .4 && !room && !G.room && !(window.Vale3D && Vale3D.cine)) gardenPlayNote('cam', { d: _plogR(f.cam) }, 5);
     if ((G.tick = (G.tick || 0) + dt) > .5) { G.tick = 0; let free = true; try { free = busy || _tops.on || _ght.swim || gardenFeetFree(x, y, -.12); } catch (e) { /* not yet */ } if (free) G.in = 0; else if ((G.in += .5) === 1.5) gardenPlayNote('inside', {}, 20); }
   }
-  G.px = x; G.py = y; G.room = room; _plogFriends(); _plogNet(now);
+  G.px = x; G.py = y; G.room = room; _plogFriends(f.gap); _plogNet(now);
   if (now - G.at > PLOG.every * 1000 && G.n > 3) {
-    const A = [..._gll.actors.values()].filter(a => !a.me && Number.isFinite(a.x))[0], S = window.Vale3D && Vale3D.gfx, row = _plogRow('s', { fps: Math.round(1000 * G.n / G.sum), max: Math.round(G.worst), over: Math.round(100 * G.over / G.n), calls: f.calls, tris: Math.round((f.tris || 0) / 1000), ...(S && S.at ? { gfx: String(S.at).slice(0, 8) } : {}), ...(A ? { fx: _plogR(A.x), fy: _plogR(A.y) } : {}) });
-    G.at = now; G.n = G.sum = G.worst = G.over = 0; G.out.push(row); G.ring.push(row); if (G.ring.length > PLOG.back / PLOG.every) G.ring.shift(); if (now - G.sent > PLOG.send * 1000) _plogSend();
+    const A = [..._gll.actors.values()].filter(a => !a.me && Number.isFinite(a.x))[0], S = window.Vale3D && Vale3D.gfx, row = _plogRow('s', { fps: Math.round(1000 * G.n / G.sum), max: Math.round(G.worst), over: Math.round(100 * G.over / G.n), avg: G.avg.map(v => _plogR(v / G.n, 1)), calls: f.calls, tris: Math.round((f.tris || 0) / 1000), ...(S && S.at ? { gfx: String(S.at).slice(0, 8) } : {}), ...(A ? { fx: _plogR(A.x), fy: _plogR(A.y) } : {}) });
+    G.avg = [0, 0, 0, 0]; G.at = now; G.n = G.sum = G.worst = G.over = 0; G.out.push(row); G.ring.push(row); if (G.ring.length > PLOG.back / PLOG.every) G.ring.shift(); if (now - G.sent > PLOG.send * 1000 && now - _plogW.at > 500) _plogSend();
   }
 }
+/* ---------- where a stop went ----------
+   A 'slow' row's tick and draw are only the 3D garden's own share. Of the rest it says:
+     turn   the other things done for that picture (walking, creatures, people, the board on the screen)
+     out    from the end of the last picture to the start of this one, of which
+     by       the scripts that ran there, longest first ("EventSource.onmessage _glhEvent 120")        lay   the page's own layout
+     msg      the longest word from a friend worked out there, by its kind
+     still    what no script and no layout accounts for: the graphics card, the garbage, another program
+   An 's' row's avg is the same for an ordinary picture, in ms: [tick, draw, turn, out].
+   gc: a full clearing of garbage ended about then. The browser tells of a long turn a moment after it, so the row is filled in then. */
+const _plogW = { rows: [], long: [], at: -1e9, gc: [], reg: null, back: 0, hid: 0, tells: false };
+function gardenPlayBack() { return _plogW.back; }
+/* A word from a friend is worked out between two pictures: the longest one since the last picture, by its kind ('go 120': they walk somewhere, and the way was looked for). */
+{
+  const long = (f0) => function (ev) { const t = performance.now(); try { return f0.apply(this, arguments); } finally { const d = performance.now() - t; if (d > (_plogW.msg ? _plogW.msg[1] : 8)) _plogW.msg = [String(ev && ev.k || '').replace(/[^\w-]/g, '').slice(0, 12), d]; } };
+  if (typeof _glhEvent === 'function') _glhEvent = long(_glhEvent); if (typeof _glvEvent === 'function') _glvEvent = long(_glvEvent);   // eslint-disable-line no-func-assign
+}
+function _plogSlow(f, now, o) {
+  const W = _plogW, G = _plog, n = G.out.length, a = _gw.turnAt || now, e = Math.max(f.from, _gw.turnEnd || 0); gardenPlayNote('slow', { ...o, turn: Math.max(0, Math.round(now - a - f.tick - f.draw)), out: Math.max(0, Math.round(a - e)), ...(W.msg ? { msg: W.msg[0] + ' ' + Math.round(W.msg[1]) } : {}) }, 1.5);
+  if (G.out.length > n) { W.at = now; W.rows.push({ r: G.out[n], a: e, b: a, to: now }); if (W.rows.length > 12) W.rows.shift(); _plogName(); }
+}
+/** Kinds of the page and names of our own functions only: never an address, an id or a word of anybody's. */
+const _plogWho = (s) => (/script$/.test(s.invokerType || '') ? 'script' : String(s.invoker || s.invokerType || '').replace(/[#\[].*?(?=\.\w+$|$)/, '').replace(/[^\w.]/g, '').slice(0, 28)) + ' ' + String(s.sourceFunctionName || '').replace(/[^\w.$]/g, '').slice(0, 24);
+function _plogName() {
+  const W = _plogW, over = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
+  const t = performance.now(); W.rows = W.rows.filter(q => t - q.to < 3000);   /* (after that all is told, and what it was told from is thrown away) */
+  for (const q of W.rows) {
+    const by = new Map(); let run = 0, lay = 0;
+    for (const L of W.long) { const end = L.at + L.ms; if (end < q.a || L.at > q.b) continue; if (L.lay) lay += over(L.lay, end, q.a, q.b); for (const s of L.by) { const m = over(s.at, s.at + s.ms, q.a, q.b); if (m >= 1) { run += m; by.set(s.who, (by.get(s.who) || 0) + m); } } }
+    if (by.size) q.r.by = [...by].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, m]) => k + ' ' + Math.round(m)).join(', '); if (lay >= 1) q.r.lay = Math.round(lay);
+    if (W.tells) q.r.still = Math.max(0, Math.round(q.b - q.a - run - lay)); if (W.gc.some(t => t > q.a && t < q.to + 60)) q.r.gc = 1;
+  }
+}
+/** Out of sight and back: one row that says how long, how evenly the clocks went on for a friend meanwhile (beats, and the longest wait between two), and nothing that looks like a stop. */
+function _plogSight() {
+  const W = _plogW, now = performance.now(); if (document.hidden) { W.hid = now; return; } W.back = now; if (!W.hid) return; const s = (now - W.hid) / 1000; W.hid = 0;
+  gardenPlayNote('hid', { sec: _plogR(s, 1), with: _gll.role ? _gll.actors.size : 0, ...(_gev.n ? { beats: _gev.n, wait: Math.round(_gev.worst) } : {}) });
+}
+function _plogWatch() {
+  const W = _plogW, junk = () => { let o = {}; W.reg.register(o, 0); setTimeout(() => { o = null; }, 1500); };   /* (held long enough to be old: the young are swept many times a second, and that costs nothing worth a word) */
+  try { if ((PerformanceObserver.supportedEntryTypes || []).includes('long-animation-frame')) { new PerformanceObserver((l) => {
+    for (const e of l.getEntries()) { W.long.push({ at: e.startTime, ms: e.duration, lay: e.styleAndLayoutStart || 0, by: (e.scripts || []).map(s => ({ at: s.startTime, ms: s.duration, who: _plogWho(s) })) }); if (W.long.length > 40) W.long.shift(); } _plogName();
+  }).observe({ type: 'long-animation-frame' }); W.tells = true; } } catch (e) { /* this browser does not tell */ }
+  try { W.reg = new FinalizationRegistry(() => { W.gc.push(performance.now()); if (W.gc.length > 12) W.gc.shift(); _plogName(); junk(); }); junk(); } catch (e) { /* without it */ }
+  document.addEventListener('visibilitychange', _plogSight);
+}
 /** Friends: who comes, goes or is suddenly somewhere else. By their place at the table, never by name. */
-function _plogFriends() {
-  const G = _plog, seen = new Set(); for (const [w, A] of _gll.actors) { if (A.me || !Number.isFinite(A.x)) continue; seen.add(w); const q = G.fr.get(w); if (!q) gardenPlayNote('friend', { w, is: 'here', ax: _plogR(A.x), ay: _plogR(A.y) }); else { const d = Math.hypot(A.x - q.x, (A.y - q.y) * .8); if (d > 2.5 && d < 40 && !A.rm && !q.rm) gardenPlayNote('friendjump', { w, d: _plogR(d), ax: _plogR(A.x), ay: _plogR(A.y) }); } G.fr.set(w, { x: A.x, y: A.y, rm: A.rm }); }
+function _plogFriends(gap) {
+  const G = _plog, seen = new Set(); for (const [w, A] of _gll.actors) { if (A.me || !Number.isFinite(A.x)) continue; seen.add(w); const q = G.fr.get(w); if (!q) gardenPlayNote('friend', { w, is: 'here', ax: _plogR(A.x), ay: _plogR(A.y) }); else { const d = Math.hypot(A.x - q.x, (A.y - q.y) * .8); if (d > 2.5 && d < 40 && !A.rm && !q.rm) gardenPlayNote('friendjump', { w, d: _plogR(d), ms: Math.round(gap), ax: _plogR(A.x), ay: _plogR(A.y) }); } G.fr.set(w, { x: A.x, y: A.y, rm: A.rm }); }
   for (const w of [...G.fr.keys()]) if (!seen.has(w)) { G.fr.delete(w); gardenPlayNote('friend', { w, is: 'gone' }); }
   let l = '', ms = 0; try { const R = gardenRoad(); l = [_gll.role || 'alone', _gll.actors.size, R ? R.on ? 'direct' : 'relay' : ''].join(' ').trim(); ms = R && R.ms || 0; } catch (e) { /* alone */ } if (l !== G.link) { G.link = l; gardenPlayNote('link', { is: l.slice(0, 40), ms }); }
 }
@@ -104,6 +149,7 @@ function gardenPlayLogPic(cv) {
   const id = _plog.pic; if (!id) return; _plog.pic = null; try { const k = Math.min(1, 1280 / cv.width), c = document.createElement('canvas'); c.width = Math.round(cv.width * k); c.height = Math.round(cv.height * k); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); fetch('/api/garden-log/pic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, jpg: c.toDataURL('image/jpeg', .72) }) }).catch(() => { /* without a picture then */ }); } catch (e) { /* without a picture then */ }
 }
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  _plogWatch();
   window.addEventListener('keydown', (ev) => { if (ev.key !== 'F8' || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || typeof _gw === 'undefined' || !_gw.on) return; ev.preventDefault(); _plogMark(); });
   window.addEventListener('error', (ev) => { const m = String(ev.message || '').slice(0, 200); if (m && m !== _plog.err) { _plog.err = m; gardenPlayNote('error', { m, l: ev.lineno || 0 }); } });
   window.addEventListener('unhandledrejection', (ev) => { const m = String(ev.reason && ev.reason.message || ev.reason || '').slice(0, 200); if (m && m !== _plog.err) { _plog.err = m; gardenPlayNote('error', { m }); } });

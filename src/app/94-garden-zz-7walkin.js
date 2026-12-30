@@ -20,12 +20,24 @@ function gardenRiseStep(P, a, q) {
   const aside = (far) => { const sx = Math.abs(dx) >= Math.abs(dy), v = Math.hypot(dx, dy); for (let k = 3; k <= far; k += 3) for (const g of [-1, 1]) { const X = sx ? x : x + g * k, Y = sx ? y + g * k : y; if (!can(X, Y, sx ? X + dx : X, sx ? Y : Y + dy)) continue; const nx = sx ? x : x + g * Math.min(k, v), ny = sx ? y + g * Math.min(k, v) : y; if (!can(x, y, nx, ny)) continue; x = nx; y = ny; return true; } return false; };
   for (let i = 0; i < n; i++) { if (can(x, y, x + dx, y + dy)) { x += dx; y += dy; } else if (Math.abs(dx) > 1e-4 && can(x, y, x + dx, y)) x += dx; else if (Math.abs(dy) > 1e-4 && aside(9)) continue; else if (Math.abs(dy) > 1e-4 && can(x, y, x, y + dy)) y += dy; else if (!aside(27)) break; } return { x, y };
 }
-/** Both at once: round what stands there, and along the edges. */
-function gardenRoomFeet(a, q) { const P = gardenRise(_grm.R, _grm.S), c = _grmClamp(q.x, q.y); if (!P) return c; const r = gardenRiseStep(P, a, c), e = _grmClamp(r.x, r.y); return Math.hypot(e.x - r.x, e.y - r.y) < .5 ? r : gardenRiseStep(P, a, e); }
-function _wknSolid(P) { const C = _wknC(), B = _grmBlocksOf().map(b => b.map((v, i) => i > 1 && i < 4 ? v * .96 : v)); for (const f of _grm.S.folk || []) if (!/lie|sleep/.test(f.pose)) B.push([f.x, f.y, 38 * (f.up ? 1 : .8), 24 * (f.up ? 1 : .8)]); return (x, z) => { const p = C.toPx(P, x, z); for (const [bx, by, rx, ry, box] of B) { const a = (p.x - bx) / rx, b = (p.y - by) / ry; if (box ? Math.abs(a) < 1 && Math.abs(b) < 1 : a * a + b * b < 1) return true; } return false; }; }
+/** Both at once: round what stands there, and along the edges. No step ends deeper inside a thing than it began (more than a hair): or one stands wedged between a chair and a wall, with no way back. */
+const _wknDeep = (p) => { const h = _grmHold(p.x, p.y); return Math.hypot(h.x - p.x, h.y - p.y); };
+/** How long you have been held up on the way to M.tx, M.ty: standing still, or pushing to and fro and getting no nearer (that counts half). */
+function _grmHeld(M, x0, y0, dt) {
+  const d = Math.hypot(M.tx - M.x, M.ty - M.y), k = M.tx * 7919 + M.ty, still = Math.hypot(M.x - x0, M.y - y0) < .1; if (M.heldK !== k || d > M.heldD + 30) { M.heldK = k; M.heldD = d + 1; }
+  if (d < M.heldD - .1) { M.heldD = d; if (!still) return M.stuck = 0; } return M.stuck = (M.stuck || 0) + (still ? dt : dt / 2);
+}
+function gardenRoomFeet(a, q) {
+  const P = gardenRise(_grm.R, _grm.S); if (!P) return _grmClamp(q.x, q.y); const most = Math.max(1, _wknDeep(a) + .01);
+  for (const t of [q, { x: q.x, y: a.y }, { x: a.x, y: q.y }]) { const c = _grmClamp(t.x, t.y), r = gardenRiseStep(P, a, c), e = _grmClamp(r.x, r.y), n = Math.hypot(e.x - r.x, e.y - r.y) < .5 ? r : gardenRiseStep(P, a, e); if (_wknDeep(n) <= most) return n; }
+  return { x: a.x, y: a.y };
+}
+/** What a way on foot goes round, k of its size; what lies beyond the floor is wall. */
+function _wknSolid(P, k, more) { const C = _wknC(), F = _grmFloorOf(), B = _grmBlocksOf().map(b => { const c = b.map((v, i) => i > 1 && i < 4 ? v * k + (more ? i > 2 ? 3.5 : 5 : 0) : v); return more && more.some(q => _grmInBlock(c, q.x, q.y)) ? b : c; }); for (const f of _grm.S.folk || []) if (!/lie|sleep/.test(f.pose)) B.push([f.x, f.y, 38 * (f.up ? 1 : .8), 24 * (f.up ? 1 : .8)]); return (x, z) => { const p = C.toPx(P, x, z); if (p.x < F.x0 - 1 || p.x > F.x1 + 1) return true; for (const [bx, by, rx, ry, box] of B) { const a = (p.x - bx) / rx, b = (p.y - by) / ry; if (box ? Math.abs(a) < 1 && Math.abs(b) < 1 : a * a + b * b < 1) return true; } return false; }; }
 function gardenRiseWalk(P, x, y, go) {
-  const C = _wknC(), M = _grm.me, F = _grm.R.floor, a = C.toRoom(P, M.x, M.y), b = C.toRoom(P, Math.max(F.x0, Math.min(F.x1, x)), Math.max(F.y0, Math.min(F.y1, y))), solid = _wknSolid(P); let L = C.route(P, a.x, a.z, b.x, b.z, solid); if (!L) return false; if (L.length > 1 && solid(b.x, b.z)) L.pop();
-  L = L.map(p => C.toPx(P, p.x, p.z)); let i = 0; const next = () => { const p = L[i++], last = i >= L.length; M.tx = p.x; M.ty = p.y; M.go = last ? go || null : next; M.keyed = false; M.stuck = 0; _grmSend(p.x, p.y); }; next(); return true;
+  const C = _wknC(), M = _grm.me, F = _grm.R.floor, a = C.toRoom(P, M.x, M.y), b = C.toRoom(P, Math.max(F.x0, Math.min(F.x1, x)), Math.max(F.y0, Math.min(F.y1, y))), go1 = (k, more) => C.route(P, a.x, a.z, b.x, b.z, _wknSolid(P, k, more)), off = (Q) => { const e = Q && Q[Q.length - 1]; return e ? Math.hypot(e.x - b.x, e.z - b.z) : 9; };
+  /* (rather round a thing with a hand to spare than through a crack beside it: all but what you stand at or go to. The crack only where nothing else leads there) */ let L = go1(1, [M, { x, y }]); if (off(L) > .02) { const T = go1(1) || go1(.96); if (off(L) > off(T) + .08) L = T; } if (!L) return false;
+  L = L.map(p => { const q = C.toPx(P, p.x, p.z); return { x: Math.max(F.x0, Math.min(F.x1, q.x)), y: Math.max(F.y0, Math.min(F.y1, q.y)) }; });   /* (never a corner in the wall) */ let i = 0; const next = () => { const p = L[i++], last = i >= L.length; M.tx = p.x; M.ty = p.y; M.go = last ? go || null : next; M.keyed = false; M.stuck = 0; _grmSend(p.x, p.y); }; next(); return true;
 }
 /** Is that on the floor you are on? (What stands on the landing is not in reach from under it.) */
 function gardenSameFloor(p) { const P = gardenRise(_grm.R, _grm.S), M = _grm.me; return !P || !M || Math.abs(gardenRiseY(P, p.x, p.y) - gardenRiseY(P, M.x, M.y)) < .5; }

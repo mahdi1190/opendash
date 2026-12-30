@@ -6,15 +6,16 @@
    "id": "m7-swapbox",
    "kind": "swap-box",
    "art": "swap-box",
-   "x": 190.97,
-   "y": 228.26,
+   "x": 186.98,
+   "y": 218.79,
    "foot": [
     -0.35,
     0.35,
     -0.2,
     0.2
    ],
-   "name": "the seed swap box"
+   "name": "the seed swap box",
+   "turn": 155
   },
   {
    "map": 7,
