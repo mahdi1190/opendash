@@ -126,4 +126,6 @@
   } });
   /** While the way in is covered: everything close by, whole. */
   V.markReady = (ms) => !V.markWork(ms);
+  /** The same for what stands within reach. */
+  V.markNear = (ms, far) => { if (JOBS.some(q => q.d < far)) V.markWork(ms); return !JOBS.some(q => q.d < far); };
 }
