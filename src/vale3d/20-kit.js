@@ -101,7 +101,7 @@ V.Kit = Kit;
 /* ---------- the shared materials ---------- */
 /* Things between you and the camera melt away round you: a soft, dithered hole that follows your head on the screen. */
 const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoleP: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 1, 0, 0)) }, uHoleO: { value: new THREE.Vector3(0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uNearCut: { value: 0 }, uHoleK: { value: 1 }, uAsk: { value: 0 }, uDots: { value: Array.from({ length: 6 }, () => new THREE.Vector2(-99, -99)) } };   // (uNearCut: how far off you are; what hangs right before the lens thins away)
-Object.assign(U, HOLE); U.uOver = { value: 0 };
+Object.assign(U, HOLE); U.uOver = { value: 0 }; U.uShy = { value: .5 };   // (uShy: people nearer to the lens than this thin away; their heads are large, and a crowd stood between you and the picture)
 const GLSL_HOLE = '\n#define V3_CUT\nfloat v3Cut = 1., v3Near = 1., v3Thin = 0.; uniform float uMs, uNearCut, uHoleK, uAsk, uOver; uniform vec2 uDots[6]; uniform vec4 uHole, uHoleP[3]; uniform vec3 uHoleO; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
 /* ONE RULE FOR WHAT STANDS BETWEEN YOU AND THE LENS (92-cam-seen.js says when): it stays, all of it, with its shadow, and a round window is open in it over you, soft at its rim, that goes with you.
      uHole   x y its middle and w its half width, in picture points; z how far from the lens you are      uHoleK  how far it is open, 0 to 1
@@ -148,4 +148,5 @@ class Scatter {
 }
 V.Scatter = Scatter; const _sf = { x: 1e9, z: 1e9, a: null };
 V.parts.push({ frame() { U.uNearCut.value = !V.playing || V.underground || V.inside && V.inside.on ? 0 : V.cine ? V.photo && V.photo.on ? 2 : 4 : S.cam.arm;   // (in a scene: only what is nearer than an arm's length)
+   U.uShy.value = V.cine ? V.photo && V.photo.on ? .5 : 1 : clamp(S.cam.arm * .5, .5, 3);
    const f = U.uFocus.value, turn = V.turnedBy(_sf.a), moved = Math.abs(f.x - _sf.x) + Math.abs(f.z - _sf.z) > 2.5 || turn !== _sf.a; if (moved) { _sf.x = f.x; _sf.z = f.z; _sf.a = turn; } const far = Math.max(1, V.span(.55) / 18); for (const s of scatters) if (moved || s.dirty || s._far !== Math.round(far * 4)) { const r = s.reach; s.reach = r * far; s.refresh(f.x, f.z); s.reach = r; s._far = Math.round(far * 4); } } });
