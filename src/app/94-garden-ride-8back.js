@@ -30,5 +30,12 @@ function _gbkBoard(dt) {
   if (R.floor && R.floor[part]) { gardenFloorGet(R, car, part, m ? m[4] / 100 : 0, m ? m[5] / 100 : 0, m && m[6] != null ? m[6] / 10 : null); try { Vale3D.stage.cam.init = false; } catch (e) { /* flat */ } } else if (R.floor) { _gbk.want = null; return; }
   _gbk.want = null; if (S && R.parts[part] && S[3] >= 0 && S[3] < R.seats) gardenRideOn(R, car, part, S[3]);
 }
+/** The picture is gone for a while (GardenNative.again) and what carries you drives on unseen: you are off it, beside it where one can stand, else at its nearest stop, else where you last stood on firm ground. False: nothing carried you. */
+function gardenRideEnd() {
+  const O = _ride.on, F = gardenFloorOn(), Q = O || F; if (!Q) return false; const R = Q.R, by = (q) => Math.hypot(q.x - _gw.px, q.z - _gw.py * RIDE_ZS); let p = O && O.leave ? O.leave.to : _gwNearestFreePt(_gw.px, _gw.py, 3);
+  if (!p) for (const q of (R.stops || []).slice().sort((a, b) => by(a) - by(b))) if ((p = _gwNearestFreePt(q.x, q.z / RIDE_ZS, 6))) break; const g = _gbk.g; if (!p && g && g[2] === gardenLayer()) p = { x: g[0], y: g[1] }; if (!p) return false;
+  if (O && !O.leave && R.own && R.own.off) R.own.off(O); if (!(O && O.leave)) _ridePay(Q); _ride.on = _ride.me = _fl.on = _fl.slip = null; _ride.keys.clear(); _gw.px = p.x; _gw.py = p.y; _gw.path = []; _gw.gq = _gw.reach = _gw.frameGrid = null; _gwSaveSoon(); _rideSay(); _rideHud();
+  if (_gll.role) { coSet('at.' + (_gll.role === 'visit' ? _glv.w : 0), Date.now() % 1e6, { v: p.x.toFixed(1) + ',' + p.y.toFixed(1), ttl: 5 }); gardenLiveWalked({ x: p.x, y: p.y }); } return true;   // clock-ok: only unique. (I am there: nobody sees me run after the tram)
+}
 gardenRideWaits((dt) => { if (_gbk.want) _gbkBoard(Math.min(dt, .5)); if ((_gbk.t -= dt) > 0) return; _gbk.t = GBK.every; gardenBackKeep(); }, true);
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('pagehide', gardenBackKeep);

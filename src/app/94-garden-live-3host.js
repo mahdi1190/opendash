@@ -221,7 +221,7 @@ function _glhAnyone() { return _gll.actors.size > 0; }
 function _glhLooking() { for (const A of _gll.actors.values()) if (!A.away || A.fish) return true; return false; }
 /** You are in a house (or have another window up) and a friend is out in your garden: it goes on for them (goOn, 94-garden-game-2loop.js). */
 function gardenGoesOn() {
-  if (_gll.role !== 'host' || !_glh.on || !(document.hidden || typeof _grm !== 'undefined' && _grm.on || typeof _ee !== 'undefined' && _ee.on)) return false;
+  if (_gll.role !== 'host' || !_glh.on || !(document.hidden || GardenNative.away() || typeof _grm !== 'undefined' && _grm.on || typeof _ee !== 'undefined' && _ee.on)) return false;
   for (const A of _gll.actors.values()) if (!A.away && !A.rm) return true; return false;
 }
 /** Someone has just come in, or is back after a drop: what is going on now that they would otherwise only hear when it ended. A line out, a seat. */

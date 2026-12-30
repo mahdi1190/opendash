@@ -3,11 +3,12 @@
    collisions, folk, friends, tools and saves run in the garden's own loop (94-garden-game-2loop.js), and this is the picture of it. A
    press or a click is turned from the 3D view into the same places and things the game knows.
      GardenVale3D.on()   the 3D world is what you see now       .attach(s)   make it, under the cover       .frame(now)   one picture
-   If it cannot start, or the graphics card lets go of it, the loop is told (GardenNative.trouble) and says so in plain words.
+   If it cannot start, the loop is told (GardenNative.trouble) and says so in plain words. If the graphics card lets go of it (its driver began
+   afresh, another program took it), the picture alone is made again under the cover (GardenNative.again): the game, the room, the friend stay.
    ============================================================ */
 window.GardenVale3D = (function () {
   'use strict';
-  let V = null, loading = null, st = null, failed = '';
+  let V = null, loading = null, st = null, failed = '', lostN = 0, lostAt = 0;   // (lostN: how often the card let go, one soon after the other)
   const wanted = () => true;
   const on = () => !!(st && st.shown && !st.dead && !GardenNative.inRoom());
   const mark = (n) => { try { performance.mark('garden3d ' + n); } catch (e) { /* only a note for whoever measures the start */ } };
@@ -39,11 +40,11 @@ window.GardenVale3D = (function () {
   /** The 3D world made from its script. One that breaks half way takes down again what it had hung on the page; load() then ends its helpers. (Thrown past load(), every failed start left eight helpers and half a garden behind, and a few tries filled the computer's memory.) */
   function boot() {
     delete window.__THREE__; const was = window.Vale3D;
-    try { return (V = window.Vale3DBoot()); } catch (e) { const half = window.Vale3D; if (half && half !== was) { try { half.ends.abort(); } catch (e2) { /* it had nothing yet */ } window.Vale3D = null; } throw e; }
+    try { V = window.Vale3DBoot(); V.lighter = lostN > 1; return V; } catch (e) { const half = window.Vale3D; if (half && half !== was) { try { half.ends.abort(); } catch (e2) { /* it had nothing yet */ } window.Vale3D = null; } throw e; }
   }
   function load() {
     if (loading) return loading; mark('load'); const H = helpers();   // (its script may be there before its land is: only this promise knows when both are)
-    loading = (window.Vale3DBoot ? new Promise(done => done(boot())) : new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { done(boot()); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); })).then(v => { mark('script'); const L = land(v, H); try { if (v.card) v.card(); } catch (e) { console.warn('[garden 3D] the card', e); } return L; }).then(v => { mark('land'); return v; }).catch(e => { H.end(); V = null; loading = null; throw e; });   // (every visit starts from nothing: no part remembers the last world)
+    const mine = loading = (window.Vale3DBoot ? new Promise(done => done(boot())) : new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { done(boot()); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); })).then(v => { mark('script'); const L = land(v, H); try { if (v.card) v.card(); } catch (e) { console.warn('[garden 3D] the card', e); } return L; }).then(v => { mark('land'); return v; }).catch(e => { H.end(); if (loading === mine) { V = null; loading = null; } throw e; });   // (every visit starts from nothing: no part remembers the last world)
     return loading;
   }
   /** Let the page do what it has waiting, then go on. */
@@ -51,12 +52,27 @@ window.GardenVale3D = (function () {
   function hostOf(s) { const h = document.createElement('div'); h.className = 'gd-v3'; h.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; s.host.appendChild(h); return h; }
   /** Called by the loop once the game itself is ready, before it shows. True when the garden can be seen; never throws. */
   async function attach(s) {
-    detach(); failed = ''; const me = st = { s, dead: false, shown: false, key: '' };
-    try { await load(); if (me.dead || s.dead) return false; mark('attach'); me.host = hostOf(s); if (!await V.startSoon(me.host, { season: s.model.season }, breathe) || me.dead || s.dead) return false; me.open = true; mark('start'); V.playing = true; camPrefs(); lookFirst(); V.syncWorld(s.model); await breathe(); if (me.dead || s.dead || !V) return false; if (V.ready) { V.hold = true; try { await frameSoon(performance.now(), true); } catch (e) { if (V) V.hold = false; throw e; } if (me.dead || s.dead || !V) return false; mark('world'); await V.ready(); mark('ready'); if (me.dead || s.dead || !V) return false; if (V.readyAgain) { await frameSoon(performance.now(), true); if (me.dead || s.dead || !V) return false; await V.readyAgain(); if (me.dead || s.dead || !V) return false; } V.hold = false; } await frameSoon(performance.now(), true); if (me.dead || s.dead || !V) return false; mark('drawn'); await V.caughtUp(); if (me.dead || s.dead || !V) return false; await frameSoon(performance.now(), true); await V.caughtUp(); if (me.dead || s.dead || !V) return false; mark('shown'); me.shown = true; document.documentElement.classList.add('gd-3d-on'); me.lost = (e) => { e.preventDefault(); fail('the graphics card let go'); }; V.stage.r.domElement.addEventListener('webglcontextlost', me.lost); me.ro = new ResizeObserver(() => { if (!me.dead && V.stage.r) V.resize(); }); me.ro.observe(me.host); return true; }
-    catch (e) { fail(e); return false; }
+    detach(); failed = ''; const me = st = { s, dead: false, shown: false, key: '', outdoors: true };   // (outdoors: made as if you stood in the garden, also when you are in a room)
+    try { await load(); if (me.dead || s.dead) return false; mark('attach'); if (!watchCard(me)) return false; me.host = hostOf(s); if (!await V.startSoon(me.host, { season: s.model.season }, breathe) || me.dead || s.dead) return false; if (!watchCard(me)) return false; me.open = true; mark('start'); V.playing = true; camPrefs(); lookFirst(); V.syncWorld(s.model); await breathe(); if (me.dead || s.dead || !V) return false; if (V.ready) { V.hold = true; try { await frameSoon(performance.now(), true); } catch (e) { if (V) V.hold = false; throw e; } if (me.dead || s.dead || !V) return false; mark('world'); await V.ready(); mark('ready'); if (me.dead || s.dead || !V) return false; if (V.readyAgain) { await frameSoon(performance.now(), true); if (me.dead || s.dead || !V) return false; await V.readyAgain(); if (me.dead || s.dead || !V) return false; } V.hold = false; } await frameSoon(performance.now(), true); if (me.dead || s.dead || !V) return false; mark('drawn'); await V.caughtUp(); if (me.dead || s.dead || !V) return false; await frameSoon(performance.now(), true); await V.caughtUp(); if (me.dead || s.dead || !V) return false; me.outdoors = false; if (GardenNative.inRoom() && !await roomBack(me)) return false; mark('shown'); me.shown = true; me.since = performance.now(); document.documentElement.classList.add('gd-3d-on'); me.ro = new ResizeObserver(() => { if (!me.dead && V.stage.r) V.resize(); }); me.ro.observe(me.host); return true; }
+    catch (e) { if (me.dead) return false; if (cardGone()) letGo(me); else fail(e); return false; }
+  }
+  /** The room you are in, under the cover: until it stands there whole. */
+  async function roomBack(me) { const t0 = performance.now(); do { frame(performance.now()); await new Promise(r => setTimeout(r, 16)); if (me.dead || me.s.dead || !V) return false; } while (V.inside && V.inside.on && V.inside.first && performance.now() - t0 < 6000); return true; }
+  /* ---------- the graphics card lets go ---------- */
+  const cardGone = () => { const r = V && V.stage && V.stage.r; return r ? r.getContext().isContextLost() : lostN > 0; };
+  /** From the moment there is a card's picture, not only once it is shown: it can be lost while the garden still opens. False when it is gone already. */
+  function watchCard(me) {
+    const r = V.stage.r; if (!r) return true; if (me.el !== r.domElement) { me.el = r.domElement; me.lost = (e) => { e.preventDefault(); letGo(me); }; me.el.addEventListener('webglcontextlost', me.lost); }
+    if (!r.getContext().isContextLost()) return true; letGo(me); return false;
+  }
+  /** Once, and once more within a minute: the picture comes back by itself, the second time a lighter one. The third time the player is asked. */
+  function letGo(me) {
+    if (me.dead) return; const now = performance.now(); if (me.shown ? now - me.since > 60000 : now - lostAt > 180000) lostN = 0; lostN++; lostAt = now; const s = me.s, why = 'the graphics card let go';
+    console.warn('[garden 3D] ' + why, lostN); if (typeof gardenPlayNote === 'function') { gardenPlayNote('gl', { is: 'lost', n: lostN, open: me.shown ? 1 : 0, ...(me.shown ? { sec: Math.round((now - me.since) / 1000) } : {}) }); _plogSend(); }
+    detach(); if (s.dead) return; if (lostN > 2) { failed = why; GardenNative.trouble(why); } else GardenNative.again(why);
   }
   function fail(e) { console.error('[garden 3D]', e); failed = String(e && e.message || e); const s = st && st.s; detach(); if (s && !s.dead) GardenNative.trouble(failed); }
-  function detach() { const me = st; if (!me) return; st = null; me.dead = true; document.documentElement.classList.remove('gd-3d-on'); try { if (V && V.inside && V.inside.on) V.inside.close(); } catch (e) { /* gone */ } if (me.ro) me.ro.disconnect(); try { if (V) { if (V.stage.r) V.stage.r.domElement.removeEventListener('webglcontextlost', me.lost); V.stop(); } } catch (e) { /* gone */ } if (me.host) me.host.remove(); if (V) { if (V.helpers) V.helpers.end(); V = null; loading = null; } }
+  function detach() { const me = st; if (!me) return; st = null; me.dead = true; document.documentElement.classList.remove('gd-3d-on'); try { if (V && V.inside && V.inside.on) V.inside.close(); } catch (e) { /* gone */ } if (me.ro) me.ro.disconnect(); try { if (V) { if (me.el) me.el.removeEventListener('webglcontextlost', me.lost); me.el = null; V.stop(); } } catch (e) { /* gone */ } if (me.host) me.host.remove(); if (V) { if (V.helpers) V.helpers.end(); V = null; loading = null; } }
   function sync(m) { if (st && st.open && !st.dead && V && V.stage.r) { try { V.syncWorld(m); if (m && m.season && m.season !== V.stage.season) V.setSeason(m.season); } catch (e) { console.error('[garden 3D] sync', e); } } }
   const DIST = [8.5, 10.5, 13, 16, 20, 25, 32, 42];
   function hour() { const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(); try { if (typeof _gsHour === 'function') return _gsHour(); } catch (e) { /* the clock */ } const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }
@@ -69,7 +85,7 @@ window.GardenVale3D = (function () {
   /** What falls and what lies, out of doors: looked at in a room as well (V.lying: how much snow there is behind the glass). */
   function weather(me, now, snap) { const m = me.s.model, rain = m && m.rain || {}, fz = snowHere(me, now), snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); V.lying = me.snow = snap || me.snow == null ? snow : me.snow + (snow - me.snow) * .01; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : ''; }
   function before(now, snap) {
-    const me = st; if (!me || !me.open || me.dead || !V || !V.stage.r) return; const room = GardenNative.inRoom(), own = room && houseIn(), sp = room && !own ? special() : null, mine = own || !!sp; if (me.host.hidden !== (room && !mine)) me.host.hidden = room && !mine; if (mine) { weather(me, now); V.U.uSnow.value = 0; } if (sp) { specialFrame(now, sp); return; } if (mine) { if (V.inside.sp) closeRoom(); roomFrame(now); return; } if (V.inside && V.inside.on) closeRoom(); if (room) return;
+    const me = st; if (!me || !me.open || me.dead || !V || !V.stage.r) return; const room = !me.outdoors && GardenNative.inRoom(), own = room && houseIn(), sp = room && !own ? special() : null, mine = own || !!sp; if (me.host.hidden !== (room && !mine)) me.host.hidden = room && !mine; if (mine) { weather(me, now); V.U.uSnow.value = 0; } if (sp) { specialFrame(now, sp); return; } if (mine) { if (V.inside.sp) closeRoom(); roomFrame(now); return; } if (V.inside && V.inside.on) closeRoom(); if (room) return;
     const m = me.s.model, U = V.U; const p = _gdpPrefs(), c = GardenNative.world() && GardenNative.world().cameraControls ? GardenNative.world().cameraControls() : { mode: 'follow', zoom: 3 }, z = typeof c.zoom === 'number' ? c.zoom : 3;
     const C = V.stage.cam, line = _gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx != null ? _gw.fishing : null, fit = c.mode === 'fit';
     { let w = fit ? 74 : c.temporary ? Math.max(NEAR, Math.min(FAR, (line ? Math.max(11, V.lineDist(line)) : 10) * Math.max(.35, z))) : baseDist(p, z); const fl = typeof gardenGliding === 'function' ? gardenGliding() : null, sd = typeof gardenSledding === 'function' ? gardenSledding() : null; if (!fit) { if (fl) w = Math.max(w, Math.min(24, w + 1.5 + Math.min(6, fl.near * .8))); if (sd) w = Math.max(w, Math.min(22, w + sd.v * .45)); if (line && !c.temporary) w = Math.max(w, V.lineDist(line)); } C.want = w; }   // (under the umbrella: a little further off the higher you are; fishing: you and your float both stay in the picture)

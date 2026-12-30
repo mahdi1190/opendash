@@ -35,7 +35,7 @@ GFX.glide = (dt) => {
 GFX.load = () => { try { const q = JSON.parse(localStorage.getItem(GFX_KEY) || '{}'); if (q.want === 'auto' || GFX_SETS[q.want]) GFX.want = q.want; if (GFX_SETS[q.at] && q.v === 2) { GFX.found = q.at; if (q.step > 0) GFX.step = Math.min(GFX_STEPS.length - 1, q.step | 0); } if (q.own && typeof q.own === 'object') for (const k in q.own) if (k in GFX_SETS.high && typeof q.own[k] === 'number') GFX.own[k] = q.own[k]; } catch (e) { /* the usual ones */ } };
 GFX.save = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify({ v: 2, want: GFX.want, at: GFX.found, step: GFX.step, own: GFX.own })); } catch (e) { /* kept for this visit only */ } };
 /** V.gfx.set({want: 'auto' | a name, own: {res, shadow, grass, bloom, msaa, ao}}): takes effect at once, and is remembered. */
-GFX.set = (q) => { if (q.want) GFX.want = q.want; if (q.own) GFX.own = Object.assign({}, q.own); if (q.want === 'auto') { GFX.step = 0; GFX.fell = false; GFX.t0 = 0; GFX.bad = null; } GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.calm = 0; GFX.byHand(); GFX.save(); GFX.apply(); };
+GFX.set = (q) => { V.lighter = false; /* (your own hand) */ if (q.want) GFX.want = q.want; if (q.own) GFX.own = Object.assign({}, q.own); if (q.want === 'auto') { GFX.step = 0; GFX.fell = false; GFX.t0 = 0; GFX.bad = null; } GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.calm = 0; GFX.byHand(); GFX.save(); GFX.apply(); };
 GFX.guess = () => (/swiftshader|basic render|llvmpipe/i.test(GFX.chip) ? 'low' : GFX.power ? GFX.power < 3 ? 'high' : GFX.power < 5 ? 'medium' : 'low' : /rtx|radeon (rx|pro)|geforce gtx 1[06]|arc\(?t?m?\)? a|apple m\d/i.test(GFX.chip) ? 'high' : GFX.slow ? 'low' : 'medium');
 /** How strong the card is, tried out once on this computer (under the cover, a tenth of a second): ms for a million pixels of the kind of sum the ground is made of. A name says little: there are hundreds. */
 GFX.trial = () => {
@@ -46,12 +46,14 @@ GFX.trial = () => {
   let ms = 0, n = 1; const T0 = performance.now(); once(1); const rest = Math.min(once(1), once(1)); for (; n < 400; n *= 3) { ms = once(n); if (ms > 18 || performance.now() - T0 > 160) break; } const best = Math.min(ms, performance.now() - T0 < 160 ? once(n) : ms); r.setRenderTarget(was);
   GFX.power = Math.max(.05, (best - rest * .5) / n / (W * H / 1e6)); GFX.trialMs = Math.round(performance.now() - T0); rt.dispose(); t.dispose(); m.geometry.dispose(); m.material.dispose(); return GFX.power;
 };
+/** What this level draws. V.lighter: the card let go twice within a minute (94-garden-vale3d.js), so for this once a smaller picture, coarser shadows and less grass, whatever is set; nothing of it is remembered. */
+const gfxNow = () => { const n = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (V.lighter) { n.res = Math.min(n.res * .75, .75); n.shadow = Math.min(n.shadow, 1024); n.grass = Math.min(n.grass, .3); n.msaa = Math.min(n.msaa, 2); n.far = Math.min(n.far, .8); } return n; };
 GFX.apply = () => {
-  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res * GFX.share(); const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; U.uTaps4.value = GFX.at === 'low' ? 1 : 0; GFX.grassWant = n.grass; if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
+  const n = GFX.now = gfxNow(); if (!S.r) return; S.quality = n.res * GFX.share(); const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; U.uTaps4.value = GFX.at === 'low' ? 1 : 0; GFX.grassWant = n.grass; if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
 };
 /** Before anything is built: which level it will be, so that nothing is made twice. */
 GFX.first = () => {
-  GFX.load(); const g = S.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); GFX.chip = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); GFX.slow = /intel\(r\) (u?hd|iris)|intel.*uhd/i.test(GFX.chip); GFX.timer = g.getExtension('EXT_disjoint_timer_query_webgl2'); GFX.q = null; GFX.gpu = []; GFX.gap = []; GFX.calm = 0; GFX.t0 = 0; GFX.late = 0; if (GFX.want === 'auto' && !GFX.found) { try { GFX.trial(); } catch (e) { GFX.power = 0; } } GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want;  GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); GFX.for = S.r;
+  GFX.load(); const g = S.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); GFX.chip = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); GFX.slow = /intel\(r\) (u?hd|iris)|intel.*uhd/i.test(GFX.chip); GFX.timer = g.getExtension('EXT_disjoint_timer_query_webgl2'); GFX.q = null; GFX.gpu = []; GFX.gap = []; GFX.calm = 0; GFX.t0 = 0; GFX.late = 0; if (GFX.want === 'auto' && !GFX.found) { try { GFX.trial(); } catch (e) { GFX.power = 0; } } GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want;  GFX.now = gfxNow(); GFX.for = S.r;
 };
 GFX.start = () => { if (GFX.for !== S.r) GFX.first(); GFX.apply(); };
 /* Auto: the card's own time for a picture is measured (where the browser tells it; else the time between two pictures, less what the game itself worked). Too long: a step fewer pixels, and when there are
@@ -72,7 +74,7 @@ GFX.pace = (ms) => {
   if (GFX.late >= 2) { GFX.bad = { at: i, k, t: V.t }; if (k < last) { st = k + 1; while (st < Math.min(last, k + 3) && (now / GFX_STEPS[st]) ** 2 < need) st++; } else if (i > 0) { to = i - 1; st = fixed ? 0 : 1; GFX.fell = true; } }
   else if (card && k > 0) { const up = card * (GFX_STEPS[k - 1] / now) ** 2, b = GFX.bad; if (up < room * .74 && !(b && b.at === i && k - 1 <= b.k && V.t - b.t < 60)) { GFX.good = (GFX.good || 0) + 1; if (GFX.good >= 6) st = k - 1; } else GFX.good = 0; }
   else if (card && card < room * .36 && V.t - GFX.t0 < 40 && !GFX.fell && i < 3) to = i + 1;
-  if (to === i && st === k) return; GFX.good = GFX.late = 0; GFX.gpu = []; GFX.gap = []; GFX.calm = V.t + (to === i ? 2.5 : 5); GFX.step = st; if (to !== i) { GFX.at = GFX.found = GFX_ORDER[to]; GFX.save(); GFX.apply(); } else { GFX.found = GFX.at; GFX.save(); S.quality = GFX.now.res * GFX.share(); V.resize(); }
+  if (to === i && st === k || V.lighter && (to > i || to === i && st < k)) return; GFX.good = GFX.late = 0; GFX.gpu = []; GFX.gap = []; GFX.calm = V.t + (to === i ? 2.5 : 5); GFX.step = st; if (to !== i) { GFX.at = GFX.found = GFX_ORDER[to]; GFX.save(); GFX.apply(); } else { GFX.found = GFX.at; GFX.save(); S.quality = GFX.now.res * GFX.share(); V.resize(); }
 };
 
 GFX.fps = () => (GFX.gap && GFX.gap.length > 30 ? Math.round(1000 / (GFX.gap.reduce((s, v) => s + v, 0) / GFX.gap.length)) : 0);
