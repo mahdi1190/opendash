@@ -35,6 +35,7 @@ stall-* market-stall : paving ground .25 : square spot : open : a stall in the m
 craft-bench : paving ground .2 : square : open : the makers' stall on the market square
 crates-* baskets barrels-stacked barrel crate-stack sacks crate parcel-chair : paving ground deck .25 : stall yard by:grocer,cooper,brewery,tavern,inn,mill,bakery,dairy,station,tramdepot,customs,winecellar,pressshed,barn,vinehut quay+kit : - : goods beside the stall or the door they were carried to
 hand-cart sack-barrow wagon-loaded delivery-bike haycart yard-wain ld-cart cart : paving ground .33 : stall yard by:barn,stable,mill,customs,station,brewery,carpenter,tannery,winecellar,sawshed quay+kit : - : it waits where it is loaded
+swap-box : paving ground .2 : kerb square way : way : seeds are left and taken by whoever comes past
 pillar-box post-box letter-box : paving ground .2 : kerb square door : way : by the street, where letters are posted
 notice-frame poster-column notice-board swap-box : paving ground deck .25 : kerb square door way+sight : way : it is read by those who pass
 street-clock drinking-fountain news-kiosk flower-kiosk ice-cream-cart chestnut-barrow festival-stall : paving ground deck .25 : kerb square spot : way : on the pavement or the square, for those who pass
@@ -108,7 +109,7 @@ post-office bakery inn schoolhouse cottage-tall cottage-long cottage-low net-lof
 boat-shed eel-house lake-hall ld-boathouse ld-mill ld-hide : ground shore water paving deck 2 : owner : door : a house at the water's edge that needs the water
 bandstand great-oak great-tree ld-treehouse ld-hollow ld-warren ld-ring ld-clamp ld-grotto ld-moor-gate ld-labyrinth ld-sunk ld-orchard-wall fk-burrow-* fk-holt-* burrow holt burrow-door holt-door soup-camp fair-ground sea-yard : ground paving rock 2 : owner : way : a landmark the country is known by, with a path to it
 ld-falls : water shore rock 9 : owner : - : the water falls over the rock there
-lamp-19 low-row hatch lane-gate drowned-lamp drowned-front : water shore any 9 : owner : - : what is left of the drowned lane
+lamp-19 low-row-drowned hatch lane-gate drowned-lamp drowned-front : water shore any 9 : owner : - : what is left of the drowned lane
 city-door : paving ground deck wall .3 : host : door : the door of a house of the town plan
 gate-city gate-* : ground paving 9 : owner : way : where a road leaves the town, or meets the next land
 mark-bridge-* mark-footbridge-* : water shore ground deck paving 9 : owner : - : it carries a street over the water
