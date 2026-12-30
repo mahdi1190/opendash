@@ -157,15 +157,15 @@ V.ready = async function () {
 /** What the last round of the world's parts has made still needs its programs: the same wait again, a short one, so that the first picture finds everything there. */
 V.readyAgain = async function () {
   if (!r || S.r !== r) return; placed(); for (const o of fresh) if (o.parent && rooted(o)) early(o); takeFresh(); const N = []; each(S.scene, (m, k) => { if (!known.has(k)) { known.add(k); N.push(m); } }); if (N.length) begin(N);   // (what hung there already and has become another kind since)
-  if (V.sky && V.sky.mirrorAhead) V.sky.mirrorAhead(); if (V.lightAhead) V.lightAhead(); const t0 = performance.now(), r0 = r, C = V.seenMs = {}; while (S.r === r0 && (performance.now() - t0 < 3000 && sendRow(16e6, 60) || performance.now() - t0 < 60000 && r.info.programs.some(p => !p.isReady()))) { nearWork(C); await new Promise(f => setTimeout(f, 4)); }
+  if (V.sky && V.sky.mirrorAhead) V.sky.mirrorAhead(); if (V.lightAhead) V.lightAhead(); const t0 = performance.now(), r0 = r, C = V.seenMs = {}; while (S.r === r0 && (performance.now() - t0 < 3000 && sendRow(16e6, 60) || performance.now() - t0 < 60000 && r.info.programs.some(p => !p.isReady()))) { nearWork(C, true); await new Promise(f => setTimeout(f, 4)); }
   if (S.r !== r0) return; await V.caughtUp(); if (S.r === r0) await meet(() => S.r !== r0); note('again');
 };
 /** Behind the cover, a turn of work on what stands within reach (V.SEEN cells): built, looked at from here, cut, its programs asked for, its corners sent to the card. What is not done yet, by name; C: how long each took. */
-V.SEEN = 25; function nearWork(C) {
+V.SEEN = 25; function nearWork(C, finer) {
   const w = [], ask = (n, ok) => { const a = performance.now(), y = ok(); C[n] = (C[n] || 0) + performance.now() - a; if (!y) w.push(n); };
   if (!(performance.now() - C.at < 120)) { C.at = performance.now(); placed(); if (V.markLook) V.markLook(45); for (const o of fresh) if (o.parent && rooted(o)) early(o); takeFresh(); nearIn(40); rowNew = true; }
   ask('things', () => !V.nearWanted() || V.buildNear(14, V.SEEN)); if (V.markNear) ask('marks', () => V.markNear(14, V.SEEN, true));
-  if (!w.length && !(C.finer > 300) /* (they stand there in a plainer form: the finest one is only waited for so long) */) ask('finer', () => (!V.markNear || V.markNear(14, V.SEEN)) && (!V.cityNear || V.cityNear(14, V.SEEN)));
+  if (!w.length && finer /* (they stand there in a plainer form: the finest one is only made while the card has to be waited for) */) ask('finer', () => (!V.markNear || V.markNear(14, V.SEEN)) && (!V.cityNear || V.cityNear(14, V.SEEN)));
   if (!w.length && fresh.length) { C.at = 0; w.push('new'); } else ask('shapes', () => !sendRow(16e6, 60)); return w;
 }
 /** Still under the cover: picture after picture (frame), until one has everything in it that stands within reach, you and your friends with it. Never longer than `most` ms. */
@@ -174,8 +174,8 @@ V.seenAll = async function (frame, most) {
   for (let whole = false; S.r === r0 && (C.rounds < 2 || !whole && !over()); C.rounds++) {
     const a0 = performance.now(); await frame(); if (S.r !== r0) return; const why = new Set(), a1 = performance.now(); C.at = 0;
     for (let w; (w = nearWork(C)).length && !over();) { for (const q of w) why.add(q); await new Promise(f => setTimeout(f)); if (S.r !== r0) return; }
-    while (r.info.programs.some(p => !p.isReady()) && !over()) { why.add('programs'); await new Promise(f => setTimeout(f, 8)); if (S.r !== r0) return; }
-    if (wait.length) why.add('held'); if (left) why.add('left out'); const a2 = performance.now(); await V.caughtUp(over() ? 400 : 2000); if (S.r !== r0) return; await meet(() => S.r !== r0); if (S.r !== r0) return;
+    const held = () => left > 0 || wait.some(w => howFar(w.m) < V.SEEN); while (r.info.programs.some(p => !p.isReady()) && held() && !over()) { why.add('programs'); await new Promise(f => setTimeout(f, 8)); if (S.r !== r0) return; }
+    if (held()) why.add('held'); const a2 = performance.now(); await V.caughtUp(over() ? 400 : 2000); if (S.r !== r0) return; await meet(() => S.r !== r0); if (S.r !== r0) return;
     whole = !why.size; C.why += (whole ? 'whole' : [...why].join('+')) + ':' + [a1 - a0, a2 - a1, performance.now() - a2].map(Math.round).join('/') + ' ';
   } C.ms = Math.round(performance.now() - t0); note('seen');
 };
