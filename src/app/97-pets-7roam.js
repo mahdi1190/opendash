@@ -120,8 +120,20 @@ function _ptwKind(o, land) {
 function _ptwKindIs(k, flag) { const K = k && typeof GARDEN_KINDS !== 'undefined' && GARDEN_KINDS[k]; return !!(K && K[flag]); }
 const _ptwS = { at: 0, built: 0, key: '', water: null, shore: [], perch: [], seat: [], drink: [], warm: [], shade: [], top: new Map() };
 const _ptwTenth = (v) => Math.round(v * 10) / 10;
+/** Every wet cell and every place on the bank with open water before it, a row at a time. */
+function* _ptwShore(m, zoneOk) {
+  const G = GARDEN_WORLD, water = new Uint8Array(G.cols * G.rows), shore = [];
+  for (let y = 0; y < G.rows; y++) { for (let x = 0; x < G.cols; x++) if (gardenIsWater(x, y) && !_GD_ICE.has(x + ',' + y) && !gardenWaterNo(x, y, m)) water[y * G.cols + x] = 1; yield; }
+  const wet = (x, y) => x >= 0 && y >= 0 && x < G.cols && y < G.rows && !!water[y * G.cols + x];
+  for (let y = 0; y < G.rows; y++) { for (let x = 0; x < G.cols; x++) {
+    if (water[y * G.cols + x] || !(wet(x, y + 1) && wet(x, y + 2) || wet(x + 1, y) && wet(x + 2, y) || wet(x - 1, y) && wet(x - 2, y) || wet(x, y - 1) && wet(x, y - 2)) || !zoneOk(x, y) || !gardenWalkable(x, y)) continue;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (wet(x + dx, y + dy) && wet(x + dx * 2, y + dy * 2)) { shore.push({ x: x + 0.5 + dx * 0.25, y: y + 0.5 + dy * 0.25, wx: x + 0.5 + dx * 1.7, wy: y + 0.5 + dy * 1.7 }); break; }
+  } yield; }
+  _ptwS.water = water; _ptwS.shore = shore;
+}
 function _ptwSpots() {
-  const t = performance.now(); if (_ptwS.water && t - _ptwS.at < 1000) return _ptwS;
+  const t = performance.now(); if (_ptwS.scan && t - (_ptwS.scanAt || 0) > 5) { try { while (_ptwS.scan) { if (_ptwS.scan.next().done) _ptwS.scan = null; else if (performance.now() - t > 1.2) break; } } catch (e) { _ptwS.scan = null; } _ptwS.scanAt = performance.now(); }
+  if (_ptwS.water && t - _ptwS.at < 1000) return _ptwS;
   _ptwS.at = t;
   let m = null; try { m = gardenHere(); } catch (e) { return _ptwS; }
   const key = [m.visit ? 'v:' + m.visit.fid : 'me', m.plants.length, m.decor.length, m.decor.reduce((h, d) => (h * 31 + d.x * 7 + d.y * 131) | 0, 0), m.areas.length, gardenLakeOpenTo(), typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0, gardenPierMore(), _GD_WALK_EXTRA.size, _GD_ICE.size].join('|');
@@ -131,16 +143,9 @@ function _ptwSpots() {
   // (build phase 1, build-PLAN 6) the water and its shore (the 96 x 96 read, 60-80 ms) do not change when a thing is put down or a seed
   // planted: read again only when the water or the land can have changed, not on every put-down, on every screen with a pet
   const wkey = [m.visit ? 'v:' + m.visit.fid : 'me', m.areas.length, gardenLakeOpenTo(), typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0, gardenPierMore(), _GD_WALK_EXTRA.size, _GD_ICE.size].join('|');
-  let water = _ptwS.water, shore = _ptwS.shore;
-  if (!water || _ptwS.wkey !== wkey || t - (_ptwS.wbuilt || 0) > 300000) {
-    water = new Uint8Array(G.cols * G.rows); shore = []; _ptwS.wkey = wkey; _ptwS.wbuilt = t;
-    for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) if (gardenIsWater(x, y) && !_GD_ICE.has(x + ',' + y) && !gardenWaterNo(x, y, m)) water[y * G.cols + x] = 1;
-    const wet = (x, y) => x >= 0 && y >= 0 && x < G.cols && y < G.rows && !!water[y * G.cols + x];
-    for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) {
-      if (water[y * G.cols + x] || !zoneOk(x, y) || !gardenWalkable(x, y)) continue;
-      for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (wet(x + dx, y + dy) && wet(x + dx * 2, y + dy * 2)) { shore.push({ x: x + 0.5 + dx * 0.25, y: y + 0.5 + dy * 0.25, wx: x + 0.5 + dx * 1.7, wy: y + 0.5 + dy * 1.7 }); break; }
-    }
-  }
+  // It is read a couple of milliseconds a picture (all at once it stopped the garden for a fifth of a second); until it is done the last one stands, and the very first time no water is known yet.
+  if (!_ptwS.water) { _ptwS.water = new Uint8Array(G.cols * G.rows); _ptwS.shore = []; }
+  if (_ptwS.wkey !== wkey || t - (_ptwS.wbuilt || 0) > 300000) { _ptwS.wkey = wkey; _ptwS.wbuilt = t; _ptwS.scan = _ptwShore(m, zoneOk); }
   const add = (id, x, y, z, up, seatUp, name, support) => {
     if (!zoneOk(x, y)) return;
     const row = { id, x: _ptwTenth(x), y: _ptwTenth(y), z, up: Math.round(up), name };
@@ -168,7 +173,7 @@ function _ptwSpots() {
   }
   // the things placed through layout data (a campfire, a log seat ...): by their kind, like everything else
   try { if (typeof gardenThingsPlaced === 'function') for (const t of gardenAffordThings()) { if (t.src !== 'thing' || !zoneOk(t.x, t.y)) continue; if (_ptwKindIs(t.kind, 'warm')) warm.push({ x: t.x, y: t.y + 0.1, name: t.name || GARDEN_KINDS[t.kind].name }); if (_ptwKindIs(t.kind, 'drink')) drink.push({ x: t.x, y: t.y, name: t.name || GARDEN_KINDS[t.kind].name }); } } catch (e) { /* none */ }
-  Object.assign(_ptwS, { water, shore, perch, seat, drink, warm, shade, top, model: m });
+  Object.assign(_ptwS, { perch, seat, drink, warm, shade, top, model: m });
   return _ptwS;
 }
 function _ptwWet(x, y) {

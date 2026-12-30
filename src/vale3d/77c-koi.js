@@ -18,8 +18,8 @@ V.BASINS = {
   'wall-spout': { water: [{ r: .295, sz: .68, at: [0, .505, .02], floor: .463, bed: '#a9a79a', spout: true, drops: [[.075, 1, Math.PI / 2, .5]] }], fly: () => [{ mesh: V.spray({ jets: [{ p: [0, .915, .05], v: [0, .02, .10], to: .507, r: .018, n: 6, splash: .5 }], seed: 'wsp' }), at: [0, 0, 0] }] },
   'mini-pond': { water: [{ r: .75, sz: .77, at: [0, .047, 0], floor: .012 }], fish: { n: 4, len: .2, who: 'koi', swim: .4 } },
   'wishing-well': { water: [{ r: .43, at: [0, .3, 0], floor: .14, bed: '#6f7668', coins: 1 }], fish: { n: 2, len: .16, who: 'gold', swim: .24 } },
-  'mark-fountain': { water: [{ r: 2.08, at: [0, .4, 0], floor: .03, bed: '#8d9a8a', coins: .7, spout: true, drops: [[1.563, 6, Math.PI / 6, 1], [1.24, 8, Math.PI / 8, .55]] }], fish: { n: 11, len: .46, who: 'koi', swim: 1.5 } },
-  'mark-koi-basin': { water: [{ w: 3, d: 1.6, at: [0, .34, 0], floor: .10, bed: '#77836f', coins: .12 }], fish: { n: 12, len: .44, who: 'koi', swim: 1.05 } },
+  'mark-fountain': { water: [{ r: 2.08, at: [0, .4, 0], floor: .03, bed: '#8d9a8a', coins: .7, spout: true, drops: [[1.563, 6, Math.PI / 6, 1], [1.24, 8, Math.PI / 8, .55]] }], fish: { n: 8, len: .3, who: 'koi', swim: 1.5 } },
+  'mark-koi-basin': { water: [{ w: 3, d: 1.6, at: [0, .34, 0], floor: .10, bed: '#77836f', coins: .12 }], fish: { n: 8, len: .3, who: 'koi', swim: 1.05 } },
 };
 let mat = null; const beds = {};
 /* What both the surface and the floor under it know: how the water stands at a place. slope xy, foam z. vD1, vD2: the rings of places where water comes down in it */

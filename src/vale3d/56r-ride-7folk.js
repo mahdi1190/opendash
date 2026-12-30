@@ -5,7 +5,7 @@
    ============================================================ */
 {
 const POOL = [], MOST = 9, SEEN = 34, _s = {}, _w = {};
-const go = (a, k) => { const g = a.mesh && a.mesh.geometry; if (!g) return; let q = g.attributes.aGo; if (!q) { if (!k) return; g.setAttribute('aGo', q = new THREE.InstancedBufferAttribute(new Float32Array(1), 1, false, 1e6)); } if (q.array[0] !== k) { q.array[0] = k; q.needsUpdate = true; } };
+const go = V.bodyGo;   /* (every shape a body has by distance goes the same way: 40-people.js) */
 const lookOf = (p) => Math.min(RK.LOOKS.length - 1, Math.floor(p.look * RK.LOOKS.length));
 /** A body for somebody: theirs already, one with the same look that is free, a new one while there is room. */
 function body(p) {

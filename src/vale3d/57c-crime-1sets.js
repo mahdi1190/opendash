@@ -50,7 +50,7 @@ function yard(id, o, fn) {
     const W = o.w / 2, D = o.d / 2, root = new THREE.Group(), q = shell(id, root, W, D, 6), k = new Kit('crime-' + id); root.userData.hour = root.userData.hour || (() => { }); root.userData.mood = Object.assign({ sun: .8, hemi: .85, bg: '#0a0d18' }, o.mood); q.out = 1;
     const back = o.edge == null ? -D - 3.5 : o.edge, front0 = D + 3.5, G = flat(o.w + 10, front0 - back, 56, (c, w, h, s) => { ground(c, w, h, s, o.floor || 'setts'); }, { wet: 1 }); G.receiveShadow = true; at(root, G, 0, 0, (front0 + back) / 2, 0, -Math.PI / 2); q.groundMesh = G;
     q.tick.push((t) => { const h = V.hour == null ? 12 : V.hour; let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] <= h) i++; const a = SKY[i], b = SKY[i + 1], u = clamp((h - a[0]) / (b[0] - a[0]), 0, 1); sa.set(a[1]).lerp(sb.set(b[1]), u); S.scene.background.copy(sa); S.scene.fog.color.copy(sa); S.scene.fog.near = lerp(a[2], b[2], u); S.scene.fog.far = lerp(a[3], b[3], u); });
-    fn(k, q, root); if (o.rain) rain(q, o); root.add(V.mesh(k, mats.room)); return q;
+    fn(k, q, root); if (o.rain) rain(q, o); root.add(V.mesh(k, mats.room)); V.spent(k); return q;
   };
 }
 function ground(c, w, h, s, kind) {

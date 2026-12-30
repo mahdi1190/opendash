@@ -23,7 +23,7 @@ function gardenLiveFx(c, e, o) {
     if (c === 'hall' && (e === 'in' || e === 'out') && typeof gardenMarbleRoomChanged === 'function') gardenMarbleRoomChanged(e === 'in');
     const body = Object.assign({ c, e: String(e) }, o || {});
     for (const k of Object.keys(body)) if (body[k] == null || (body[k] === 0 && (k === 'n' || k === 'ql' || k === 'nw'))) delete body[k];
-    const why = glFxOk(body); if (why) { const R = _gll.refused || (_gll.refused = {}), k = c + ' ' + e + ': ' + why; R[k] = (R[k] || 0) + 1; return; }   // (counted, so a move friends never hear of can be found: _gll.refused in the console)
+    const why = glFxOk(body); if (why) { const R = _gll.refused || (_gll.refused = {}), k = c + ' ' + e + ': ' + why; if (!R[k] && typeof gardenPlayNote === 'function') gardenPlayNote('refused', { fx: k.slice(0, 40) }); R[k] = (R[k] || 0) + 1; return; }   // (counted, so a move friends never hear of can be found: _gll.refused in the console)
     _gllLastKeep(_gll.last || (_gll.last = new Map()), body);
     if (c === 'fish' && e === 'cast') _gllGoNow();   // (where you really stand goes first: everyone's figure must be there for the line)
     if (c === 'got' && _gll.role === 'host' && typeof _glgOwnGot === 'function') _glgOwnGot(String(e), body.i);   // (the host's own catch counts towards a shared goal)
@@ -132,7 +132,7 @@ function _gllFxPlay(A, ev) {
   if (c === 'use') { _gllUseFx(A, e, ev); return; }
   if (c === 'roof') { if (typeof gardenRoofRunHeard === 'function') gardenRoofRunHeard(A, ev); return; }   // (94-garden-zz-8tops-run.js)
   if (c === 'snap') { if (typeof _glsHear === 'function') _glsHear(A, ev); return; }   // (a group photo: 94-garden-live-7snap.js)
-  if (c === 'sync') { if (e === 'ask') { if (typeof _glyAsked === 'function') _glyAsked(A); } else if (e === 'away' || e === 'back') { if (typeof _glyAwayIn === 'function') _glyAwayIn(A, e === 'away'); } else if (typeof _glyAtIn === 'function') _glyAtIn(A, ev); return; }   // (staying in step: 94-garden-live-8sync.js)
+  if (c === 'sync') { if (e === 'ask') { if (typeof _glyAsked === 'function') _glyAsked(A); } else if (e === 'sum') { if (_gll.role === 'host') _gly.sumAt = 0; } else if (e === 'away' || e === 'back') { if (typeof _glyAwayIn === 'function') _glyAwayIn(A, e === 'away'); if (e === 'back' && _gll.role === 'host' && A.f) _glhCatchUp(A.f, A); } else { if (A.away && _gll.role === 'host') { _glyAwayIn(A, false); if (A.f) _glhCatchUp(A.f, A); } if (typeof _glyAtIn === 'function') _glyAtIn(A, ev); } return; }   // (a page says where its player stands, every ten seconds, only while somebody looks at it: so whoever says it is back, though the word 'back' was lost.) (staying in step: 94-garden-live-8sync.js)
   if (c === 'fs') { if (typeof _gfsHeard === 'function') _gfsHeard(A, ev); return; }   // (the fish at a guest's line: the host decides)
   if (c === 'got' && e === 'fish' && typeof gardenCatchHeard === 'function') { try { gardenCatchHeard(A, ev); } catch (err) { /* only a record */ } }   // (the lake's records, and the second line)
   if (c === 'fish' && e === 'help' && A && A.fish) A.fish.help = true;   // (their float is the second line on a friend's monster: no fish comes to it, 94-garden-fish-6school.js _gfsLinesNow)

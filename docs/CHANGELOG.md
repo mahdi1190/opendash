@@ -10,6 +10,54 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.1] - 2026-12-30
+
+Playing together. Both of you need this version.
+
+### Fixed
+- **Your friend stays in sight**: through doors, in rooms, after the cinema and after a change of clothes. Going into a room they are already in, they are there from the first moment.
+- **The direct link holds**: it rides out gaps and stops, the relay takes over within about a second if it is lost, and the game goes on trying to get it back.
+- **The same garden for both**: the two games compare what they have and put right what differs, within seconds.
+- **On a moving tram** your friend stands where they stand, and is no longer drawn far behind it.
+- **The cinema**: one person to a seat, and the way out leads out for both.
+- **Hedges and bushes** stop you at their leaves; you no longer walk through them.
+- **Windows, lamps and doors** keep clear of each other, and walls that flickered at the chateau and the castle ruin are still.
+- **The castle**: the lookout and its stairs, and the hump of the bridge, can be walked.
+- **The bicycle rack** in town no longer holds you.
+- **After an update** the dashboard comes back by itself.
+
+## [4.11.0] - 2026-12-29
+
+The garden is drawn again from top to toe. Places, names, rules and saved gardens are as they were.
+
+### Changed
+- **You and everybody else** are proper little characters now: big heads, bright eyes, faces that show what they feel, neat hands and sturdy boots. Your hair, clothes and colours are all still yours.
+- **The villagers, pets and beasts** are recut to match: the same badger, the same hat, a much better face.
+- **Walking, running, turning, stopping and jumping** have weight: feet stay where they are put, cloaks and tails follow, a hard turn at a run skids, and each kind of animal walks its own way.
+- **The light** falls in clear warm steps with blue and lilac shade. Skies have painted clouds, the sea is turquoise with white foam, and dusk is gold and rose.
+- **Trees, rocks, grass and crops** are bold, rounded shapes, each kind easy to tell from the next, bare and snowy in winter.
+- **Buildings, stalls, signs and tools** are chunkier and a little crooked, with banners and a crest for each town, stone guardians, braziers and rune stones that glow faintly.
+- **Smoother**, above all in the busy town square: less work for every picture, fewer long stops while you walk, and lighter forests.
+
+### Added
+- Models made in Blender, from scripts in `tools/blender`, packed small and served with the garden.
+
+### Fixed
+- Turning after walking due east no longer snaps round.
+- The first view of the square is no longer blocked by a roof, and stalls, posts and people close to the camera give way.
+- Snow no longer lies under roofs, skating is offered only on ice, and fish are the size of fish.
+- Labels and speech bubbles sit where the head is; pale signs can be read.
+- Townsfolk step round one another more often.
+- Hidden rooms no longer open at half size.
+
+## [4.10.1] - 2026-12-29
+
+Best with both of you on it. It can visit a friend on 4.10.0.
+
+### Fixed
+- **Visiting after an update** no longer says that your friend needs to update when they already have. An old copy of their garden was in the way: Freeflo now waits for the new one and lets you in as soon as it is there.
+- **After a map change** your garden goes out to your friends at once, not up to a quarter of an hour later.
+
 ## [4.10.0] - 2026-12-29
 
 Play this with a friend only when both of you have it: there is new furniture in the rooms.
