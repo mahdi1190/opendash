@@ -10,6 +10,18 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.5] - 2026-12-30
+
+Play this with a friend only when both of you have it: the map has changed.
+
+### Fixed
+- **What stands near you is there when the garden opens**: no more knocking at a house that has not come yet.
+- **The people in the streets and the wild animals** are in the same place for both of you. Before, one in seven walked other ways on your friend's screen.
+- **The hills**: you no longer stand with your feet in the stone.
+- **The square**: the board, the bicycles and the way down to the wine cellar stand where the town means them to.
+- **Small stops** in the first minutes: six jobs that were done all at once are done bit by bit.
+- **The sign for the link** keeps its words inside.
+
 ## [4.11.4] - 2026-12-30
 
 ### Fixed
