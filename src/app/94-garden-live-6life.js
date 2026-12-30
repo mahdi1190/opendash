@@ -101,7 +101,7 @@ function _glcHostTick(dt) {
   _glc.crT = 0.15;
   if (!_glhLooking()) return;
   const now = Date.now(), cs = [];   // clock-ok: spacing
-  for (const c of _gl.list) { if (c.gone || c.left || !c.S) continue; cs.push(c); if (cs.length >= 8) break; }
+  for (const c of _gl.list) { if (c.gone || c.fadeOut || !c.S) continue; cs.push(c); if (cs.length >= 8) break; }   // (one that is on its way out is still seen, for as long as eighteen seconds: it was gone at once on the friend's page)
   // a word when what the friend's page makes of the last one is no longer so (a new way, a rest, a fright, another clip), and every 7 s all the same (an older guest lets one go after 9 s).
   // Straight to their page twice a second at most; by the relay every 2 s. Nothing while nobody is looking.
   const gap = gardenRtcFast() ? 450 : 2000;
