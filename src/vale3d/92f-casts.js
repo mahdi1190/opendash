@@ -1,7 +1,7 @@
 /* ============================================================
    THE SUN'S MAP IN TWO LAYERS. Nearly everything that throws a shadow stands still: walls, stalls, bridges. It used to be drawn into the sun's map again and again, every other picture. Now what stands
    still is drawn into a map of its own, once, and that one is copied into the sun's map, where only what moves (people, beasts, leaves in the wind) is drawn on top.
-   The still map is made anew when the sun's square moves on (90-stage.js: by some two units at a time), a few times a second at most while things there come, go or change, and now and then in any
+   The still map is made anew when the sun's square moves on (90-stage.js: by some two units at a time), three times a second at most while things there come, go or change, and now and then in any
    case (snow deepens, trees put on leaves).
      V.sunStale(now)   something that stands still has changed (now: it is being carried, and its shadow with it)
      V.sunStaleAt(x, y, z, r, now)   the same, if a ball of r there is in the sun's square at all
@@ -17,7 +17,7 @@ V.sunStaleAt = (x, y, z, r, now) => { if (K.stale && !now) return; const c = S.s
 function place() { const s = S.sun, h = s.shadow, c = h.camera, p = s.position, q = s.target.position; _k[0] = p.x; _k[1] = p.y; _k[2] = p.z; _k[3] = q.x; _k[4] = q.y; _k[5] = q.z; _k[6] = c.left; _k[7] = c.right; _k[8] = c.top; _k[9] = c.bottom; _k[10] = c.far; _k[11] = h.mapSize.x; for (let i = 0; i < 12; i++) if (Math.abs(_k[i] - K.k[i]) > 1e-4) return true; return false; }
 { const now = V.stillNow; V.stillNow = () => {
   const h = S.sun.shadow; K.on = V.sunKeep && V.rest && V.lean && S.things.parent === S.scene && !V.underground && !V.covered && h.map !== null && h.map.texture.format === THREE.RedFormat && h.map.width === h.mapSize.x;
-  const f = V.frame - K.frame; V.sunWhole = K.on && S.sunDue === true && (!K.map || place() || K.now || K.stale && f > 9 && V.t - K.t > .15 || f > 160 || V.t < K.t); if (!K.on) K.k[0] = NaN; now();
+  const f = V.frame - K.frame; V.sunWhole = K.on && S.sunDue === true && (!K.map || place() || K.now || K.stale && f > 15 && V.t - K.t > .3 || f > 160 || V.t < K.t); if (!K.on) K.k[0] = NaN; now();
 }; }
 /** May it lie in the still map? Whatever turned out to stir after all does not. */
 const keeps = (n) => n.isSkinnedMesh !== true && (n._root !== undefined || n.isBatchedMesh === true || n.name === 'city' || n.userData.field !== undefined) && !(n._stirs > 4) && (n.userData.field !== undefined || !Object.hasOwn(n, 'onBeforeShadow')) && (!n.customDepthMaterial || n.customDepthMaterial.userData.still === true);
