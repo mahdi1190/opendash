@@ -150,6 +150,19 @@ function gardenTideActRows(px, py) {
   } catch (e) { /* nothing here now */ }
   return out;
 }
+/** Everything that lies about for the taking now, for the picture (src/vale3d/79-zz-shorefinds.js): [{key, look, id, x, y, ph}]. What is not a glint is asked of
+ *  its own rows, standing at it, so a thing is seen exactly as long as it is offered. look: 'shore' a find of the shore, 'lost' what the folk lost, 'card' the tide card. */
+function gardenTideLying() {
+  const out = []; if (typeof GardenTide === 'undefined' || !GardenTide.ready()) return out;
+  const T = gardenTideNow(), add = (at, rows, kind, look, id) => { if (!at) return; const r = rows(at.x, at.y, T).find(q => q.tide.kind === kind); if (r) out.push({ key: r.key, look, id, x: at.x, y: at.y, ph: 0 }); };
+  try {
+    for (const g of gardenTideGlintsShown()) out.push({ key: 'g' + T.w + '.' + g.i, look: 'shore', id: g.find.id, x: g.x, y: g.y, ph: g.ph });
+    const C = gardenTideChest(T.w), L = gardenLostToday(), O = gardenOddToday(); if (C) { add(C.chest, gardenTideStormRows, 'chest', 'shore', 'storm-chest'); add(C.bottle, gardenTideStormRows, 'bottle', 'shore', 'bottle-note'); }
+    add(gardenTideVillagerBottle(T.w), gardenTideVillagerBottleRows, 'vbottle', 'shore', 'bottle-note'); if (L) add(L.at, gardenLostRows, 'lost', 'lost', L.row.id); if (O) add(O.at, gardenLostRows, 'odd', 'lost', 'odd-' + O.row.id);
+    for (const b of gardenTideBoards()) if (b.t.kind === 'lamp' || b.t.kind === 'post') out.push({ key: 'c' + b.t.id, look: 'card', id: 'tide', x: b.x, y: b.y, ph: 0 });
+  } catch (e) { /* what there is so far */ }
+  return out;
+}
 /** A tide row was chosen (a click): walk there, do it, and give what it gives. */
 function gardenTideRun(spot) {
   const t = spot && spot.tide; if (!t) return false;
@@ -208,7 +221,7 @@ setTimeout(() => {
   wdMod({ id: 'tide', visit: true, fun: false,
     begin() { this.lastLow = null; this.lastTurn = null; this.said = 0; },
     tick(m) {
-      if (!window.GardenTide || !GardenTide.ready() || typeof _gw === 'undefined' || !_gw.on) return;
+      if (typeof _gw === 'undefined' || !_gw.on) return; gardenTideFieldSoon(); if (!window.GardenTide || !GardenTide.ready()) return;
       const T = gardenTideNow(), low = T.level < .25 && !T.rising;
       // a quiet line when the water goes out (once per low water, only when you are near the shore)
       if (low && this.lastLow !== T.w && !m.visit) {

@@ -2,14 +2,14 @@
    THE TIDE WITH FRIENDS (live). The tide, the glints, the pools and the storm's set need no messages: every screen works them
    out from the clock, the moon, the layout and the strand's number in the snapshot (ti). What travels is what people DO, as
    gl:fx c 'tide' (94-garden-live-0rules.js validates it; an older app refuses the family and simply sees nothing):
-     got    i find, n glint, x y   someone picked a glint (nobody is robbed: yours is still there for you; their catch moment over their head comes with gl:fx got shore)
+     got    i find, n glint, x y   someone picked a glint (what is taken is gone for both and counts for both, coFind; their catch moment over their head comes with gl:fx got shore)
      lift   n stone, i what        someone lifted a stone: yours tips and settles back on your screen
      haul / heave / open           the storm's chest (94-garden-tide-5storm.js)
    The shore's games have their own steps (castle, cset, race, rstate, rend, rpick, cheer, lback): gardenShoreFx sends them on
    (94-garden-tide-6fun.js).
    ============================================================ */
 const GT_FX = {
-  got() { /* yours is still there for you */ },
+  got() { /* coFind says it */ },
   lift(A, ev) { const n = Number(ev.n); if (Number.isInteger(n) && typeof gardenTideStoneSeen === 'function') gardenTideStoneSeen(n); },
   haul(A, ev) { if (typeof gardenTideStormFx === 'function') gardenTideStormFx(A, ev); },
   heave(A, ev) { if (typeof gardenTideStormFx === 'function') gardenTideStormFx(A, ev); },

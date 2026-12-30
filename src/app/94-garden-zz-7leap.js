@@ -257,7 +257,7 @@ function gardenLeapWalked(A, ev) {
   const e = F.wall ? up != null ? 'up' : g - h > 1.3 ? 'drop' : 'off' : F.kind, q = { c: 'mv', e, own: 1, late: 1, x: Math.floor(ev.x), y: Math.floor(ev.y), pc: [Math.round(ev.x * 10), Math.round(ev.y * 10), F.wall ? 0 : 1], ...(F.wall ? _lpTell(up ?? h) : { ..._lpHigh(up ?? h), ...(up != null ? { nw: 2 } : {}) }) }; A.offAt = performance.now(); A.offOf = F.wall ? 'climb' : F.kind; gardenLeapHeard(A, q); return true;
 }
 /** True: a word about what is over here already. */
-function _lpOver(A, ev) {
+function _lpEnd9(A, ev) {
   if (performance.now() - A.offAt > 6000) { A.offAt = 0; return false; } if (ev.e === A.offOf && !(ev.pc && ev.pc[2] === 1 && ev.e !== 'climb')) return true; A.offAt = 0; if (ev.e === A.offOf) return true; if (A.offOf !== 'climb' || !/^(off|drop|leap|up|across|mantle)$/.test(ev.e)) return false;
   const h = _lpTold(ev), at = A.leap6 ? A.leap6.g1 : A.top && A.topH != null ? A.topH : _lpH(A.x, A.y, 0); return !(h != null && /^(up|across|mantle)$/.test(ev.e) && Math.abs(h - at) > .9);   // (up on something this page did not know of: that is news)
 }
@@ -282,7 +282,7 @@ function gardenLeapCarry() { const c = _lp.carry; if (_lp.r) return 0; _lp.carry
 const LEAP_OLD = Object.freeze({ vault: 'leap', clamber: 'leap', climb: 'up', mantle: 'up', descend: 'shin' });
 function _lpHaste(L) { const u = Math.max(.05, 1 - L.t), way = Math.hypot(L.to.x - L.from.x, (L.to.y - L.from.y) * .8, L.g1 - L.g0) * u; L.T = Math.min(L.T, Math.max(.04, way / 4.5) / u); }   // (its end is known: the rest of the piece as quick as anybody climbs, and none of it is waited out)
 function gardenLeapHeard(A, ev) {
-  if (A && !ev.own && (A.offAt && _lpOver(A, ev) || _lpPast(A, ev))) return;
+  if (A && !ev.own && (A.offAt && _lpEnd9(A, ev) || _lpPast(A, ev))) return;
   { const q = A && A.restSaid; if (q && (++q.n > 1 || Math.hypot(ev.x + .5 - q.x, ev.y + .5 - q.y) < 1.5)) { A.restSaid = null; clearTimeout(A.restL); } }   /* (off again from where they rested, or two words on: that rest is over. One word from elsewhere is a late one) */
   { const L = A && A.leap6, w = L && L.then; if (w) { L.then = null; gardenLeapHeard(A, w); } else if (L && L.wall && L.t < .95 && !ev.late && /^(off|across|up|mantle|dive|leap)$/.test(ev.e)) { L.then = Object.assign({}, ev, { late: 1 }); _lpHaste(L); return; } }   /* (to where they let go of the wall first, then down or over from there) */
   if (!A || !LEAP_KINDS.includes(ev.e) || !Array.isArray(ev.pc) || !Number.isFinite(A.x)) return; const to = { x: ev.pc[0] / 10, y: ev.pc[1] / 10 }; if (Math.hypot(to.x - A.x, to.y - A.y) > 14) { if (!Number.isFinite(ev.x) || !Number.isFinite(ev.y) || Math.hypot(to.x - ev.x, to.y - ev.y) > 14) return; A.x = ev.x + .5; A.y = ev.y + .5; A.way = null; A.tx = null; A.leap6 = null; A.g6 = ev.e === 'glide' || ev.e === 'sled' || ev.e === 'climb' && ev.pc[2] === 1 ? _lpHeard(ev) : null; }   // (their figure here had fallen far behind: it is put where they are)
