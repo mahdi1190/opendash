@@ -105,7 +105,7 @@ class Shell {
     if (o.W) for (const w of o.W) this.W.push(w[0], w[1], w[2], w[3]); if (o.F) for (const f of o.F) this.F.push(f[0], f[1], f[2], f[3]); this.sync();
   }
   quad(p, nor, col, surf, uv, o) { this.face(p, nor, [0, 1, 2, 0, 2, 3], col, surf, uv, o); }
-  geo() { this.sync(); const g = this.k.build(); g.setAttribute('aW', new THREE.Float32BufferAttribute(this.W, 4)); g.setAttribute('aF', new THREE.Float32BufferAttribute(this.F, 4)); return g; }
+  geo() { this.sync(); const g = this.k.build(); g.setAttribute('aW', new THREE.Float32BufferAttribute(this.W, 4)); g.setAttribute('aF', new THREE.Float32BufferAttribute(this.F, 4)); V.spent(this.k); V.spent(this); return g; }
 }
 const dot2 = (a, b) => a[0] * b[0] + a[1] * b[1], unit = (x, z) => { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; }, UP = [0, 1, 0];
 /** The outline moved in by d (out for less than nought), corners kept sharp. */

@@ -21,7 +21,7 @@ class Hall {
     this.root.userData = { mood: Object.assign({ sun: .55, hemi: .8, bg: '#17110c', dim: .7 }, D.mood), parts: [], hall: this, hour: h => { this.hourNow = h; this.day = sstep(5.5, 8, h) * (1 - sstep(17.5, 20.5, h)); if (this.panes) this.panes.color.set('#27324a').lerp(C3.set(h > 16 || h < 8 ? '#d89a62' : '#b9cbc6'), this.day); return this.day; } };
   }
   /** What stands in it, a piece at a time (66b-inside-ahead.js makes it while the door swings). A hall's make(H) may be a generator: it rests wherever it yields. */
-  *making() { const D = this.D; if (D.finish !== null) { this.shell(D); yield; } const g = D.make(this); if (g && g.next) yield* g; yield; const s = V.mesh(this.k, mats.room); s.name = 'still'; this.root.add(s); this.k = null; }
+  *making() { const D = this.D; if (D.finish !== null) { this.shell(D); yield; } const g = D.make(this); if (g && g.next) yield* g; yield; const s = V.mesh(this.k, mats.room); s.name = 'still'; this.root.add(s); V.spent(this.k); this.k = null; }
   /** Floor, back wall and side walls with their finishes; the front stands open. */
   shell(D) {
     const own = V.VENUESHELL && V.VENUESHELL[this.use]; if (own) { this.own = own; own.shell(this, D); return; }   // (59b-venue-0shell.js)

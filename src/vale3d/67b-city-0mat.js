@@ -40,7 +40,7 @@ C.noting = (k) => { if (k.kit) return k; const q = Object.create(NOTE); q.kit = 
 C.meshing = function* (k, o) {
   k = k.kit || k; const g = new THREE.BufferGeometry(), n = k.P.length / 3, f = (name, L, w) => g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(L), w));
   f('position', k.P, 3); yield; g.setAttribute('normal', new THREE.BufferAttribute(V.n8(k.N), 4, true)); yield; f('color', k.C, 3); f('glow', k.G, 1); yield; g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(k.I) : new Uint16Array(k.I), 1)); yield; g.computeBoundingSphere(); yield;
-  if (k.S4) { const S4 = k.S4, a = new Int16Array(n * 4); for (let i = Math.min(a.length, S4.length); i--;) { const v = S4[i]; a[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v; } g.setAttribute('srf', new THREE.BufferAttribute(a, 4)); yield; } f('aL', k.L, 3); yield; f('aT', k.T, 2);
+  if (k.S4) { const S4 = k.S4, a = new Int16Array(n * 4); for (let i = Math.min(a.length, S4.length); i--;) { const v = S4[i]; a[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v; } g.setAttribute('srf', new THREE.BufferAttribute(a, 4, true)); yield; } f('aL', k.L, 3); yield; f('aT', k.T, 2);
   const m = new THREE.Mesh(g, C.fine); m.castShadow = !(o && o.noCast); m.receiveShadow = true; return m;
 };
 /** One of the garden's own models, dressed to stand among these: its brown parts are wood, its yellow metal brass, the rest painted. */

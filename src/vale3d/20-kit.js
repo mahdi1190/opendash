@@ -95,6 +95,8 @@ class Kit {
   build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(V.n8(this.N), 4, true)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(this.G, 1)); g.setIndex(this.I); g.computeBoundingSphere(); return g; }
 }
 V.Kit = Kit;
+/** It is built, and nothing more will be: what it wrote down goes (somebody may hold on to the kit itself for as long as the thing stands). */
+V.spent = (k) => { for (const n in k) if (Array.isArray(k[n]) && k[n].length > 99) k[n] = []; };
 /** The sun's shadows leave out what is too small to be seen in them: the picture of this mesh for the sun ends its list of triangles at g.userData.cast. */
 { let all = 0; const less = function () { const g = this.geometry, d = g.drawRange; all = d.count; if (g.userData.cast < all) d.count = g.userData.cast; }, full = function () { this.geometry.drawRange.count = all; }; V.noDust = (m) => { if (m.geometry.userData.cast != null) { m.onBeforeShadow = less; m.onAfterShadow = full; } return m; }; }
 

@@ -7,7 +7,7 @@
    ============================================================ */
 {
 V.lean = true; V.pre = -1;
-const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), seen = [], sun = []; let mask = 1, on = false, stamp = 0;
+const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), _c = new THREE.Sphere(), seen = [], sun = []; let mask = 1, on = false, stamp = 0;
 const draws = (n) => n.isMesh === true || n.isLine === true || n.isPoints === true || n.isSprite === true, whole = (n) => n.isLOD === true || n.isGroup === true && n.renderOrder !== 0 || n.children.length > 0 && draws(n);   // (whole: three.js goes down it by itself)
 /** Its own place, when it or what it hangs on has moved. */
 function place(n, force) { if (n.matrixAutoUpdate) n.updateMatrix(); if (!n.matrixWorldNeedsUpdate && !force) return false; if (n.matrixWorldAutoUpdate) { if (n.parent) n.matrixWorld.multiplyMatrices(n.parent.matrixWorld, n.matrix); else n.matrixWorld.copy(n.matrix); } n.matrixWorldNeedsUpdate = false; return true; }
@@ -32,7 +32,7 @@ function write(q, F, n, way) {
   for (const c of n.children) write(q, F, c, way);
 }
 function cell(q) {
-  if (place(q, false)) { down(q, true, 0); return; } let F = q._flat; if (!F || F.mask !== mask) { F = { mask, all: [], odd: [], draw: [], whole: [] }; for (const c of q.children) write(q, F, c, 1); q._flat = F; }
+  if (place(q, false)) { down(q, true, 0); return; } let F = q._flat; if (!F || F.mask !== mask) { F = { mask, all: [], odd: [], draw: [], whole: [] }; for (const c of q.children) write(q, F, c, 1); q._flat = F; if (q.box.isEmpty()) V.sunStale(); else { q.box.getBoundingSphere(_c); V.sunStaleAt(_c.center.x, _c.center.y, _c.center.z, _c.radius); } }
   const A = F.all, D = F.draw; for (let i = 0; i < A.length; i++) { const n = A[i]; if (n.matrixAutoUpdate) n.updateMatrix(); if (n.matrixWorldNeedsUpdate) down(n, false, 2); } for (const n of F.odd) n.updateMatrixWorld(false);
   const near = q.box.isEmpty() || _f.intersectsBox(_b.copy(q.box).expandByScalar(2.5)); for (let i = 0; i < D.length; i++) { const n = D[i]; if (near) into(n); if (n.castShadow) sun.push(n); } for (const n of F.whole) { seen.push(n); sun.push(n); }
 }
@@ -44,14 +44,17 @@ V.parts.push({ name: 'lean', build(S) {
     if (!on || !V.lean || sc !== S.scene || cam !== S.camera || !sc.matrixWorldAutoUpdate || sc.overrideMaterial) return render.call(r, sc, cam);
     on = false; stamp++; const was = sc.children, h = S.sun.shadow; seen.length = sun.length = 0; mask = cam.layers.mask; if (cam.parent === null) cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
     const force = place(sc, false); for (let i = 0; i < was.length; i++) { const c = was[i]; if (c.visible) down(c, force, 0); else if (force) c.matrixWorldNeedsUpdate = true; }
-    for (const q of sun) q._kd = kindOf(q); sun.sort(byKind); const n = seen.length, m = sun.length, get = h.getFrustum; h.getFrustum = function (i) { sc.children = sun; return get.call(this, i); }; sc.children = seen; sc.matrixWorldAutoUpdate = false; V.pre = stamp;
-    try { render.call(r, sc, cam); } finally { V.pre = -1; sc.children = was; sc.matrixWorldAutoUpdate = true; if (get === Object.getPrototypeOf(h).getFrustum) delete h.getFrustum; else h.getFrustum = get; for (let i = n; i < seen.length; i++) was.push(seen[i]); for (let i = m; i < sun.length; i++) was.push(sun[i]); /* (added while it was drawn) */ seen.length = sun.length = 0; }
+    for (const q of sun) q._kd = kindOf(q); sun.sort(byKind); const n = seen.length, m = sun.length, get = h.getFrustum; V.sunList = sun; h.getFrustum = function (i) { sc.children = V.casters || sun; return get.call(this, i); }; sc.children = seen; sc.matrixWorldAutoUpdate = false; V.pre = stamp;
+    try { render.call(r, sc, cam); } finally { V.pre = -1; V.sunList = V.casters = null; sc.children = was; sc.matrixWorldAutoUpdate = true; if (get === Object.getPrototypeOf(h).getFrustum) delete h.getFrustum; else h.getFrustum = get; for (let i = n; i < seen.length; i++) was.push(seen[i]); for (let i = m; i < sun.length; i++) was.push(sun[i]); /* (added while it was drawn) */ seen.length = sun.length = 0; }
   };
 } });
 /* The sun's map is read by its depth alone, yet three.js lays four bytes of colour beside each of its sixteen million dots: here it is one. (made by us, in three's own way, so that three.js finds it there) */
 V.thinMap = () => {
   const r = S.r, h = S.sun.shadow, m = h.map; if (!S.shadowed || !h.mapSize || m && m.texture.format === THREE.RedFormat || r.shadowMap.type !== THREE.PCFShadowMap) return; if (m) { if (m.depthTexture) m.depthTexture.dispose(); m.dispose(); }
-  const w = h.mapSize.x, t = h.map = new THREE.WebGLRenderTarget(w, w, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }), d = t.depthTexture = new THREE.DepthTexture(w, w, THREE.UnsignedIntType); d.format = THREE.DepthFormat; d.compareFunction = r.state.buffers.depth.getReversed() ? THREE.GreaterEqualCompare : THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; t.texture.name = 'sun.shadowMap'; h.camera.updateProjectionMatrix(); S.shadowed = false;
+  const w = h.mapSize.x, t = h.map = V.sunMap(w); t.texture.name = 'sun.shadowMap'; h.camera.updateProjectionMatrix(); S.shadowed = false;
+};
+V.sunMap = (w) => {
+  const r = S.r, t = new THREE.WebGLRenderTarget(w, w, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }), d = t.depthTexture = new THREE.DepthTexture(w, w, THREE.UnsignedIntType); d.format = THREE.DepthFormat; d.compareFunction = r.state.buffers.depth.getReversed() ? THREE.GreaterEqualCompare : THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return t;
 };
 { const now = V.stillNow, done = V.stillDone; V.stillNow = () => { now(); on = true; if (V.frame > 2) V.thinMap(); }; V.stillDone = () => { on = false; done(); }; }
 }
