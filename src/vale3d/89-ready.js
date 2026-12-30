@@ -165,7 +165,7 @@ V.SEEN = 25; function nearWork(C, finer) {
   const w = [], ask = (n, ok) => { const a = performance.now(), y = ok(); C[n] = (C[n] || 0) + performance.now() - a; if (!y) w.push(n); };
   if (!(performance.now() - C.at < 120)) { C.at = performance.now(); placed(); if (V.markLook) V.markLook(45); for (const o of fresh) if (o.parent && rooted(o)) early(o); takeFresh(); nearIn(40); rowNew = true; }
   ask('things', () => !V.nearWanted() || V.buildNear(14, V.SEEN)); if (V.markNear) ask('marks', () => V.markNear(14, V.SEEN, true));
-  if (!w.length && finer /* (they stand there in a plainer form: the finest one is only made while the card has to be waited for) */) ask('finer', () => (!V.markNear || V.markNear(14, V.SEEN)) && (!V.cityNear || V.cityNear(14, V.SEEN)));
+  if (!w.length && finer && !(C.finer > 300) /* (they stand there in a plainer form: the finest one is only made while the card has to be waited for) */) ask('finer', () => (!V.markNear || V.markNear(14, V.SEEN)) && (!V.cityNear || V.cityNear(14, V.SEEN)));
   if (!w.length && fresh.length) { C.at = 0; w.push('new'); } else ask('shapes', () => !sendRow(16e6, 60)); return w;
 }
 /** Still under the cover: picture after picture (frame), until one has everything in it that stands within reach, you and your friends with it. Never longer than `most` ms. */
