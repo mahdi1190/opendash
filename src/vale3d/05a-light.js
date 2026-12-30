@@ -19,7 +19,7 @@ V.toon = { set(o) { const v = U.uSkToon.value; if (o.soft != null) v.x = Math.ma
   if (!C.common.includes('uSkToon')) C.common += `
 #define TOON
 uniform vec4 uSkToon;
-vec3 greenly( vec3 light, vec3 c ) { float bl = clamp( ( c.b - max( c.r, c.g ) ) / max( c.b, .001 ) * 2., 0., 1. ); light = mix( light, vec3( dot( light, vec3( .3, .6, .1 ) ) * 1.12 ), .62 * bl ); /* (slate and blue iron in blue light would be ink) */ return mix( light, dot( light, vec3( .3, .6, .1 ) ) * vec3( .90, 1.05, .68 ), .58 * clamp( ( c.g - max( c.r * .92, c.b ) ) / max( c.g, .001 ) * 2.2, 0., 1. ) ); }
+vec3 greenly( vec3 light, vec3 c ) { float bl = clamp( ( c.b - max( c.r, c.g ) ) / max( c.b, .001 ) * 2., 0., 1. ); light = mix( light, vec3( dot( light, vec3( .3, .6, .1 ) ) * 1.12 ), .62 * bl ); /* (slate and blue iron in blue light would be ink) */ float wh = smoothstep( .75, .95, min( c.r, min( c.g, c.b ) ) / max( max( c.r, max( c.g, c.b ) ), .001 ) ) * smoothstep( .45, .75, c.g ); light = mix( light, dot( light, vec3( .3, .6, .1 ) ) * vec3( .98, 1.02, 1.12 ), .36 * wh ); /* (and snow by night a blue roof) */ return mix( light, dot( light, vec3( .3, .6, .1 ) ) * vec3( .90, 1.05, .68 ), .58 * clamp( ( c.g - max( c.r * .92, c.b ) ) / max( c.g, .001 ) * 2.2, 0., 1. ) ); }
 float toon( float l ) { vec4 k = uSkToon.x > 0. ? uSkToon : vec4( .05, .10, .66, .85 ); return smoothstep( k.y - k.x, k.y + k.x, l ) * mix( k.z, 1., smoothstep( .50 - k.x * 1.4, .50 + k.x * 1.4, l ) ); }
 `;
   for (const k of ['lights_lambert_pars_fragment', 'lights_phong_pars_fragment', 'lights_physical_pars_fragment']) put(k, NL, 'float dotNL = toon( dot( geometryNormal, directLight.direction ) );');
