@@ -10,6 +10,13 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.2] - 2026-12-30
+
+### Fixed
+- **A friend's garden opens properly** after your own: it could be nothing but pale haze, with no ground and nobody in it.
+- **Your friend is hardly late any more**: out of a door, off a wall, at the end of a glide.
+- **The shore is back**: shells, bottles, lost things, storm chests and sandcastles, the same for both of you. A chest opened by one is opened for both, and both get what is in it.
+
 ## [4.11.1] - 2026-12-30
 
 Playing together. Both of you need this version.

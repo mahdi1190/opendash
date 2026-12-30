@@ -1482,7 +1482,7 @@ function gardenTideSnapClean(raw) {
   const sd = int(raw.sd, 0, 9999); if (sd === null) return null; out.sd = sd;
   const r = int(raw.r, 0, 3); if (r) out.r = r;
   const s = int(raw.s, 0, 99999); if (s !== null) out.s = s;
-  if (Array.isArray(raw.c)) { const c = raw.c.slice(0, 6).filter(q => Array.isArray(q) && q.length === 5 && typeof q[0] === 'string' && /^[a-z0-9-]{1,32}$/.test(q[0]) && int(q[1], 0, 960) !== null && int(q[2], 0, 960) !== null && int(q[3], 0, 1048575) !== null && int(q[4], 0, 99999999) !== null).map(q => q.slice(0, 5)); if (c.length) out.c = c; }
+  if (Array.isArray(raw.c)) { const c = raw.c.slice(0, 6).filter(q => Array.isArray(q) && q.length === 5 && typeof q[0] === 'string' && /^[a-z0-9-]{1,32}$/.test(q[0]) && int(q[1], 0, GARDEN_WORLD.cols * 10) !== null && int(q[2], 0, GARDEN_WORLD.rows * 10) !== null && int(q[3], 0, 1048575) !== null && int(q[4], 0, 99999999) !== null).map(q => q.slice(0, 5)); if (c.length) out.c = c; }
   // the shore's games (94-garden-tide-6castle.js to -d-spot.js): bottles thrown [pair mark, day, three lines of the book (99 none), a tucked find (99 none)],
   // this week's spotter stamps [week, ids], the month's best league throw [month, score], lost things given back in a friend's vale [pair mark, day]
   const mark = v => typeof v === 'string' && /^[a-z0-9]{1,24}$/.test(v);
