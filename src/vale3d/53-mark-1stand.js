@@ -43,9 +43,11 @@
   }
   /** The same at one go (a helper beside the page does it so: 09-work.js). */
   V.markCut = (id, spec, o, l) => { const g = cut(id, spec, o, l); let r = g.next(); while (!r.done) r = g.next(); return r.value; };
-  V.cutters.mark = (m) => { const q = V.markCut(m.id, MARKS[m.of], m.o, m.l); return { g: { ...V.geoOut(q.geo), dry: q.geo.userData.dry, cast: q.geo.userData.cast }, lights: q.lights, green: V.greenOut(q.green), smoke: q.smoke, tri: q.tri }; };
+  /* (a part with depths of its own, MK.sub, is known by name as well, or the helpers could not cut it: a carousel's beasts were cut here, in what was left of each picture, and came after twenty seconds) */
+  const PIECES = {}; MK.piece = (id, spec) => { PIECES[id] = spec; };
+  V.cutters.mark = (m) => { const q = V.markCut(m.id, PIECES[m.of] || MARKS[m.of], m.o, m.l); return { g: { ...V.geoOut(q.geo), dry: q.geo.userData.dry, cast: q.geo.userData.cast }, lights: q.lights, green: V.greenOut(q.green), smoke: q.smoke, tri: q.tri }; };
   /* which of the kinds written down this is, if a helper can cut it: the kind itself, or a copy that differs in nothing the cutter looks at */
-  const OF = new Map(), LOOKS = ['build', 'crook', 'lean', 'ao', 'cell', 'floor', 'covers', 'tread', 'deck', 'two', 'tops'], known = (id, spec) => { if (OF.size !== Object.keys(MARKS).length) { OF.clear(); for (const k in MARKS) OF.set(MARKS[k].build, k); } const k = MARKS[id] === spec ? id : OF.get(spec.build), M = k && MARKS[k]; return M && LOOKS.every(n => M[n] === spec[n]) && /bridge/.test(M.id) === /bridge/.test(spec.id || '') ? k : null; };
+  const OF = new Map(), LOOKS = ['build', 'crook', 'lean', 'ao', 'cell', 'floor', 'covers', 'tread', 'deck', 'two', 'tops'], known = (id, spec) => { if (PIECES[id] && PIECES[id].build === spec.build) return id; if (OF.size !== Object.keys(MARKS).length) { OF.clear(); for (const k in MARKS) OF.set(MARKS[k].build, k); } const k = MARKS[id] === spec ? id : OF.get(spec.build), M = k && MARKS[k]; return M && LOOKS.every(n => M[n] === spec[n]) && /bridge/.test(M.id) === /bridge/.test(spec.id || '') ? k : null; };
   const keyOf = (id, spec, o) => id + '/' + (spec.key ? spec.key(o) : (o.w ? (+o.w).toFixed(2) : '') + '/' + (o.v || 0));
   /** The shape asked for, or null while it is being cut. now: at once, whatever it takes. */
   function shape(id, spec, o, l, now, d, first) {
