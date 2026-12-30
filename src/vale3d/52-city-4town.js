@@ -111,8 +111,8 @@ function work(f, t0, T) {
 }
 /** Behind the cover: every house of the town in its plain form, for up to ms; true when all stand (89-ready.js waits for it). */
 V.cityFar = (ms) => { if (!root || !CI.on || CI.blocks.every(b => b.m[1])) return true; work(U.uFocus.value, performance.now(), ms); return CI.blocks.every(b => b.m[1]); };
-/** Behind the cover too: every house near enough for it in its full form; true when nothing is left to make. */
-V.cityNear = (ms) => { if (!root || !CI.on || !CI.lots.length) return true; work(U.uFocus.value, performance.now(), ms); return !job && CI.idle === CI.turn; };
+/** Behind the cover too: every house within reach in its full form; true when none is left to make. */
+V.cityNear = (ms, far) => { const left = () => CI.lots.some(q => q.d < far && !q.m[0]); if (!root || !CI.on || !left()) return true; work(U.uFocus.value, performance.now(), ms); return !left(); };
 /** A house has changed (V.lotWear): what stands of it is made again, a little each frame, and put in the old one's place. */
 V.cityRedo = (id) => { const q = CI.by.get(id); if (q) q.redo = 3; };
 /* ---------- houses that come and go while you look ---------- */

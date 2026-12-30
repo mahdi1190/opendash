@@ -162,12 +162,12 @@ V.readyAgain = async function () {
 };
 /** Still under the cover: picture after picture (frame), until two in a row have everything in them that stands within reach, you and your friends with it: built, sent to the card, its programs there. Never longer than `most` ms. */
 V.SEEN = 25; V.seenAll = async function (frame, most) {
-  const r0 = r, t0 = performance.now(), over = () => S.r !== r0 || performance.now() - t0 > most, soon = () => new Promise(f => setTimeout(f)), C = V.seenMs = { rounds: 0, why: '' }; let calm = 0;
+  const r0 = r, t0 = performance.now(), over = () => S.r !== r0 || performance.now() - t0 > most, soon = () => new Promise(f => setTimeout(f)), C = V.seenMs = { rounds: 0, why: '' }; let calm = 0, town = 0; const TOWN = 400;
   for (; S.r === r0 && (C.rounds < 2 || calm < 2 && !over()); C.rounds++) {
-    await frame(); if (S.r !== r0) return; let why = '';
-    for (;;) { placed(); if (fresh.length) { for (const o of fresh) if (o.parent && rooted(o)) early(o); takeFresh(); } nearIn(40); rowNew = true; const w = [V.buildNear(14, V.SEEN) ? '' : 'things', !V.markNear || V.markNear(14, V.SEEN) ? '' : 'marks', !V.cityNear || V.cityNear(14) ? '' : 'town', sendRow(16e6, 60) ? 'shapes' : ''].filter(Boolean); if (!w.length || over()) break; why = w.join('+'); await soon(); if (S.r !== r0) return; }
+    const a0 = performance.now(); await frame(); if (S.r !== r0) return; let why = ''; const a1 = performance.now();
+    for (;;) { placed(); if (fresh.length) { for (const o of fresh) if (o.parent && rooted(o)) early(o); takeFresh(); } nearIn(40); rowNew = true; const w = [V.buildNear(14, V.SEEN) ? '' : 'things', !V.markNear || V.markNear(14, V.SEEN) ? '' : 'marks', sendRow(16e6, 60) ? 'shapes' : ''].filter(Boolean); if (!w.length && V.cityNear && town < TOWN /* (a house is there in its plain form: the full one is only waited for so long) */) { const a = performance.now(); if (!V.cityNear(14, V.SEEN)) w.push('town'); town += performance.now() - a; } if (!w.length || over()) break; for (const q of w) if (!why.includes(q)) why += (why ? '+' : '') + q; await soon(); if (S.r !== r0) return; }
     while (r.info.programs.some(p => !p.isReady()) && !over()) { why = why || 'programs'; await new Promise(f => setTimeout(f, 8)); if (S.r !== r0) return; }
-    if (wait.length) why = why || 'held'; await V.caughtUp(over() ? 400 : 2000); if (S.r !== r0) return; await meet(() => S.r !== r0); if (S.r !== r0) return; if (left) why = why || 'left out'; calm = why ? 0 : calm + 1; C.why += (C.why ? ' ' : '') + (why || 'whole') + ':' + Math.round(performance.now() - t0);
+    const a2 = performance.now(); if (wait.length) why = why || 'held'; await V.caughtUp(over() ? 400 : 2000); if (S.r !== r0) return; await meet(() => S.r !== r0); if (S.r !== r0) return; if (left) why = why || 'left out'; calm = why ? 0 : calm + 1; C.why += (C.why ? ' ' : '') + (why || 'whole') + ':' + [a1 - a0, a2 - a1, performance.now() - a2].map(Math.round).join('/');
   } C.ms = Math.round(performance.now() - t0); note('seen');
 };
 /** What was put away as too far or out of sight, and is neither: asked for now. */
