@@ -20,7 +20,7 @@ const TONE = CT.TONE = [
   ['#c39ab0', '#96584e', '#d8c8a8', '#f5ead8', '#5f7f8a', '#4f7040'],
   ['#d3cbde', '#ae7664', '#b8a98c', '#f4eedf', '#5a6fa0', '#73385a'],
   ['#ebc58a', '#c07a56', '#d2c094', '#f5ebd0', '#3f6f8f', '#8a3a2a']];
-const OAK = ['#6b4327', '#7a4d2c', '#5a3a28', '#85582f', '#6a4632'], CLAY = ['#d06a3e', '#bf5538', '#dd8048', '#c8623c', '#d98c4e', '#b9503a', '#e09a58'], SLATE = ['#5b7fa8', '#4f6f9a', '#6a8fae', '#57888c', '#7a78ac', '#4f8078'];
+const OAK = ['#6b4327', '#7a4d2c', '#5a3a28', '#85582f', '#6a4632'], CLAY = ['#d06a3e', '#bf5538', '#dd8048', '#c8623c', '#d98c4e', '#b9503a', '#e09a58'], SLATE = ['#7096b4', '#6688a8', '#7fa2b8', '#6a9a9a', '#8b8ab2', '#62928a'];
 /* surf: of the wall; pitch, ww, wh: windows; pat; sur; gable; roof; rise: how steep (roof units up per unit in) */
 const STYLE = CT.STYLE = {
   'step-gable': { surf: 'brick', pitch: 1.36, ww: .76, wh: 1.24, pat: 1, sur: 'brick', arch: .12, gable: 'step', roof: 'pantile', rise: 1.35, line: 'string', shut: .75, flow: .3 },
