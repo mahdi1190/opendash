@@ -141,7 +141,7 @@ function gardenTouchFrame() {
 /** The label: beside the pointer, or over a place in the picture (key: with the key that does it). */
 function _gtoLabel(w, over, key) {
   const box = _gw.box; let el = _gto.tip; if (!w) { if (el && !el.hidden) el.hidden = true; return; } if (!el || el.parentNode !== box) { el = _gto.tip = document.createElement('div'); el.className = 'gt-tip'; el.setAttribute('role', 'status'); box.appendChild(el); }
-  if (el._w !== w || el._k !== !!key) { el._w = w; el._k = !!key; el.textContent = w; if (key) { const c = document.createElement('kbd'); c.textContent = 'Enter'; el.prepend(c); } el._b = null; } if (el.hidden) { el.hidden = false; el._b = null; }
+  if (el._w !== w || el._k !== !!key) { el._w = w; el._k = !!key; el.textContent = w; if (key) { const c = document.createElement('kbd'); c.textContent = 'Enter'; el.prepend(c); } el._b = null; } if (el.hidden) { el.hidden = false; if (el._b && !el._b[0]) el._b = null; }   /* (the same words are as wide as before) */
   if (!el._b) el._b = [el.offsetWidth, el.offsetHeight]; const [tw, th] = el._b, { w: W, h: H } = _gwSize(); let x, y;   /* (asked of the page in every picture, its size had the whole page laid out again each time) */ if (over) { x = over.x - tw / 2; y = over.y - th - 6; } else { const now = performance.now(), b = _gto.boxAt && _gto.boxFor === box && now - _gto.boxAt < 700 ? _gto.boxR : (_gto.boxAt = now, _gto.boxFor = box, _gto.boxR = box.getBoundingClientRect()); x = _gto.x - b.left + 18; y = _gto.y - b.top + 20; if (x + tw > W - 8) x -= tw + 30; if (y + th > H - 8) y -= th + 34; }
   const t = `translate(${Math.round(Math.max(6, Math.min(W - tw - 6, x)))}px, ${Math.round(Math.max(6, y))}px)`; if (el._t !== t) { el._t = t; el.style.transform = t; }
 }

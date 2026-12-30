@@ -914,6 +914,19 @@ function gardenPath(from, to, raw) {
   gs[idx(sx, sy)] = 0;
   const f = new Float32Array(C * R).fill(1e9), open = _gwPathFrontier(f, C * R); f[idx(sx, sy)] = hcost(sx, sy); open.lower(idx(sx, sy));
   const free = (x, y) => x >= 0 && y >= 0 && x < C && y < R && !grid[idx(x, y)];
+  { // No way there? Said at once where it can be: a cell that is shut, or a small place shut off all round (looked for from its own end). To find that out from here the whole country was gone through, a tenth of a second up to more than one, and whoever hosts paid it for every such step of a friend.
+    const goal = idx(tx, ty), home = idx(sx, sy); if (!(tx >= 0 && ty >= 0 && tx < C && ty < R) || grid[goal]) return null;
+    const seen = new Set([goal]), Q = [goal]; let met = false;
+    for (let i = 0; i < Q.length && !met && Q.length < 500; i++) {
+      const cx = Q[i] % C, cy = (Q[i] - cx) / C;
+      for (let dy = -1; dy <= 1 && !met; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy, ni = idx(nx, ny); if (ni === home) { met = true; break; }
+        if (!free(nx, ny) || seen.has(ni) || dx && dy && (!free(cx + dx, cy) || !free(cx, cy + dy)) || !_gwRouteEdgeClear({ x: nx, y: ny }, { x: cx, y: cy }, grid)) continue;
+        seen.add(ni); Q.push(ni);
+      }
+    }
+    if (!met && Q.length < 500) return null;
+  }
   let guard = 0;
   while (open.length && guard++ < C * R) {   // (vale final: the whole map, not 4000 cells: the way round the north range to the warren bank and the moor gate needs more)
     const cur = open.take();

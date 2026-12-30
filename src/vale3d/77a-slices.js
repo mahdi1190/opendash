@@ -41,12 +41,12 @@ V.hands = (k, H) => { if (k.sl) k.hands = H; else if (H) Object.assign(k, H); el
 /** One go at the model: the finished kit, or it throws PAUSE. L: what is kept between the goes { until, every }. */
 V.sliceMake = (L, id, o) => {
   if (L.fin) { const k = L.fin; L.fin = null; L.id = null; return k; } if (!W) teach();
-  const seed = id + (o && o.seed || ''); if (!L.k || L.id !== seed) { L.k = new Kit(seed); Object.setPrototypeOf(L.k, W); L.id = seed; L.kind = id; L.recs = []; L.base = mark(L.k); L.log = RAW.has(id) ? null : {}; }
+  const seed = id + (o && o.seed || ''); if (!L.k || L.id !== seed) { L.k = V.toyKit(seed); /* (as V.make's: 20c-story.js) */ Object.setPrototypeOf(L.k, W); L.id = seed; L.kind = id; L.recs = []; L.base = mark(L.k); L.log = RAW.has(id) ? null : {}; }
   L.raw = '';
   const k = L.k, dice = rng(seed || 'kit'), s = { L, i: 0, deep: 0, ran: 0, thrown: 0, dice, from: 0 }; delete k.sl; delete k.hands; for (const n of BIG) { const d = Object.getOwnPropertyDescriptor(k, n); if (d && d.get) Object.defineProperty(k, n, { configurable: true, enumerable: true, writable: true, value: [] }); } for (const n of Object.keys(k)) if (!HOLD.has(n)) { if (n in L.base) k[n] = typeof L.base[n] === 'number' && Array.isArray(k[n]) ? [] : L.base[n]; else delete k[n]; }
   if (L.log) lists(k, L); else L.len = {}; k.m.identity(); k.stack = []; k.sl = s; k.R = () => { s.thrown++; return dice(); };
   const go = (q) => (MODELS[id] || MODELS.crate)(q, Object.assign({ w: 1, d: .8, id }, o));
-  try { go(k); } catch (e) { if (e === AGAIN || e === PAUSE && L.raw) { RAW.set(id, L.raw); L.k = L.recs = L.log = null; throw PAUSE; } if (e === PAUSE && Object.keys(k).some(n => n !== 'R' && n !== 'skin' && !isBig.has(n) && typeof k[n] === 'function')) { WHOLE.add(id); L.k = L.recs = L.log = null; const w = new Kit(seed); go(w); return w; } throw e; }   // (one that paints its pieces in its own way is small: made whole)
+  try { go(k); } catch (e) { if (e === AGAIN || e === PAUSE && L.raw) { RAW.set(id, L.raw); L.k = L.recs = L.log = null; throw PAUSE; } if (e === PAUSE && Object.keys(k).some(n => n !== 'R' && n !== 'skin' && !isBig.has(n) && typeof k[n] === 'function')) { WHOLE.add(id); L.k = L.recs = L.log = null; const w = V.toyKit(seed); go(w); return w; } throw e; }   // (one that paints its pieces in its own way is small: made whole)
   delete k.sl; delete k.hands; plain(k); Object.setPrototypeOf(k, Kit.prototype); L.k = L.recs = L.log = null;
   if (s.ran && !L.every && performance.now() > L.until) { L.fin = k; throw PAUSE; } return k;
 };

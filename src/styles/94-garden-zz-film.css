@@ -27,10 +27,11 @@
 .flm { container-type: inline-size; }
 .flm-sub.is-soft { font-style: italic; color: #dfe6f5; }
 .flm-full:not(.flm-still) > .flm .flm-sub { bottom: calc(clamp(10px, 2.6vh, 28px) + 150px); }
-/* nothing of the garden's own lies over the film, and the pointer steps aside with the strip */
-.gd-stagebox:has(> .flm) > :not(.gd-stage):not(.flm):not(.gd-menu.is-open):not(.grm-native-room) { opacity: 0 !important; pointer-events: none !important; }
-.gd-stagebox:has(> .flm) > .grm-native-room .grm-say { opacity: 0; }
-.gd-stagebox:has(> .flm) > .grm-native-room .ee-ui { display: none; }
+/* nothing of the garden's own lies over the film, and the pointer steps aside with the strip.
+   (.flm-on, set by _flmHud: as :has(> .flm) > :not(...) this one rule had the whole page styled anew at every small change in it, film or no film) */
+.gd-stagebox.flm-on > :not(.gd-stage):not(.flm):not(.gd-menu.is-open):not(.grm-native-room) { opacity: 0 !important; pointer-events: none !important; }
+.gd-stagebox.flm-on > .grm-native-room .grm-say { opacity: 0; }
+.gd-stagebox.flm-on > .grm-native-room .ee-ui { display: none; }
 .flm-full > .grm-native-room, .flm-full > .gd-menu { visibility: hidden !important; }
 .flm-still.flm-full, .flm-still.flm-full * { cursor: none !important; }
 @media (max-width: 640px) { .flm-bar { padding: 9px 10px; gap: 7px; } .flm-n { display: none; } }
