@@ -31,7 +31,7 @@ const REACH = 3.2, _q = new THREE.Box3();
 /** Just before the picture: who is in it? */
 V.stillNow = () => {
   const c = S.camera, h = S.sun.shadow; _cam.setFromProjectionMatrix(_m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); _sun.setFromProjectionMatrix(_m.multiplyMatrices(h.camera.projectionMatrix, h.camera.matrixWorldInverse)); _d.copy(S.sun.position).sub(S.sun.target.position).normalize(); falls = V.rest && _d.y > .08 && !V.underground;
-  const F = h.getFrustum(); if (F.intersectsObject !== casts) F.intersectsObject = casts; drawing = true; const me = V.live && V.live.me;
+  const F = h.getFrustum(); if (F.intersectsObject !== casts) F.intersectsObject = casts; drawing = true; const me = V.live && V.live.me; kin.clear(); if (me) kin.add(me); if (V.live && V.live.friends) for (const q of V.live.friends.values()) if (q && q.a) kin.add(q.a);
   if (falls) for (const q of V.world.cells.values()) if (q.visible && !q.box.isEmpty() && !_cam.intersectsBox(_q.copy(q.box).expandByScalar(2.5)) && !swept(q.box.getBoundingSphere(_s))) q.visible = false;
   for (const r of S.actors.children) {
     const a = r.actor; if (!a || a.building) continue; if (r.updateMatrixWorld !== lazily) r.updateMatrixWorld = lazily; let on = !V.rest || a === me; if (!on && r.visible) { _s.center.copy(r.position); _s.center.y += .7; _s.radius = REACH * Math.max(1, r.scale.x); on = _cam.intersectsSphere(_s) || _sun.intersectsSphere(_s) && swept(_s); }
@@ -42,10 +42,18 @@ V.stillNow = () => {
 };
 V.stillDone = () => { drawing = false; };
 /* (somebody carried by a ride, driven by a scene or turning to you is posed all the same: others read their hands) */
-const frame0 = Actor.prototype.frame;
+const frame0 = Actor.prototype.frame, kin = new Set(); let count9 = 0;
+/** Its place and the way it faces alone. */
+function go(a, dt) {
+  const s = a.s, g = V.tread(s.x, s.y, s.ground, s.lift); a.gy = a.gy == null || Math.abs(a.gy - g) > 1.2 ? g : lerp(a.gy, g, 1 - Math.exp(-dt * 16));
+  let d = s.yaw - (a.yaw == null ? s.yaw : a.yaw); d = Math.atan2(Math.sin(d), Math.cos(d)); a.yaw = (a.yaw == null ? s.yaw : a.yaw) + d * (1 - Math.exp(-dt * 11)); a.root.rotation.y = a.yaw; a.root.position.set(s.x, a.gy + (s.lift || 0), s.y * ZS);
+}
 Actor.prototype.frame = function (dt, t) {
-  if (this.building) { this._still = true; return; } this._still = false; if (!this._out || this.rdM || this._drive || this._turnTo || V.cine || !this.root.visible) return frame0.call(this, dt, t); this._still = true; this._miss += dt; const s = this.s, g = V.tread(s.x, s.y, s.ground, s.lift); this.gy = this.gy == null || Math.abs(this.gy - g) > 1.2 ? g : lerp(this.gy, g, 1 - Math.exp(-dt * 16));
-  let d = s.yaw - (this.yaw == null ? s.yaw : this.yaw); d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw = (this.yaw == null ? s.yaw : this.yaw) + d * (1 - Math.exp(-dt * 11)); this.root.rotation.y = this.yaw; this.root.position.set(s.x, this.gy + (s.lift || 0), s.y * ZS);
+  if (this.building) { this._still = true; return; } this._still = false;
+  /* (in the picture but some way off, a body is posed every second or third picture, as the street's people are (67c-city-streets.js); it walks on in every one. Not you, not a friend) */
+  if (!this._out && !drawing && V.rest && V.playing && !this.rdM && !this._drive && !this._turnTo && !V.cine && this.root.visible && this._yaw9 !== undefined && dt < V.dt * 1.5 && !kin.has(this)) { const p = this.root.position, c = S.camera.position, q = (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2, n = q > 400 ? 3 : q > 169 ? 2 : 1; if (n > 1 && (V.frame + this._no9) % n) { this._still = true; this._owe += dt; go(this, dt); return; } dt = Math.min(.1, dt + this._owe); this._owe = 0; }
+  if (this._yaw9 === undefined) { this._yaw9 = 0; this._owe = 0; this._no9 = count9++; }
+  if (!this._out || this.rdM || this._drive || this._turnTo || V.cine || !this.root.visible) return frame0.call(this, dt, t); this._still = true; this._miss += dt; go(this, dt);
 };
 /** How many bodies there are, and how many rest. */
 V.resting = () => { let n = 0, o = 0; for (const r of S.actors.children) if (r.actor) { n++; if (r.actor._out) o++; } return [n, o]; };
