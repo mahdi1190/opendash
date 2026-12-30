@@ -55,7 +55,7 @@ coin-viewer 143 355 water|telescope 354 347 water|campfire 361 322|campfire 331 
 export const LINES = [
   
   // the cottage's plot by the north gate: fenced on three sides; its two fronts are the fourth, with a length of fence from the shed and the one gate between that and the cottage's corner, on the lane
-  ['fence', [[150.74, 224.9], [144.2, 224.3], [144.2, 218.85], [160.78, 218.85], [160.78, 223.6]], { wayGap: .25 }], ['fence', [[155.45, 224.9], [158.1, 224.9]], { wayGap: .25 }],
+  ['fence', [[150.74, 224.9], [144.2, 224.3], [144.2, 218.85], [160.78, 218.85], [160.78, 223.6]], { wayGap: .25 }], ['fence', [[155.45, 224.9], [156.78, 224.9], [158.1, 224.9]], { wayGap: .25 }],
   ['ruin-wall', [[83, 281.4], [90, 280.4]], {}], ['ruin-wall', [[99.6, 284], [100.4, 288]], {}], ['ruin-wall', [[97.6, 295.6], [88, 296.8], [83.4, 294.6]], {}], ['dry-wall', [[66, 285], [65, 292], [68, 297]], {}], ['yew-hedge', [[51.6, 312.4], [60.6, 312.4]], {}], ['yew-hedge', [[51.6, 319.6], [60.6, 319.6]], {}],
   ['dry-wall', [[82, 269], [90, 268.6]], {}], ['fence', [[60.6, 231.6], [60.4, 237], [68.6, 237.4]], {}],
   ['dry-wall', [[216, 205.6], [226, 206.6], [230.4, 206]], {}], ['dry-wall', [[250.4, 190], [259, 188.6], [268, 188]], {}], ['dry-wall', [[250, 212.4], [258, 212.6]], {}],
