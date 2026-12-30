@@ -4,8 +4,8 @@
    of their own:
      the sea chest   half buried on the open sand. "Haul the chest up the beach": lean back on its rope. Alone it takes a while
                      (about fifteen seconds, your pet tugging beside you); two or more hauling together, about three. Inside:
-                     coins, timber or stone, and the first time a little anchor for your garden. Each hauler's own app gives
-                     its own reward (friends are trusted: no shares, no gates).
+                     coins, timber or stone, and the first time a little anchor for your garden. One chest for everybody here:
+                     once it is open it is gone from the sand for both, and each of you has what was in it, whoever hauled.
      a bottle        a villager's message, washed up: a line in their own words, and the recipe it carries (the bench's next
                      bottle recipe, 94-garden-craft-0rules.js learn {bottle: 1}).
    Rough nights: the made-up sky's (gardenTideStormy: the same on every device, so it is told a day ahead, on the tide card and
@@ -13,7 +13,7 @@
    Saved: g.wd['tds.<day>'] a rough night the weather brought (the last 30 kept); g.led['tdh.<day>'] your chest from that storm,
    g.led['tdh.<friend>.<day>'] one on a friend's strand; g.led['tdb.<day>'] the bottle.
    Live: tide|haul (to the host: I am hauling chest n), tide|heave (from the host: how far it has come, tt 0-100),
-   tide|open (from the host: it is open; everyone who hauled takes their own).
+   tide|open (from the host: it is open; everyone who hauled sees the lid come up; a friend who was elsewhere hears of it, coFind).
    ============================================================ */
 const _gts = { chest: null, chestKey: '', prog: 0, n: -1, hauling: 0, helpers: new Map(), heardAt: 0, hostProg: -1, sprite: null, tellT: 0, saidDay: -1, opened: new Set() };
 const GT_BOTTLE_LINES = Object.freeze([
@@ -64,6 +64,9 @@ function gardenTideChest(w) {
   _gts.chest = chest ? { chest, bottle } : null; _gts.chestKey = key;
   return _gts.chest;
 }
+const _gtsStock = (day) => gardenRand(gardenHash('tide-chestin|' + day))() < .5 ? 'mat:timber' : 'mat:stone';
+coFindOn('tdh.', { k: 'td', ttl: () => 172800, own: (k) => 'tdh.' + _gtcFriendTag() + '.' + k.slice(4), today: (k) => { const q = /^tdh\.(\d+)$/.exec(k); return !!q && Number(q[1]) >= _gtsDayOwn() - 3; },
+  give(k, own, E) { const day = Number(k.slice(4)); if (!Number.isInteger(day) || _gdG().led[own]) return false; if (_gts.day === day && _gts.hauling && performance.now() - _gts.hauling < 4000) { _gtsOpen(day); return false; } E.i = _gtsPay(day).i; } });   // (you were hauling too: the lid comes up for you as well)
 function _gtsChestKey(day) { return (_gtcVisit() ? 'tdh.' + _gtcFriendTag() + '.' : 'tdh.') + day; }
 coFindOn('tdb.', { k: 'rc', ttl: () => 86400, own: (k) => 'tdbv.' + _gtcFriendTag() + '.' + k.slice(4) });
 function _gtsBottleKey(day) { return (_gtcVisit() ? 'tdbv.' + _gtcFriendTag() + '.' : 'tdb.') + day; }
@@ -71,7 +74,7 @@ function _gtsBottleKey(day) { return (_gtcVisit() ? 'tdbv.' + _gtcFriendTag() + 
 function gardenTideStormRows(px, py, T) {
   const out = [], C = gardenTideChest(T.w); if (!C) return out;
   const g = _gdG(), c = C.chest, b = C.bottle;
-  if (c && !g.led[_gtsChestKey(c.day)] && c.h > T.line + 2 && Math.hypot(c.x - px, (c.y - py) * 1.3) <= 2) out.push({ key: 'tide:c:' + c.day, act: 'heave', tide: { kind: 'chest', day: c.day }, words: 'Haul the chest up the beach', name: 'the sea chest', x: c.x, y: c.y, stand: gardenTideStandFree([{ x: c.x, y: c.y + .95 }, { x: c.x - .7, y: c.y + .82 }, { x: c.x + .7, y: c.y + .82 }, { x: c.x - 1.2, y: c.y + .5 }, { x: c.x + 1.2, y: c.y + .5 }], px, py), pri: .7 });
+  if (c && !coFound('tdh.' + c.day, () => !!g.led[_gtsChestKey(c.day)]) && c.h > T.line + 2 && Math.hypot(c.x - px, (c.y - py) * 1.3) <= 2) out.push({ key: 'tide:c:' + c.day, act: 'heave', tide: { kind: 'chest', day: c.day }, words: 'Haul the chest up the beach', name: 'the sea chest', x: c.x, y: c.y, stand: gardenTideStandFree([{ x: c.x, y: c.y + .95 }, { x: c.x - .7, y: c.y + .82 }, { x: c.x + .7, y: c.y + .82 }, { x: c.x - 1.2, y: c.y + .5 }, { x: c.x + 1.2, y: c.y + .5 }], px, py), pri: .7 });
   if (b && !coFound('tdb.' + b.day, () => !!g.led[_gtsBottleKey(b.day)]) && b.h > T.line + 2 && Math.hypot(b.x - px, (b.y - py) * 1.3) <= 1.7) out.push({ key: 'tide:b:' + b.day, act: 'scoop', tide: { kind: 'bottle', day: b.day }, words: 'Pick up the bottle', name: 'a bottle', x: b.x, y: b.y, stand: { x: b.x, y: b.y + .12 }, pri: .65 });
   return out;
 }
@@ -129,16 +132,18 @@ function _gtsHostTick() {
   };
   setTimeout(step, 200);
 }
-/** The chest is up the beach: your own reward, once per storm. */
+/** What was in it, into your own save, once per storm. */
+function _gtsPay(day) {
+  const g = _gdG(), today = _gdToday(), first = !g.disc['td.chest'], i = { [_gtsStock(day)]: 3 }; if (first) { i['decor:play-sv-harbour'] = 1; g.disc['td.chest'] = today; }
+  g.led[_gtsChestKey(day)] = { d: today, k: 'td', c: 40, i, x: 4, n: 1 }; return { i, first };
+}
+/** The chest is up the beach: the lid comes up for whoever hauled, and it is told to a friend who did not. */
 function _gtsOpen(day) {
-  const g = _gdG(), m = gardenModel(), key = _gtsChestKey(day);
+  const g = _gdG(), key = _gtsChestKey(day);
   _gts.prog = 0; _gtsBar(null); try { if (typeof gartActStop === 'function') gartActStop(true); } catch (e) { /* fine */ }
   if (g.led[key]) return;
-  const r = gardenRand(gardenHash('tide-chestin|' + day)), mat = r() < .5 ? 'mat:timber' : 'mat:stone', first = !g.disc['td.chest'];
-  const i = { [mat]: 3 }; if (first) i['decor:play-sv-harbour'] = 1;
-  g.led[key] = { d: m.today, k: 'td', c: 40, i, x: 4, n: 1 };
-  if (first) g.disc['td.chest'] = m.today;
-  _gdSave();
+  const mat = _gtsStock(day), { first } = _gtsPay(day);
+  _gdSave(); if (!coFound('tdh.' + day, false)) coFind('tdh.' + day, key, { c: 40, x: 4, i: { [mat]: 3 } });
   try { gardenCatchMoment('shore', 'storm-chest', { isNew: first }); } catch (e) { /* only a picture */ }
   setTimeout(() => { try { gardenToast(`The sea chest creaks open: 40 coins and three ${mat === 'mat:timber' ? 'timber' : 'stone'}${first ? ', and a little anchor for your garden' : ''}.`, { icon: 'gift', timeout: 6500 }); } catch (e) { /* fine */ } }, 2700);
   _gdEmit('tide', { chest: day });
