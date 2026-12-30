@@ -9,7 +9,7 @@
    note in the strand's snapshot (ti.b [pair mark, day, line, line, line, tucked find], 99 for none). Lines: the bottle post's book
    (0 to 39) and the shore's (40 on). Both books are append only: the number is what is sent.
    Saved: g.wd['tdbt.<friend>.<day>'] = [l1, l2, l3, tuck] what you sent; g.wd['tdbs.<key>'] = {d, f, l, t, v, s} the bottle shelf;
-   g.led['tdbr.<friend>.<day>'] a tucked find received; g.led['tdbv.<w>'] a villager's bottle opened.
+   g.led['tdbr.<friend>.<day>'] a tucked find received; g.led['tdbv.<w>'] a villager's bottle opened, g.led['tdbw.<friend>.<w>'] one on a friend's strand.
    ============================================================ */
 const GT_NOTE_MORE = Object.freeze([   // index 40 on. Append only.
   'The tide was out this morning.', 'I found a blue bit of sea glass today!', 'Built a sandcastle. The sea took it. Worth it.', 'A crab beat me in a race.',
@@ -184,7 +184,6 @@ function _gtbShelfAdd(key, rec) {
 /** On about one low water in five, on your own strand, a bottle from one of the folk lies on the sand (not after a storm: the storm
  *  brings its own). {x, y, h, tale} or null. */
 function gardenTideVillagerBottle(w) {
-  if (gardenShoreVisit()) return null;
   const F = GardenTide.field(); if (!F) return null;
   const seed = gardenTideSeed(); if (gardenHash('tide-vbottle|' + seed + '|' + w) % GT_BOTTLE.villagerEvery) return null;
   if (typeof gardenTideStormBefore === 'function' && gardenTideStormBefore(w) >= 0) return null;
@@ -198,16 +197,18 @@ function gardenTideVillagerBottle(w) {
   }
   _gtb.v = out; _gtb.vKey = key; return out;
 }
-coFindOn('tdbv.', { k: 'tf', ttl: () => 43200, today: (k) => /^tdbv\.\d+$/.test(k) && Number(k.slice(5)) >= gardenTideNow().w - 1 });
+/** The ledger's name for it: your own strand's, or this friend's (it lies there for both, and is gone for both). */
+function _gtbVKey(w) { return gardenShoreVisit() ? 'tdbw.' + _gtcFriendTag() + '.' + w : 'tdbv.' + w; }
+coFindOn('tdbv.', { k: 'tf', ttl: () => 43200, own: (k) => 'tdbw.' + _gtcFriendTag() + '.' + k.slice(5), today: (k) => /^tdbv\.\d+$/.test(k) && Number(k.slice(5)) >= gardenTideNow().w - 1 });
 function gardenTideVillagerBottleRows(px, py, T) {
-  const b = gardenTideVillagerBottle(T.w); if (!b || coFound('tdbv.' + T.w, () => !!_gdG().led['tdbv.' + T.w]) || !(b.h > T.line + 2)) return [];
+  const b = gardenTideVillagerBottle(T.w); if (!b || coFound('tdbv.' + T.w, () => !!_gdG().led[_gtbVKey(T.w)]) || !(b.h > T.line + 2)) return [];
   if (Math.hypot(b.x - px, (b.y - py) * 1.3) > 1.7) return [];
   return [{ key: 'tide:vb:' + T.w, act: 'scoop', tide: { kind: 'vbottle', w: T.w }, words: 'Pick up the bottle', name: 'a bottle', x: b.x, y: b.y, stand: { x: b.x, y: b.y + .12 }, pri: .66 }];
 }
 function _gtbVillagerOpen(w) {
-  const b = gardenTideVillagerBottle(w), g = _gdG(); if (!b || g.led['tdbv.' + w]) return;
+  const b = gardenTideVillagerBottle(w), g = _gdG(); if (!b || g.led[_gtbVKey(w)]) return;
   const r = gardenRand(gardenHash('tide-vgift|' + w)), gift = r() < .5 ? { c: 6 + Math.floor(r() * 6) } : { i: { ['sh:' + gardenTideFindPick(1, r, 1, false).id]: 1 } };
-  gardenShoreGive('tdbv.' + w, gift); coFind('tdbv.' + w, null, gift);
+  gardenShoreGive(_gtbVKey(w), gift); coFind('tdbv.' + w, _gtbVKey(w), gift);
   const tale = b.tale, name = gardenShoreFolkName(tale.v);
   _gtbShelfAdd('v.' + w, { f: name, v: tale.v, s: tale.id });
   try { gardenCatchMoment('shore', 'bottle-note', { isNew: !g.disc['td.vbottle'] }); } catch (e) { /* only a picture */ }

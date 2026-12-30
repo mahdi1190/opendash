@@ -15,7 +15,7 @@
 U.uSkToon = { value: new THREE.Vector4(.05, .10, .66, .85) };   /* (the name begins with uSk: 88-sky.js hands those to every material, a plain one too) */
 V.toon = { set(o) { const v = U.uSkToon.value; if (o.soft != null) v.x = Math.max(.005, o.soft); if (o.from != null) v.y = o.from; if (o.half != null) v.z = o.half; if (o.rim != null) v.w = o.rim; return v; } };
 {
-  const C = THREE.ShaderChunk, put = (k, a, b) => { if (C[k].includes(a)) C[k] = C[k].split(a).join(b); else if (!C[k].includes(b)) console.warn('[vale3d] light: ' + k); }, NL = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
+  const C = THREE.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return; /* (three.js is one for the page, this runs for every garden you enter: put in twice, no lit thing compiled and a friend's garden was all haze) */ if (C[k].includes(a)) C[k] = C[k].split(a).join(b); else console.warn('[vale3d] light: ' + k); }, NL = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
   if (!C.common.includes('uSkToon')) C.common += `
 #define TOON
 uniform vec4 uSkToon;
