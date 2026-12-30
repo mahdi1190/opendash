@@ -158,9 +158,9 @@ function laid(sh, l, g) { if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAt
 /* The helpers beside the page make them (09-work.js): 2 it has come and lies in its page, 1 wait for it, 0 it has to be made here. */
 V.cutters.street = (m) => { const sh = {}, g = whole(geoIn(ST.K[m.id], m.o, m.l, sh)); return { g: V.geoOut(g), green: V.greenOut(sh.green) }; };
 function beside(sh, l) {
-  const K = sh.K, by = sh.by || (sh.by = []); if (sh.g[l]) return 2; if (K.mine || !by[l] && !V.cutBeside()) return 0; const key = 'street:' + sh.key + '#' + l;
-  if (!by[l]) { const w = V.cutAsk('street', sh.key + '#' + l, { id: K.id, o: sh.o, l }, 2); if (w === false) { K.mine = 1; return 0; } by[l] = w; return 1; }
-  const r = V.cutCame(key, by[l]); if (r === undefined) return 1; by[l] = null; if (!r) { K.mine = 1; return 0; } if (l < 2 ? sh.greenBy !== 1 : !sh.green) { sh.green = r.green || null; sh.greenBy = l < 2 ? 1 : 2; } laid(sh, l, r.g); return 2;
+  const K = sh.K, by = sh.by || (sh.by = []); if (sh.g[l]) return 2; if (K.here || !by[l] && !V.cutBeside()) return 0; const key = 'street:' + sh.key + '#' + l;
+  if (!by[l]) { const w = V.cutAsk('street', sh.key + '#' + l, { id: K.id, o: sh.o, l }, 2); if (w === false) { K.here = 1; return 0; } by[l] = w; return 1; }
+  const r = V.cutCame(key, by[l]); if (r === undefined) return 1; by[l] = null; if (!r) { K.here = 1; return 0; }   /* (here: a helper cannot make this kind; not K.mine, the model itself: under that name everything was made on the page) */  if (l < 2 ? sh.greenBy !== 1 : !sh.green) { sh.green = r.green || null; sh.greenBy = l < 2 ? 1 : 2; } laid(sh, l, r.g); return 2;
 }
 ST.level = shapeAt; ST.proxyOf = (sh) => (shapeAt(sh, 2), sh.proxy);
 function shapeOf(K, o) { const key = keyOf(K, o); let sh = ST.shapes.get(key); if (!sh) { sh = { key, K, o: { v: o.v, w: o.w, id: o.id, seed: o.seed, name: o.name }, g: [], r: 0 }; ST.shapes.set(key, sh); } return sh; }
