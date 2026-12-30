@@ -10,6 +10,22 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.1] - 2026-12-30
+
+Playing together. Both of you need this version.
+
+### Fixed
+- **Your friend stays in sight**: through doors, in rooms, after the cinema and after a change of clothes. Going into a room they are already in, they are there from the first moment.
+- **The direct link holds**: it rides out gaps and stops, the relay takes over within about a second if it is lost, and the game goes on trying to get it back.
+- **The same garden for both**: the two games compare what they have and put right what differs, within seconds.
+- **On a moving tram** your friend stands where they stand, and is no longer drawn far behind it.
+- **The cinema**: one person to a seat, and the way out leads out for both.
+- **Hedges and bushes** stop you at their leaves; you no longer walk through them.
+- **Windows, lamps and doors** keep clear of each other, and walls that flickered at the chateau and the castle ruin are still.
+- **The castle**: the lookout and its stairs, and the hump of the bridge, can be walked.
+- **The bicycle rack** in town no longer holds you.
+- **After an update** the dashboard comes back by itself.
+
 ## [4.11.0] - 2026-12-29
 
 The garden is drawn again from top to toe. Places, names, rules and saved gardens are as they were.
