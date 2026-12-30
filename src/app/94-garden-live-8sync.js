@@ -118,7 +118,7 @@ function _glyAtIn(A, ev) {
     if (!A.moving && !A.dg) { if ((Number(ev.nw) & 2) && !A.sit) _gllEmote(A, 'sit', true); else if (!(Number(ev.nw) & 2) && A.sit) { A.sit = false; _gllEmoteStop(A); A.key = ''; } }
   }
   if (A.fish || A.sit || !A.moving && A.tx == null) _gllStationaryAt(A, ev.x + .5, ev.y + .5, 'cell');
-  if (A.moving || A.flo) return;
+  if (A.moving || A.flo || A.rd) return;   // (on a ride the seat says where they are, and it is somewhere else by the time a word of it is here)
   const x = ev.x + 0.5, y = ev.y + 0.5;
   if (Math.hypot(A.x - x, A.y - y) <= GL_SYNC.near) return;
   _glyDiffer('place', { d: Math.round(Math.hypot(A.x - x, A.y - y) * 10) / 10 });
