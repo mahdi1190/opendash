@@ -6,7 +6,7 @@ const row = (kind, a, b, n, s = 1) => Array.from({ length: n }, (_, i) => [kind,
 
 export const PATHS = [
   { id: 'boathouse-step', tier: 'trail', w: 1.5, line: [[266.4, 74], [267.2, 73.8]] },
-  { id: 'little-orrin-landing', tier: 'trail', w: 1.4, line: [[264.4, 86.6], [267.4, 86.6]], s: 'gravel' }, { id: 'kettle-landing', tier: 'trail', w: 1.4, line: [[361.6, 80.2], [357.9, 80.2]], s: 'gravel' },
+  { id: 'little-orrin-landing', tier: 'trail', w: 1.4, line: [[264.4, 86.6], [267.4, 86.6]], s: 'gravel' }, { id: 'kettle-boat-path', tier: 'trail', w: 1.4, line: [[361.6, 80.2], [357.9, 80.2]], s: 'gravel' },
   { id: 'temple-path', tier: 'trail', w: 1.4, line: [[290.4, 76.4], [293.4, 76.6]], s: 'gravel' },
   { id: 'kettle-landing', tier: 'trail', w: 1.4, line: [[338.6, 79], [336.4, 78.8], [335.2, 79.2]], s: 'gravel' },
   { id: 'steam-path', tier: 'trail', w: 1.3, line: [[331.2, 83.8], [331.2, 82.6]], s: 'gravel' },
