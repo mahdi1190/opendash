@@ -5,16 +5,15 @@
      spin: [ax,ay,az]  radians a second round the mesh's own origin
      sway: amount      radians, to and fro round `axis` ('x' unless given): the origin is where it hangs or stands
      neither           stays still (glass, water)
-   Hand-carved and mended: colours pass through earth() (duller, deeper; o.pure keeps the one silly accent bright) and every
+   Hand-carved and mended: colours pass through earth() (the storybook's paints; o.pure keeps the one silly accent bright) and every
    finished thing through crook(), which leans and bends it a little. A different o.seed gives a different mend.
    ============================================================ */
 {
 const PARTS = V.PARTS = V.PARTS || {};
 const GRN = ['#5f9f45', '#7cb954', '#4c8b3d'], DEEP = ['#3f7d3c', '#5b9a48', '#33693a'], OAK = ['#b07f52', '#a07045', '#bd8f63', '#93673f'], DARK = ['#7c5437', '#6d482f', '#8a6042', '#5f3f29'], PALE = ['#d3c2a4', '#c4b193', '#ddcfb5', '#b5a284'];
 const ROCKS = ['#cbc3b3', '#bcb3a1', '#d6cfc1', '#aea593'], IRON = '#424a52', IRON2 = '#5d6770', BRASS = '#dba63c', CREAM = '#f7efdf', STRAW = ['#e2bf68', '#d2ab52', '#ecce80'], MOSSY = '#86ad4c', AQUA = '#63b9d6', FOAM = '#dff4f8', SNOWY = '#f3f7fc', CORD = '#dcc896';
-const _hsl = {}, _ec = new THREE.Color(), _done = new Map();
-/** A colour left out in the weather. */
-const earth = (c) => { let e = _done.get(c); if (!e) { _ec.set(c).getHSL(_hsl, THREE.SRGBColorSpace); const { h, s, l } = _hsl; _ec.setHSL(h, s * (h > .2 && h < .45 ? .66 : .8), l * .9 - (l > .85 ? .02 : 0), THREE.SRGBColorSpace); _done.set(c, e = '#' + _ec.getHexString()); } return e; };
+/** The colour it is painted. */
+const earth = (c) => c;
 /** The lean and bend of a thing: the same for the same id, nothing at the foot (nor at a fence's ends, so runs still join). */
 function crook(id, a, ends) { const R = rng('crook' + id), s = R() * 40, lx = (R() - .5) * a * 1.6, lz = (R() - .6) * a, f = (u, v) => (noise(u + s, v + s) - .5) * 2; return (x, y, z) => { const g = a * sstep(0, .25, y) * (ends ? 1 - Math.pow(Math.min(1, Math.abs(x) * 2), 4) : 1); if (!g) return [x, y, z]; const l = g / a; return [x + g * f(y * 2.3, z * 1.1) + lx * y * l, y + g * .7 * f(x * 2.4 + 9, z * 2.1), z + g * .8 * f(y * 2.1 + 5, x * 1.2 + 7) + lz * y * l]; }; }
 const bends = {}, weather = (k) => { const raw = Kit.prototype.raw; V.hands(k, { raw(p, n, i, c, o) { return raw.call(this, p, n, i, o && (o.pure || o.glow) ? c : earth(c), o && o.top && !o.pure ? Object.assign({}, o, { top: earth(o.top) }) : o); } }); return k; };

@@ -20,7 +20,7 @@ function _nowShore() {
 function _nowCtx() {
   const m = gardenHere(), K = gardenSkyClock(), day = _gdToday(), seed = day + '|' + Math.floor(K.hour / 3) + '|' + _now.turn; let tod = K.dark ? 'night' : 'day', wet = false; try { const N = adNow(m); tod = N.tod || tod; wet = !!(N.sky && (N.sky.rain || N.sky.wet)); } catch (e) { /* the hour alone */ }
   const near = (L) => L.map(q => Object.assign({ far: _nowFar(q.x, q.y) }, q)).sort((a, b) => a.far - b.far);
-  return { m, x: _gw.px, y: _gw.py, K, tod, hour: K.hour, day, seed, wet, clear: K.cover < .45, season: gardenSeasonNow(), icy: vnIcy(), friends: gardenMapFriends(), near, pick: (L, salt) => L.length ? L[gardenHash(seed + '|' + (salt || '')) % L.length] : null };
+  return { m, x: _gw.px, y: _gw.py, K, tod, hour: K.hour, day, seed, wet, clear: K.cover < .45, season: gardenSeasonNow(), icy: vnFrozen(), friends: gardenMapFriends(), near, pick: (L, salt) => L.length ? L[gardenHash(seed + '|' + (salt || '')) % L.length] : null };
 }
 /* ---------- the games in the halls: [what you do, why today] ---------- */
 const NOW_GAME = Object.freeze({
