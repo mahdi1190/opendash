@@ -11,7 +11,7 @@ function placeItem(key, kind, id, node, x, y, o) {
   o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.multiplyScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); (o.moves ? S.things : cellFor(x, y * ZS)).add(node);
   const b = new THREE.Box3().setFromObject(node); node.traverse(n => { const l = n.userData.leaves; if (!l) return; delete n.userData.leaves; for (const m of l) { m.matrixAutoUpdate = false; n.add(m); m.updateMatrixWorld(true); } }); for (const p of o.parts || []) { p.live = !!(p.spin || p.sway || p.flicker || p.night || p.frame); if (p.live) p.node.traverse(n => { n.matrixAutoUpdate = true; }); } const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12, floor: o.floor || 0 }; if (V.seesFloor && !V.seesFloor(it.floor)) node.visible = false;   // (made while you are on another floor: it waits for you)
   if (node.parent && node.parent.isCell) node.parent.box.union(it.box);
-  W3.items.set(key, it); if (!o.moves) { V.pageItem(it, o.parts); V.melt.comes(node); } return it;
+  W3.items.set(key, it); W3.put = (W3.put || 0) + 1; if (!o.moves) { V.pageItem(it, o.parts); V.melt.comes(node); } return it;
 }
 /* What stands still is kept in blocks of 14 units, so that a block nobody sees is passed over whole, by the picture and by the sun's: of a thousand things a fifth is in view. */
 const CELLS = W3.cells = new Map(), CELL = 14, _cf = new THREE.Frustum(), _cs = new THREE.Frustum(), _cm = new THREE.Matrix4(), _cb = new THREE.Box3();
