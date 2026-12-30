@@ -97,7 +97,7 @@ if (!V.tool) V.tool = VB.tool;
 /* ---------- specks: one cloud of cards for every puff, drop, chip, leaf and spark ---------- */
 const N = 760, st = 14, PA = new Float32Array(N * 16), DR = new Float32Array(N * 11); let pn = 0, rr = 0;
 const KIND = {   // shape 0 soft, 1 drop, 2 chip, 3 leaf, 4 spark, 5 note. g gravity, drag, size, grow, life, up/out speed, a opacity
-  dust: { s: 0, g: -.12, drag: 3.2, size: .1, grow: 2.2, life: .85, up: .45, out: .75, a: .5, c: ['#c8b48e', '#b8a17a', '#d8c9a8'] }, soil: { s: 2, g: 7, drag: .4, size: .03, grow: 0, life: .8, up: 2.1, out: .9, a: 1, c: ['#5a3f2a', '#6e4e34', '#43301f'], stop: 1 },
+  dust: { s: 0, g: -.12, drag: 3.2, size: .07, grow: 1.7, life: .75, up: .4, out: .7, a: .36, c: ['#a8967a', '#9a886a', '#b5a88c'] }, soil: { s: 2, g: 7, drag: .4, size: .03, grow: 0, life: .8, up: 2.1, out: .9, a: 1, c: ['#5a3f2a', '#6e4e34', '#43301f'], stop: 1 },
   drop: { s: 1, g: 8.5, drag: .1, size: .017, grow: 0, life: .9, up: 1.7, out: .7, a: .85, c: ['#bfe2f0', '#8fc6df', '#e6f6fb'], stop: 1, splash: 1 }, chip: { s: 2, g: 6.5, drag: .5, size: .026, grow: 0, life: .9, up: 1.9, out: 1.1, a: 1, c: ['#b5865c', '#d9b98a', '#8a5e3a'], stop: 1 },
   leaf: { s: 3, g: .9, drag: 1.9, size: .05, grow: 0, life: 2.4, up: 1.1, out: .9, a: 1, c: ['#6aa84b', '#4f8d3d', '#8fb455'], sway: 1, stop: 1 }, petal: { s: 3, g: .7, drag: 1.9, size: .036, grow: 0, life: 2.4, up: 1.1, out: .8, a: 1, c: ['#ffd9e4', '#ff9ac2', '#fff'], sway: 1, stop: 1 },
   spark: { s: 4, g: -.25, drag: 2, size: .05, grow: -.6, life: .9, up: .8, out: .9, a: 1, c: ['#ffd98a', '#ffb65c', '#fff2c8'] }, ember: { s: 4, g: -1.1, drag: .8, size: .028, grow: -.5, life: 1.3, up: .7, out: .22, a: 1, c: ['#ff9a3c', '#ffd27a', '#ff6a2a'], sway: 1 },
