@@ -6,11 +6,11 @@ const row = (kind, a, b, n, s = 1) => Array.from({ length: n }, (_, i) => [kind,
 
 export const PATHS = [
   { id: 'boathouse-step', tier: 'trail', w: 1.5, line: [[266.4, 74], [267.2, 73.8]] },
-  { id: 'little-orrin-landing', tier: 'trail', w: 1.4, line: [[264.4, 86.6], [267.4, 86.6]], s: 'gravel' },
+  { id: 'little-orrin-landing', tier: 'trail', w: 1.4, line: [[264.4, 86.6], [267.4, 86.6]], s: 'gravel' }, { id: 'kettle-landing', tier: 'trail', w: 1.4, line: [[361.6, 80.2], [357.9, 80.2]], s: 'gravel' },
   { id: 'temple-path', tier: 'trail', w: 1.4, line: [[290.4, 76.4], [293.4, 76.6]], s: 'gravel' },
   { id: 'kettle-landing', tier: 'trail', w: 1.4, line: [[338.6, 79], [336.4, 78.8], [335.2, 79.2]], s: 'gravel' },
   { id: 'steam-path', tier: 'trail', w: 1.3, line: [[331.2, 83.8], [331.2, 82.6]], s: 'gravel' },
-  { id: 'meadow-steps', tier: 'trail', w: 1.5, line: [[349.4, 110], [347.6, 107.6], [346.6, 105]] },
+  { id: 'meadow-steps', tier: 'trail', w: 1.5, line: [[349.4, 110], [347.6, 107.6], [346.5, 105], [346.2, 103.7]] },
   
   { id: 'pine-stair', tier: 'trail', w: 1.4, line: [[314, 52], [313, 49.4], [310.4, 47.6]], steps: 1 },
   { id: 'picnic-turn', tier: 'trail', w: 1.4, line: [[262.4, 111], [260, 112], [258.4, 113.6]] }];
