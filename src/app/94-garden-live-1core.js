@@ -501,6 +501,7 @@ function gardenLiveOnEvent(d) {
     }).catch(() => {});
     return;
   }
+  if (ev.w && ev.k !== 'state') _gll.wordAt = Date.now();   // clock-ok: when a friend's word last came, by whichever road (94-garden-live-8rtc.js gardenRoad)
   if (_gll.role === 'visit' && typeof _glvEvent === 'function') { try { _glvEvent(ev); } catch (e) { console.error('[garden-live]', e); } }
   else if (_gll.role === 'host' && typeof _glhEvent === 'function') { try { _glhEvent(ev); } catch (e) { console.error('[garden-live]', e); } }
 }

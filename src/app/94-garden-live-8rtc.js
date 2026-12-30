@@ -14,7 +14,7 @@
    Quiet for a moment (a stop of either page, a gap in the line): the channel is kept, and what is said goes by the relay until it is heard
    again ("quiet", "back" to the server). It used to go on into the silent channel for nine seconds, then the channel was thrown away.
    ============================================================ */
-const _GLPTP = Object.freeze({ gatherMs: 2500, afterMs: 600, moreMs: 60, moreMax: 24, guess: 8, tickMs: 500, pingMs: 2000, asideMs: 1200, ownMs: 1500, deadMs: 45000, quietMs: 3200, mendMs: 4000, beatMs: 5000, sayMs: 6000, sayTries: 5, stuck: 1024 * 1024, late: 16 * 1024, twice: 1150, sdp: 2600, inMax: 600, batch: 24, batchBytes: 48 * 1024 });
+const _GLPTP = Object.freeze({ gatherMs: 2500, afterMs: 600, moreMs: 60, moreMax: 24, guess: 8, tickMs: 500, pingMs: 2000, asideMs: 1200, ownMs: 1500, deadMs: 45000, quietMs: 3200, mendMs: 4000, mendSoonMs: 900, saySilentMs: 2500, beatMs: 5000, sayMs: 6000, sayTries: 5, stuck: 1024 * 1024, late: 16 * 1024, twice: 1150, sdp: 2600, inMax: 600, batch: 24, batchBytes: 48 * 1024 });
 const _glptp = { by: new Map(), fast: new Set(), road: new Map() };   // friend id -> the channel to them; road: what the server last said of it
 function gardenRtcFast(f) { return f === undefined ? _glptp.fast.size > 0 : _glptp.fast.has(f); }
 function gardenRtcInfo() { return [..._glptp.by.values()].map(C => ({ f: C.f, open: C.open, rtt: C.rtt })); }
@@ -23,10 +23,12 @@ function gardenRoad(f) {
   const who = f ? [f] : _gll.role === 'visit' ? [_glv.fid] : [...new Set([..._gll.actors.values()].map(A => A.f).filter(Boolean))];
   let out = null;
   for (const id of who) {
-    const R = _glptp.road.get(id) || {}, C = _glptp.by.get(id), on = !!(R.on || R.direct), first = String((typeof _gscFirst === 'function' && _gscFirst(id)) || 'your friend');
-    const ms = R.on ? (C && C.rtt) || 0 : R.direct ? 0 : R.relay || (_gll.role === 'visit' && typeof _ow !== 'undefined' && _ow.known && _ow.rtt) || 0;
-    const q = { f: id, on, st: R.st || 'idle', ms: ms < 100 ? Math.round(ms) : Math.round(ms / 10) * 10, note: on ? 'Your two computers talk straight to each other.' : gardenRoadWhy(R, first) };
-    q.text = (on ? 'Direct' : 'Through the relay') + (q.ms ? ', ' + q.ms + ' ms' : '');
+    const R = _glptp.road.get(id) || {}, C = _glptp.by.get(id), mute = !!(C && C.open && C.quiet && Date.now() - C.heard > _GLPTP.saySilentMs), on = !!((R.on && !mute) || R.direct),   // clock-ok: how long the channel has been silent
+      first = String((typeof _gscFirst === 'function' && _gscFirst(id)) || 'your friend');
+    const ms = R.on && !mute ? (C && C.rtt) || 0 : R.direct ? 0 : R.relay || (_gll.role === 'visit' && typeof _ow !== 'undefined' && _ow.known && _ow.rtt) || 0;
+    const q = { f: id, on, st: mute ? 'try' : R.st || 'idle', ms: ms < 100 ? Math.round(ms) : Math.round(ms / 10) * 10, note: on ? 'Your two computers talk straight to each other.' : mute ? 'The direct connection went quiet: a computer went to sleep, or changed its network. A new way is being looked for, by itself.' : gardenRoadWhy(R, first) };
+    q.text = mute && !on && !(Date.now() - (_gll.wordAt || 0) < _GLPTP.saySilentMs) ? 'Reconnecting…' :   // clock-ok: does the relay carry them meanwhile
+      (on ? 'Direct' : 'Through the relay') + (q.ms ? ', ' + q.ms + ' ms' : '');
     if (!out || (out.on && !q.on) || (out.on === q.on && q.ms > out.ms)) out = q;
   }
   return out;
@@ -56,6 +58,7 @@ function gardenRtcEvent(ev) {
   if (ev.e === 'env') { if (C && C.i === ev.i) _glptpOut(C, ev); return; }
   if (ev.e === 'close') { if (C && (!ev.i || C.i === ev.i)) { if (!C.open) _glptpSay(C, 'down', { why: _glptpWhy(C) }).catch(() => {}); _glptpClose(C); } return; }   // (their side gave up first: what this one saw is worth keeping)
   if (ev.e === 'answer') { if (C && C.i === ev.i) _glptpTheirs(C, _glptpUnpack(ev.d, 'answer')).catch(() => _glptpFail(C)); return; }
+  if (ev.e === 'mend') { if (C && C.i === ev.i && C.quiet) _glptpMend(C, true); return; }   // (the relay's road is new: what was said about a new way before may have gone with the old one)
   if (ev.e === 'more') { if (C && C.i === ev.i) _glptpMoreIn(C, ev.d).catch(() => { /* what they said is no use: the rest may be */ }); return; }
   const mine = ev.e === 'start' ? _gll.role === 'visit' && _glv.fid === ev.f : ev.e === 'offer' && _gll.role === 'host' && _glh.on;
   if (!mine || (C && C.i === ev.i)) return;   // (it is said again until this page answers)
@@ -126,12 +129,12 @@ async function _glptpMoreIn(C, d) {
   if (typeof o.a === 'string' && C.offers && C.pc.signalingState === 'have-local-offer') await _glptpTheirs(C, { type: 'answer', sdp: o.a });
   for (const c of Array.isArray(o.c) ? o.c.slice(0, 8) : []) if (typeof c === 'string' && c.length < 300 && /^candidate:/.test(c)) { if (C.known) _glptpTry(C, c); else if (C.wait.length < _GLPTP.moreMax) C.wait.push(c); }
   if (C.known) _glptpGuess(C);
-  if (o.r === 1 && C.offers) _glptpMend(C);
+  if (o.r === 1 && C.offers) _glptpMend(C, true);
 }
 /** The channel is quiet, or this computer is on another network now: look for a new way to the same page. The visitor offers it, the host asks for it. */
-function _glptpMend(C) {
+function _glptpMend(C, soon) {
   const t = Date.now();   // clock-ok: spacing
-  if (C.gone || !C.open || C.v !== 2 || t - C.mendAt < _GLPTP.mendMs) return;
+  if (C.gone || !C.open || C.v !== 2 || t - C.mendAt < (soon ? _GLPTP.mendSoonMs : _GLPTP.mendMs)) return;
   C.mendAt = t; C.mends = (C.mends || 0) + 1;
   if (!C.offers) { _glptpMore(C, { r: 1 }); return; }
   (async () => { await C.pc.setLocalDescription(await C.pc.createOffer({ iceRestart: true })); _glptpMore(C, { o: _glptpBare(C.pc.localDescription.sdp) }); })().catch(() => { /* the silence ends it */ });
@@ -235,7 +238,7 @@ function _glptpClose(C, now) {
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('pagehide', () => { for (const C of [..._glptp.by.values()]) _glptpClose(C, true); });   // (their page sees it at once, not after the silence)
 /** This computer is on another network now (wifi to cable, a VPN on or off, back from sleep): the channels that stand look for a new way, the others are tried now. */
 function _glptpNet() {
-  for (const C of _glptp.by.values()) _glptpMend(C);
+  for (const C of _glptp.by.values()) { _glptpMend(C); _glptpSay(C, 'net').catch(() => {}); }   // (their server asks its socket to the relay as well: the new way is arranged over it)
   _glptpSeek();
 }
 /** No channel to somebody who had one, or may have one: try now, not when its turn comes. */
