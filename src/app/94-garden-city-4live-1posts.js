@@ -41,7 +41,7 @@ function _ctyWay(x, y) {
 /** How far everybody of L ([[x, y]..], who stand together) goes to be out of the way: [dx, dy], [0, 0] when they are, or null when there is no room. */
 function _ctyOff(L, free) {
   const way = (dx, dy) => L.some(p => _ctyWay(p[0] + dx, p[1] + dy)); if (!way(0, 0)) return [0, 0];
-  for (let r = .4; r < 4.6; r += .3) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, dx = Math.cos(a) * r, dy = Math.sin(a) * r / .8; if (way(dx, dy) || L.some(p => !_ctyFoot(p[0] + dx, p[1] + dy, .3) || !_ctyFoot(p[0] + dx / 2, p[1] + dy / 2) || free && !free(p[0] + dx, p[1] + dy))) continue; return [dx, dy]; } return null;
+  for (let r = .4; r < 4.6; r += .3) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, dx = Math.cos(a) * r, dy = Math.sin(a) * r / .8; if (way(dx, dy) || L.some(p => !_ctyMap(p[0] + dx, p[1] + dy, .3) || !_ctyMap(p[0] + dx / 2, p[1] + dy / 2) || free && !free(p[0] + dx, p[1] + dy))) continue; return [dx, dy]; } return null;
 }
 /** A place to stand by (x, y): there, or a step aside. */
 function _ctyAside(x, y) { const k = Math.round(x * 100) * 65536 + Math.round(y * 100); let p = _cta.of === cityHomes() ? _cta.had.get(k) : null; if (!p) { const o = _ctyOff([[x, y]]); p = o ? [x + o[0], y + o[1]] : [x, y]; _cta.had.set(k, p); } return p; }

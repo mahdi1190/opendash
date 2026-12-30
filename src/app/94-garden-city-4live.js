@@ -30,6 +30,7 @@ const _ctl = { iso: '', plan: null, days: new Map(), legs: new Map(), G: null, r
 
 /* ---------- the clock ---------- */
 function cityClock() {
+  _ctyNews();
   const V = typeof window !== 'undefined' && window.Vale3D, now = typeof _gdNow === 'function' ? _gdNow() : 0; let c = _ctl.ck; const abroad = typeof _gdv !== 'undefined' && !!_gdv.on;
   // the garden's hour goes by whole minutes: the seconds are put on here, or everybody would stand still for a minute and then jump. On a visit it is the day and hour of the friend's town.
   if (!c || now < c.n || now - c.n > 2000 || Math.floor(now / 6e4) !== Math.floor(c.n / 6e4) || c.abroad !== abroad) {
@@ -43,7 +44,7 @@ function cityClock() {
    Its corners stand on the map's own ground (the walking field and the things of its list, not your garden's), so every player has the same net.
    Making it takes a while: cityTick does it a little at a time; whoever asks before it is done gets it finished there and then. */
 function _ctyGraph() {
-  const C = cityPlan(); if (_ctl.G && _ctl.G.C === C) return _ctl.G; if (!_ctl.make || _ctl.make.C !== C) { _ctl.make = _ctyNet(C); _ctl.make.C = C; } for (;;) { const q = _ctl.make.next(); if (q.done) { _ctl.make = null; _ctl.routes.clear(); return _ctl.G = q.value; } }
+  _ctyNews(); const C = cityPlan(); if (_ctl.G && _ctl.G.C === C) return _ctl.G; if (!_ctl.make || _ctl.make.C !== C) { _ctl.make = _ctyNet(C); _ctl.make.C = C; } for (;;) { const q = _ctl.make.next(); if (q.done) { _ctl.make = null; _ctl.routes.clear(); return _ctl.G = q.value; } }
 }
 /** Some of the net, ms at a time: is it done? */
 function _ctyReady(ms) { const C = cityPlan(); if (_ctl.G && _ctl.G.C === C) { if (_ctq.C === C && _ctq.L) return true; if (!_ctq.make || _ctq.of !== C) { _ctq.make = _ctyPostsMake(C); _ctq.of = C; } const t0 = performance.now(); do { if (_ctq.make.next().done) return true; } while (performance.now() - t0 < ms); return false; } if (!_ctl.make || _ctl.make.C !== C) { _ctl.make = _ctyNet(C); _ctl.make.C = C; } const t0 = performance.now(); do { const q = _ctl.make.next(); if (q.done) { _ctl.make = null; _ctl.routes.clear(); _ctl.G = q.value; return false; } } while (performance.now() - t0 < ms); return false; }
@@ -54,7 +55,7 @@ function* _ctyNet(C) {
   const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }, H = new Map();
   for (const l of C.lots || []) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of l.poly) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); } const h = { P: l.poly, x0, y0, x1, y1 }; for (let i = Math.floor(x0 / 6); i <= Math.floor(x1 / 6); i++) for (let j = Math.floor(y0 / 6); j <= Math.floor(y1 / 6); j++) { const k = i * 4096 + j; (H.get(k) || H.set(k, []).get(k)).push(h); } }
   const more = _ctyKept(C) ? 0 : .06;   // (the net that is kept is written down in rounded numbers: made with a little more room than it is walked with)
-  const solid = (x, y) => (H.get(key(x, y)) || []).some(h => x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1 && inside(h.P, x, y)), Q4 = 4, W4 = 1540, seen = new Uint8Array(W4 * W4), open = (x, y, m, e) => _ctyFoot(x, y, m || .2, e) && !solid(x, y) /* (just there: rounded to a quarter of a cell a way went through the edge of a lamp or a bin) */, openQ = (x, y) => { const i = Math.round(y * Q4) * W4 + Math.round(x * Q4), v = seen[i]; if (v) return v === 1; const o = _ctyFoot(Math.round(x * Q4) / Q4, Math.round(y * Q4) / Q4, .2, more) && !solid(x, y); seen[i] = o ? 1 : 2; return o; };   // (asked again and again: kept by the quarter of a cell)
+  const solid = (x, y) => (H.get(key(x, y)) || []).some(h => x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1 && inside(h.P, x, y)), Q4 = 4, W4 = 1540, seen = new Uint8Array(W4 * W4), open = (x, y, m, e) => _ctyMap(x, y, m || .2, e) && !solid(x, y) /* (just there: rounded to a quarter of a cell a way went through the edge of a lamp or a bin) */, openQ = (x, y) => { const i = Math.round(y * Q4) * W4 + Math.round(x * Q4), v = seen[i]; if (v) return v === 1; const o = _ctyMap(Math.round(x * Q4) / Q4, Math.round(y * Q4) / Q4, .2, more) && !solid(x, y); seen[i] = o ? 1 : 2; return o; };   // (asked again and again: kept by the quarter of a cell)
   const clear = (ax, ay, bx, by, m) => { const l = Math.hypot(bx - ax, by - ay), n = Math.ceil(l / .15); let i = 1, e = n; if (n > 1) { const h = Math.ceil(.7 / l * n); if (!open(ax, ay, m, more)) i += h; if (!open(bx, by, m, more)) e -= h; }   /* (who leans on a wall or stands at a stall steps away from it first) */ for (; i < e; i++) if (!open(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, m, more)) return false; return true; };
   /** Round whatever is in the way: the corners of a short way over the ground from a to b, both left out. null: there is none near. */
   const round = (ax, ay, bx, by, lim) => {
@@ -75,23 +76,35 @@ function* _ctyNet(C) {
   if (!kept) for (let i = 0, m = N.length; i < m; i++) { let n = 0; for (const [d, j] of near(N[i].x, N[i].y, 9)) { if (n > 3) break; if (root(i) === root(j)) continue; n++; way(i, j, 900); } yield; }
   const G = { C, N, near, clear, solid, open, round, root, on: new Map() }, size = new Map(); for (let i = 0; i < N.length; i++) { const r = root(i); size.set(r, (size.get(r) || 0) + 1); } G.big = (i) => size.get(root(i)) || 0; if (kept) for (const q of kept.on) G.on.set(q[0], q.length > 1 ? { n: q[1], P: q[2] } : null); return G;
 }
-/** Is this spot of the map's own ground free to stand on, with m to spare at the edges? (Without the map, in a tool, everything is.) */
+/** Is this spot free to stand on, with m to spare at the edges, as everything stands just now (what is built in this garden, the stalls of the day)? For a step aside on the spot. (Without the map, in a tool, everything is.) */
 function _ctyFoot(x, y, m, more) { if (typeof _m6Data !== 'function' || GARDEN_WORLD.v < 7) return true; const L = _m6Data(), k = Math.min(GARDEN_WORLD.cols, GARDEN_WORLD.rows) - 1; if (x < 1 || y < 1 || x > k || y > k) return false; return _m6In(L, 0, x, y) >= (m || .17) && !_m6Hit(L, 0, x, y, .17 + (more || 0), .11 + (more || 0)); }
-function _ctyOpen(x, y) { return _ctyFoot(x, y) && !_ctyGraph().solid(x, y); }
+/** The same by the map alone, with its trees: not what a garden has built or felled, nor what stands in the street for a day. Everybody's walks and stops are worked out from this, whenever and wherever they are:
+ *  a page that worked some out in its own garden, and then came to a friend's, had people walking other streets than the friend saw. */
+function _ctyMap(x, y, m, more) {
+  if (typeof _m6Data !== 'function' || GARDEN_WORLD.v < 7) return true; const L = _m6Data(), k = Math.min(GARDEN_WORLD.cols, GARDEN_WORLD.rows) - 1; if (x < 1 || y < 1 || x > k || y > k) return false; if (_m6Sdf(L.base || L.full, x, y) < (m || .17)) return false;
+  const l = L.at[0][Math.floor(y) * GARDEN_WORLD.cols + Math.floor(x)], z = y * .8, g = (.17 + .11 * .8 + (more || 0) * 1.8) / 2 + .02, on = (b) => { const dx = x - b.x, dz = z - b.z; return b.round ? dx * dx + dz * dz < (Math.max(b.hx, b.hz) + g) ** 2 : Math.abs(dx * b.c - dz * b.s) < b.hx + g && Math.abs(dx * b.s + dz * b.c) < b.hz + g; };
+  if (l) for (const b of l) if (!b.fo && on(b)) return false; if (typeof _fosFell !== 'undefined' && _fosFell.size) for (const b of _fosFellAt().get(Math.floor(y) * GARDEN_WORLD.cols + Math.floor(x)) || []) if (on(b)) return false; return true;
+}
+/** The 3D side has set the map's trees out (again): whatever was worked out before that is worked out anew, or it would stay as the page happened to find it. */
+function _ctyNews() {
+  const k = typeof _fos !== 'undefined' && _fos.grew || 0; if (_ctl.grew === k) return; _ctl.grew = k; _ctl.G = _ctl.make = _ctl.job = null; for (const M of [_ctl.legs, _ctl.about, _ctl.routes]) M.clear(); _ctyWalls = new WeakMap(); _ctyDoorPts = new WeakMap(); _ctyCors.H = null; _cta.of = null; Object.assign(_ctq, { C: null, L: null, make: null, of: null });
+}
+function _ctyOpen(x, y) { return _ctyMap(x, y) && !_ctyGraph().solid(x, y); }
 /** The makings below come in two forms: the one with a star stops now and then (cityTick goes on with it in the next picture), the plain one runs it to its end. */
 const _ctyRun = (g) => { for (;;) { const q = g.next(); if (q.done) return q.value; } };
 /** The corner of the net a point belongs to, and the way there: {n, P: corners between}, or null when there is no way. */
 const _ctyOn = (x, y) => _ctyRun(_ctyOnBy(x, y));
 function* _ctyOnBy(x, y) {
-  const G = _ctyGraph(), k = Math.round(x * 4) * 4096 + Math.round(y * 4), had = G.on.get(k); if (had !== undefined) return had; const L = G.near(x, y, 12), N = G.N; let r = null; for (let i = 0; i < L.length && i < 10 && !r; i++) if (G.big(L[i][1]) > 11 && G.clear(x, y, N[L[i][1]].x, N[L[i][1]].y)) r = { n: L[i][1], P: [] };
-  for (let i = 0, t = 0; i < L.length && t < 3 && !r; i++) if (G.big(L[i][1]) > 11) { t++; yield; const P = G.round(x, y, N[L[i][1]].x, N[L[i][1]].y, 900); if (P) r = { n: L[i][1], P }; } G.on.set(k, r); return r;
+  const G = _ctyGraph(), k = Math.round(x * 4) * 4096 + Math.round(y * 4), had = G.on.get(k); if (had !== undefined) return had; const kx = Math.round(x * 100) * 65536 + Math.round(y * 100), own = G.onx || (G.onx = new Map()), had1 = own.get(kx); if (had1 !== undefined) return had1;   /* (kept for this very point: by the quarter of a cell the one who asked first answered for the next, and on two pages it is not the same one who asks first) */ const L = G.near(x, y, 12), N = G.N; let r = null; for (let i = 0; i < L.length && i < 10 && !r; i++) if (G.big(L[i][1]) > 11 && G.clear(x, y, N[L[i][1]].x, N[L[i][1]].y)) r = { n: L[i][1], P: [] };
+  for (let i = 0, t = 0; i < L.length && t < 3 && !r; i++) if (G.big(L[i][1]) > 11) { t++; yield; const P = G.round(x, y, N[L[i][1]].x, N[L[i][1]].y, 900); if (P) r = { n: L[i][1], P }; } own.set(kx, r); if (!_ctyKept(G.C)) G.on.set(k, r); return r;   // (what the build keeps, 94-garden-city-0solve.js, is by the quarter)
 }
 /** From corner to corner, the shortest way: a list of corners, or null. Kept both ways round. */
 function* _ctyViaBy(a, b) {
+  if (a > b) { const L = yield* _ctyViaBy(b, a); return L && L.slice().reverse(); }   // (always looked for from the same end: of two ways as long as one another everybody finds the same)
   const G = _ctyGraph(), k = a * 65536 + b, had = _ctl.routes.get(k); if (had !== undefined) return had; const N = G.N, n = N.length; if (!G.D) { G.D = new Float32Array(n); G.F = new Int32Array(n); G.M = new Int32Array(n); G.Z = new Int32Array(n); G.t = 0; } const D = G.D, F = G.F, M = G.M, Z = G.Z, B = N[b], K = [], I = []; let t = ++G.t; const est = (m) => Math.hypot(N[m].x - B.x, (N[m].y - B.y) * .8);
   const push = (v, m) => { let i = K.length; K.push(v); I.push(m); while (i) { const p = (i - 1) >> 1; if (K[p] <= v) break; K[i] = K[p]; I[i] = I[p]; i = p; } K[i] = v; I[i] = m; }, pop = () => { const r = I[0], v = K.pop(), m = I.pop(), l = K.length; if (l) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= l) break; if (c + 1 < l && K[c + 1] < K[c]) c++; if (v <= K[c]) break; K[i] = K[c]; I[i] = I[c]; i = c; } K[i] = v; I[i] = m; } return r; };
   const begin = () => { K.length = I.length = 0; D[a] = 0; M[a] = t; F[a] = -1; push(est(a), a); }; begin(); let ok = false, went = 0; while (K.length) { if (++went % 120 === 0) { yield; if (G.t !== t) { t = ++G.t; begin(); } }   /* (another search used the same tables meanwhile: from the start) */ const m = pop(); if (m === b) { ok = true; break; } if (Z[m] === t) continue; Z[m] = t; const to = N[m].to; for (let i = 0; i < to.length; i++) { const q = to[i][0], d = D[m] + to[i][1]; if (M[q] !== t || d < D[q]) { M[q] = t; D[q] = d; F[q] = m; push(d + est(q), q); } } }
-  let L = null; if (ok) { L = []; for (let m = b; m >= 0; m = F[m]) L.push(m); L.reverse(); } if (_ctl.routes.size > 6000) _ctl.routes.clear(); _ctl.routes.set(k, L); _ctl.routes.set(b * 65536 + a, L && L.slice().reverse()); return L;
+  let L = null; if (ok) { L = []; for (let m = b; m >= 0; m = F[m]) L.push(m); L.reverse(); } if (_ctl.routes.size > 6000) _ctl.routes.clear(); _ctl.routes.set(k, L); return L;
 }
 /** The way from one point to another, along the streets: [[x, y, w]], or null where there is none. */
 const _ctyRoute = (ax, ay, bx, by) => _ctyRun(_ctyRouteBy(ax, ay, bx, by));
@@ -108,9 +121,9 @@ function* _ctyWalkBy(ax, ay, bx, by, lane) {
 }
 
 /* ---------- one person's day ---------- */
-const _ctyDoorPts = new WeakMap();
+let _ctyDoorPts = new WeakMap();
 /** Where somebody stands who has just come out: before the door, on open ground. */
-const _ctyDoorPt = (h) => { const d = h.door, had = _ctyDoorPts.get(d); if (had) return had; let p = [d.x + d.nx * .7, d.y + d.ny * .7 / .8]; out: for (const a of [.7, .9, .55, 1.15, 1.45, 1.8]) for (const b of [0, .3, -.3, .6, -.6]) { const x = d.x + d.nx * a - d.ny * b, y = d.y + (d.ny * a + d.nx * b) / .8; if (_ctyFoot(x, y)) { p = [x, y]; break out; } } _ctyDoorPts.set(d, p); return p; };
+const _ctyDoorPt = (h) => { const d = h.door, had = _ctyDoorPts.get(d); if (had) return had; let p = [d.x + d.nx * .7, d.y + d.ny * .7 / .8]; out: for (const a of [.7, .9, .55, 1.15, 1.45, 1.8]) for (const b of [0, .3, -.3, .6, -.6]) { const x = d.x + d.nx * a - d.ny * b, y = d.y + (d.ny * a + d.nx * b) / .8; if (_ctyMap(x, y)) { p = [x, y]; break out; } } _ctyDoorPts.set(d, p); return p; };
 function _ctyHomeOf(id) { const r = cityResident(id); if (!r) return null; if (r.made) { const m = /^m-(.+)-\d$/.exec(id), h = cityHome(m[1]); return h && h.kind === 'shop' ? (cityHomes().find(q => q.keeper === id) || h) : h; } return cityHome(_cty.rows.get(id)._home || _cty.rows.get(id)._shop); }
 function _ctyShopOf(id) { const r = cityResident(id); if (!r) return null; if (r.made) { const h = cityHome(/^m-(.+)-\d$/.exec(id)[1]); return h && h.kind === 'shop' ? h : null; } return cityHome(_cty.rows.get(id)._shop); }
 /** The nearest house of a use, its room if it has one; one person keeps to the same one. */
@@ -141,7 +154,8 @@ function _ctyBy(s, k) {
 /* ---------- what they stop for ----------
    Nobody stops out in the open looking at nothing. Whoever waits does it by a house, the wall behind them and the street before them; before a shop some look
    in at its window. Whoever fetches something fetches it from where goods lie, and buys at a stall's own front. All from the kinds on the map. */
-const _CTY_GOODS = /^(barrels?-(?!organ)|crates-|yard-(sacks|barrels)|ld-(barrels|churn|woodhut|woodshed)|hand-cart|sack-barrow|cart$|fish-crates|baskets$|log-(pile|stack)|woodpile|haystack|rope-coil|net-winch)/, _ctyWalls = new WeakMap(), _ctyGds = { T: null, goods: [], stalls: [] };
+const _CTY_GOODS = /^(barrels?-(?!organ)|crates-|yard-(sacks|barrels)|ld-(barrels|churn|woodhut|woodshed)|hand-cart|sack-barrow|cart$|fish-crates|baskets$|log-(pile|stack)|woodpile|haystack|rope-coil|net-winch)/, _ctyGds = { T: null, goods: [], stalls: [] };
+let _ctyWalls = new WeakMap();
 /** The places to stop at by one house: [[x, y], with f: the point they look at]. */
 function _ctyWallBy(h) {
   let L = _ctyWalls.get(h); if (L) return L; L = []; const d = h.door, G = _ctyGraph(); if (d && d.nx != null) for (const e of [.2, 0]) if (!L.length) for (const s of [1, -1]) { const k = .95 + gardenHash('st' + h.id + s) % 5 / 10, look = h.kind === 'shop' && s > 0; for (const o of [.42, .55, .7]) { const p = [d.x + d.nx * o - d.ny * s * k, d.y + (d.ny * o + d.nx * s * k) / .8]; if (!G.open(p[0], p[1], .2, e) || _ctyWay(p[0], p[1])) continue; const w = look ? -1 : 1; p.f = [p[0] + d.nx * w, p[1] + d.ny * w / .8]; L.push(p); break; } }   /* (first with an elbow's room to whatever stands there: a table's stools are no part of its body) */ _ctyWalls.set(h, L); return L;
@@ -166,7 +180,7 @@ function _ctySee(x, y, fx, fy) {
   let b = null, bd = 2; const i = Math.floor(x / 4), j = Math.floor(y / 4); for (let u = i - 1; u <= i + 1; u++) for (let v = j - 1; v <= j + 1; v++) for (const q of _ctySeen.M.get(u * 1024 + v) || []) { const d = Math.hypot(q[0] - x, (q[1] - y) * .8) - q[2]; if (d < bd) { bd = d; b = q; } }
   if (b) return [b[0], b[1]];
   // nothing of that kind: whatever else stands there (a landmark, a house, water), told by where one cannot walk; close by a house one has it behind one and looks out
-  const G = _ctyGraph(); for (let r = .5; r < 3.1; r += .35) for (let k = 0; k < 12; k++) { const c = Math.cos(k * Math.PI / 6) * r, d = Math.sin(k * Math.PI / 6) * r / .8; if (G.open(x + c, y + d)) continue; const w = r < 1.1 && _ctyFoot(x + c, y + d, .2) ? -1 : 1; return [x + c * w, y + d * w]; }
+  const G = _ctyGraph(); for (let r = .5; r < 3.1; r += .35) for (let k = 0; k < 12; k++) { const c = Math.cos(k * Math.PI / 6) * r, d = Math.sin(k * Math.PI / 6) * r / .8; if (G.open(x + c, y + d)) continue; const w = r < 1.1 && _ctyMap(x + c, y + d, .2) ? -1 : 1; return [x + c * w, y + d * w]; }
   return [fx, fy];
 }
 /** Where to stand at it: before a stall's counter, or by goods on whichever side is free, facing it; null when nobody gets there. */
@@ -185,7 +199,7 @@ function* _ctyLegsMake(id, B, i, s, b, n, dt, j, k) {
   const L = [], prev = B[i ? i - 1 : B.length - 1], next = B[(i + 1) % B.length], r = b.who || cityResident(id), pass = !!b.who, R0 = _ctyRand('pace|' + id), pace = (r.age < 14 ? 1.9 : r.age > 66 ? .82 : 1.12) * (.9 + R0() * .22) * (b.out === 'round' ? .85 : b.out === 'haul' ? .92 : 1), side = R0() < .82 ? 1 : -1, lane = side * (.35 + R0() * .6), R = _ctyRand('legs|' + k), pick = (A) => A[Math.floor(R() * A.length)];
   const go = function* (t, p, q, prop, pose) { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < .1) return t; const W = yield* _ctyWalkBy(p[0], p[1], q[0], q[1], lane); if (!W) { L.push({ t0: t, t1: t + 40, room: 'street', stand: '' }); return t + 40; } const d = W.l / pace; L.push({ t0: t, t1: t + d, W, sp: pace, prop, pose }); return t + d; }, stay = (t, d, p, o) => { L.push(Object.assign({ t0: t, t1: t + d, x: p[0], y: p[1] }, o)); return t + d; }, done = () => { _ctl.legs.set(k, L); return L; };
   if (!b.out) { if (prev.h.lot !== b.h.lot && b.t0 > 1) yield* go(b.t0, _ctyDoorPt(prev.h), _ctyDoorPt(b.h)); return done(); }
-  const G = _ctyGraph(), out = b.out, home = b.at || _ctyDoorPt(_ctyHomeOf(id)), A = _ctyAbout(id, home), work = _ctyShopOf(id) || (pass ? null : _ctyHomeOf(id)), stall = out === 'sell' && _ctq.mind && _ctq.mind.get(id) || null, corner = (x) => { const m = G.N[A.nodes[gardenHash(id + '|' + b.k + '|' + x) % A.nodes.length]]; return m ? _ctyStopBy(A.by, m.x, m.y, gardenHash(id + 'w' + x), 13) || _ctyAside(m.x, m.y) : home; };
+  const G = _ctyGraph(), out = b.out, home = b.at || _ctyDoorPt(_ctyHomeOf(id)), A = _ctyAbout(id, home), work = _ctyShopOf(id) || (pass ? null : _ctyHomeOf(id)), stall = out === 'sell' && _ctyPosts() && _ctq.mind && _ctq.mind.get(id) || null, corner = (x) => { const m = G.N[A.nodes[gardenHash(id + '|' + b.k + '|' + x) % A.nodes.length]]; return m ? _ctyStopBy(A.by, m.x, m.y, gardenHash(id + 'w' + x), 13) || _ctyAside(m.x, m.y) : home; };
   const mind = stall ? [stall.g[0], stall.g[1], stall.fx, stall.fz / .8] : null;
   const anchor = (x) => pass ? _ctyDoorPt(A.shops[gardenHash(b.k + x) % A.shops.length]) : x <= 0 ? _ctyDoorPt(prev.h) : x >= n ? _ctyDoorPt(next.h) : out === 'sweep' ? _ctyDoorPt(work) : mind && out === 'sell' ? mind.slice(0, 2) : corner(x);
   yield; let t = b.t0 + j * dt, at = anchor(j); const t1 = t + dt, end = anchor(j + 1), homeAt = [null, 0], home1 = function* () { if (homeAt[0] !== at) { const W = yield* _ctyWalkBy(at[0], at[1], end[0], end[1], lane); homeAt[0] = at; homeAt[1] = W ? W.l / pace : 40; } return t1 - homeAt[1] - 1; }; if (pass) t = stay(t, R() * 60, at, { room: 'street', stand: '' });
