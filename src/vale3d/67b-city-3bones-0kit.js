@@ -27,7 +27,7 @@ C.unreached = (P, room) => {   // room: with that many pixels to spare round eve
   for (const [n, s] of Object.entries(P.stands)) if (n !== 'counter' && !near(s.X, s.Z)) bad.push('stand ' + n); for (const u of P.uses || []) if (!near(u.X, u.Z, .66)) bad.push('use ' + u.id); for (const i of P.items) if (i.key) { const x = Math.max(-P.W / 2 + .3, Math.min(P.W / 2 - .3, i.x)); if (!near(x, Math.max(i.z + .45, BK + .5)) && !near(x, Math.max(i.z, BK + .6))) bad.push('thing ' + i.key); }
   for (const g of P.gadgets || []) if (!near(g.x, Math.max(g.z + .4, BK + .6))) bad.push('gadget ' + g.id); for (const w of P.ways || []) if (!near(w.wall === 'b' ? w.x : P.W / 2 - .45, w.wall === 'b' ? BK + .6 : w.z, .3)) bad.push('way ' + w.id);   // (a door is reached when you stand at it, not a lamp's breadth away)
   if (!room && (P.ways || []).length) for (const q of C.unreached(P, 7)) if (q.startsWith('way ') && !bad.includes(q)) bad.push(q);
-  for (const q of more) if (!bad.includes(q)) bad.push(q);
+  bad.push(...more);   /* (behind a crack counts once, not reached at all twice) */
   for (const d of P.rise && P.rise.decks || []) if (d.walk !== 0 && !Q.some(k => X[k] > d.x0 && X[k] < d.x1 && Z[k] > d.z0 && Z[k] < d.z1 && Math.abs(hy[k] - d.y) < .02)) bad.push('deck ' + d.y); return bad;
 };
 
