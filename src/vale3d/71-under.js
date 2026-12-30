@@ -391,7 +391,7 @@ const footKey = (R, at) => R.id + '@' + at.join();
 let AH = null, ahT = 0; UND.first = null;
 UND.ahead = () => {
   if (V.t > ahT || ahT > V.t + 1) { ahT = V.t + .3; const Q = gardenUnder(), s = gardenLayer(), x = _gw.px, z = _gw.py * ZS; let b = null, bd = 30; if (Q) for (const l of gardenLinks()) { const [e, o] = l.b.layer === 1 ? [l.a, l.b] : [l.b, l.a]; if (o.layer !== 1 || e.layer !== s || !l.under) continue; const d = Math.hypot(e.x - x, e.y * ZS - z) - (AH && AH.id === l.id ? 3 : 0); if (d < bd) { bd = d; b = [l, o]; } } if (!b) AH = null; else if (!AH || AH.id !== b[0].id) { const R = Q.rooms.find(q => q.id === b[0].under); AH = R ? { id: b[0].id, R, at: [b[1].x, b[1].y * ZS].map(Math.round), d: bd } : null; } else AH.d = bd; UND.first = AH && AH.R; }
-  if (!AH || AH.d > 24 || !UND.root) return !!AH; const k = footKey(AH.R, AH.at); if (LT.of === k || about(AH.R).some(q => { const B = UND.rooms.get(q.id); return !B || !B.done; })) return true;
+  if (!AH || AH.d > 24 || !UND.root) return !!AH; const k = footKey(AH.R, AH.at); /* (its light is a tenth of a second's work and more: only for a stair you come close to, or you pay for every one you pass in the street) */ if (AH.d > 14 && LT.to !== k || LT.of === k || about(AH.R).some(q => { const B = UND.rooms.get(q.id); return !B || !B.done; })) return true;
   if (LT.to !== k || !LT.job) { see(AH.R); LT.job = relight(...AH.at); LT.to = k; UND.lit = UND.lamps.length; } const ms = V.mayTake('under-light', 1.6, 3); if (!ms) return true; const t = performance.now(); while (performance.now() - t < ms) if (LT.job.next().done) { LT.job = null; LT.of = k; break; } V.took(t); return true;
 };
 /** Who is at work on this room: whoever had begun it goes on with it. */
