@@ -7,13 +7,14 @@
      gardenRtcFast(f)       may walks go often? With no f: to anybody here
      gardenRtcInfo()        [{f, open, rtt}], for checks
      gardenRoad(f)          {on, st, ms, text, note}: the road to them and how long a word takes, for the sign (94-garden-live-8sync.js _glyPaint)
-   Two channels: r keeps order and loses nothing; u is for the steps of a walk, where only the newest matters.
+   Two channels: r keeps order and loses nothing; u is for the steps of a walk, where only the newest matters. One packet lost holds up everything in r
+   for a second, so what is small enough for one packet goes by u as well (ev.d): the first copy counts, the other is dropped by its id at their server.
    The offer goes at once and the addresses follow as they are found ("more", to a friend whose app takes them: ev.v 2); an older one gets one
    message with all of them. A channel that goes quiet, or a network that changed, gets a new way there (ICE restart) without being closed.
    Quiet for a moment (a stop of either page, a gap in the line): the channel is kept, and what is said goes by the relay until it is heard
    again ("quiet", "back" to the server). It used to go on into the silent channel for nine seconds, then the channel was thrown away.
    ============================================================ */
-const _GLPTP = Object.freeze({ gatherMs: 2500, afterMs: 600, moreMs: 60, moreMax: 24, guess: 8, tickMs: 500, pingMs: 2000, asideMs: 1200, ownMs: 1500, deadMs: 45000, quietMs: 3200, mendMs: 4000, beatMs: 5000, sayMs: 6000, sayTries: 5, stuck: 1024 * 1024, late: 16 * 1024, sdp: 2600, inMax: 600, batch: 24, batchBytes: 48 * 1024 });
+const _GLPTP = Object.freeze({ gatherMs: 2500, afterMs: 600, moreMs: 60, moreMax: 24, guess: 8, tickMs: 500, pingMs: 2000, asideMs: 1200, ownMs: 1500, deadMs: 45000, quietMs: 3200, mendMs: 4000, beatMs: 5000, sayMs: 6000, sayTries: 5, stuck: 1024 * 1024, late: 16 * 1024, twice: 1150, sdp: 2600, inMax: 600, batch: 24, batchBytes: 48 * 1024 });
 const _glptp = { by: new Map(), fast: new Set(), road: new Map() };   // friend id -> the channel to them; road: what the server last said of it
 function gardenRtcFast(f) { return f === undefined ? _glptp.fast.size > 0 : _glptp.fast.has(f); }
 function gardenRtcInfo() { return [..._glptp.by.values()].map(C => ({ f: C.f, open: C.open, rtt: C.rtt })); }
@@ -170,7 +171,8 @@ function _glptpOut(C, ev) {
   try {
     if (ev.u) { if (C.u.readyState === 'open' && C.u.bufferedAmount < _GLPTP.late) C.u.send(JSON.stringify(ev.env)); return; }
     if (C.r.bufferedAmount > _GLPTP.stuck) { _glptpFail(C); return; }
-    C.r.send(JSON.stringify(ev.env));
+    const s = JSON.stringify(ev.env); if (ev.d && s.length <= _GLPTP.twice && C.u.readyState === 'open' && C.u.bufferedAmount < _GLPTP.late) try { C.u.send(s); } catch (e) { /* the sure one goes */ }
+    C.r.send(s);
   } catch (e) { _glptpFail(C); }
 }
 function _glptpIn(C, s) {
