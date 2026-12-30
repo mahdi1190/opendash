@@ -30,6 +30,11 @@ function _grwhPut(A) {
   const id = A.inR, Q = _grm.m.get(A.w); if (Q && !Q.off && !(_grm.on && _grm.R && _grm.R.id === id)) { const T = A.rmT; _grmOff(A); if (id) { clearTimeout(A.rmT); A.rmT = T && 0; } }   // (they have left the room I am in: seen to the door)
   if (id) { if (A.rm !== id || A.rmT) { clearTimeout(A.rmT); A.rmT = 0; A.rm = id; _grmShow(A, true); _grmChipCheck(); } } else if (A.rm && !A.rmT) _grmOff(A);
 }
+/** You come in: whoever said last that they are in here stands where they said, at once. Their next word may be seconds away on a bad line, and corrects it. */
+function gardenRoomFill() {
+  if (!_grm.on || !_grm.R || !_grm.me) return; const id = _grm.R.id;
+  for (const A of _gll.actors.values()) { const v = A.inAt; if (A.me || !v || v.i !== id || A.rm !== id || A.rmT || A.inN != null && (A.inR !== id || v.tt !== A.inN) || _grm.m.has(A.w)) continue; const at = A.rmAt; gardenRoomHear(A, { ...v, e: 'at' }); A.rmAt = at; }   // (an old word stays old: rmAt)
+}
 /** A row of somebody's: the same as the word, should that not have come. */
 function _grwhRow(A, r) {
   const m = r && GRWH.row.exec(r.v); if (!m || !A || A.me || r.n === A.inN || _grwhOld(r.n, A.inN)) return; const was = A.rm, x = Number(m[2]), y = Number(m[3]), first = A.inN == null;
