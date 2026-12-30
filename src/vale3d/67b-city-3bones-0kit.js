@@ -18,6 +18,7 @@ C.bonesFor = (q) => { const S = C.SHOPS, on = (k) => Object.keys(B).filter(id =>
 const onStep = (P, x, z) => C.stepAt(P, x, z), level = (P, x, z) => C.floorY(P, x, z);
 /** Can everything be walked to? A bounded flood from the door over the floor's cells, by the same rules as your own feet (blocks, C.canStep): what cannot be reached, by name. */
 C.unreached = (P, room) => {   // room: with that many pixels to spare round everything (the way to a door on is no crack)
+  const more = !room && P.laid ? C.unreached(P, 5) : []; if (!room && P.laid && !more.length && !(P.ways || []).length) return more;   // (a room that is done, C.planOf: what is put in it afterwards leaves a way your feet find, no crack)
   const pad = room || 0, F0 = 40, DX = 11, DY = 7, x1 = Math.min(930, C.toPx(P, P.W / 2 - .28, 0).x), nx = Math.floor((x1 - F0) / DX) + 1, ny = 25, N = nx * ny, ok = new Uint8Array(N), hy = new Float32Array(N), X = new Float32Array(N), Z = new Float32Array(N), seen = new Uint8Array(N), Q = [];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = F0 + i * DX, y = 413 + j * DY, q = C.toRoom(P, x, y), k = j * nx + i; X[k] = q.x; Z[k] = q.z; hy[k] = C.floorY(P, q.x, q.z); ok[k] = (P.blocks || []).some(b => b[4] ? Math.abs(x - b[0]) < b[2] + pad && Math.abs(y - b[1]) < b[3] + pad * .7 : Math.hypot((x - b[0]) / (b[2] + pad), (y - b[1]) / (b[3] + pad * .7)) < 1) ? 0 : 1; }
   const at = (x, y) => [Math.max(0, Math.min(nx - 1, Math.round((x - F0) / DX))), Math.max(0, Math.min(ny - 1, Math.round((y - 413) / DY)))]; { const [a, b] = at(118, 545); for (let r = 0; r < 5 && !Q.length; r++) for (let j = -r; j <= r && !Q.length; j++) for (let i = -r; i <= r && !Q.length; i++) { const u = a + i, v = b + j, k = v * nx + u; if (u >= 0 && v >= 0 && v < ny && ok[k]) { seen[k] = 1; Q.push(k); } } }
@@ -26,6 +27,7 @@ C.unreached = (P, room) => {   // room: with that many pixels to spare round eve
   for (const [n, s] of Object.entries(P.stands)) if (n !== 'counter' && !near(s.X, s.Z)) bad.push('stand ' + n); for (const u of P.uses || []) if (!near(u.X, u.Z, .66)) bad.push('use ' + u.id); for (const i of P.items) if (i.key) { const x = Math.max(-P.W / 2 + .3, Math.min(P.W / 2 - .3, i.x)); if (!near(x, Math.max(i.z + .45, BK + .5)) && !near(x, Math.max(i.z, BK + .6))) bad.push('thing ' + i.key); }
   for (const g of P.gadgets || []) if (!near(g.x, Math.max(g.z + .4, BK + .6))) bad.push('gadget ' + g.id); for (const w of P.ways || []) if (!near(w.wall === 'b' ? w.x : P.W / 2 - .45, w.wall === 'b' ? BK + .6 : w.z, .3)) bad.push('way ' + w.id);   // (a door is reached when you stand at it, not a lamp's breadth away)
   if (!room && (P.ways || []).length) for (const q of C.unreached(P, 7)) if (q.startsWith('way ') && !bad.includes(q)) bad.push(q);
+  for (const q of more) if (!bad.includes(q)) bad.push(q);
   for (const d of P.rise && P.rise.decks || []) if (d.walk !== 0 && !Q.some(k => X[k] > d.x0 && X[k] < d.x1 && Z[k] > d.z0 && Z[k] < d.z1 && Math.abs(hy[k] - d.y) < .02)) bad.push('deck ' + d.y); return bad;
 };
 

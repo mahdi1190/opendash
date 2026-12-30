@@ -63,7 +63,7 @@ const tried = new Map(); let asking = null, ready = null; const ASKED = { asked:
 C.planSoon = function* (spec) {
   if (spec.own) return yield* planSteps(spec, null, 0); const k = C.planKey(spec); let i = C.TRIES && C.TRIES.get(k); if (i == null) i = tried.get(k); if (i == null) tried.set(k, i = yield* trying(spec)); const P = yield* planSteps(spec, boneOf(spec), i); delete P.lost; yield; return C.setRight(P);
 };
-C.planOf = (spec) => { if (asking) asking(spec); if (ready && !spec.own && ready.k === C.planKey(spec)) { const P = ready.P; ready = null; return P; } return whole(C.planSoon(spec)); };
+C.planOf = (spec) => { if (asking) asking(spec); if (ready && !spec.own && ready.k === C.planKey(spec)) { const P = ready.P; ready = null; P.laid = 1; return P; } const P = whole(C.planSoon(spec)); if (P) P.laid = 1; return P; };
 /** Before a door: ask() is whatever asks for the plan (cityRoomPlan). It is asked once for what the room is made from only, the plan is made from that in small steps, and lies ready when it is asked again. */
 C.planAhead = function* (ask) { let spec = null; asking = (s) => { spec = s; throw ASKED; }; try { ask(); } catch (e) { if (e !== ASKED) throw e; } finally { asking = null; } if (!spec || spec.own) return; const k = C.planKey(spec); yield; const P = yield* C.planSoon(spec); ready = { k, P }; };
 const planSteps = function* (spec, bone, salt) {
