@@ -91,7 +91,9 @@ V.parts.push({ name: 'detail', studio: 1, build() { DT.begin(); }, frame() { con
 
 /* ---------- the shader that uses them ---------- */
 const f3 = (n) => n.toFixed(3), arr = (type, f) => `const ${type}[${NAMES.length}](${tab.map(f).join(',')})`, col = (name, type, f) => `const ${type} ${name}[${NAMES.length}] = ${type}[${NAMES.length}](${tab.map(f).join(',')});\n`; void arr;
-const SURF_V = `attribute vec4 srf; varying vec4 vSrf; varying float vGh; uniform sampler2D tHeight; uniform vec4 uMap; uniform float uOut;\n`;
+/* (whole numbers on the page, shares of 32767 on the card, whole again in the program: read as plain whole numbers a Windows browser has to make every program a second time, and does so in the middle of the first picture
+   that shows it: a third of a second. So wherever a list of whole numbers goes to the card it is marked as shares, or is a list of half floats) */
+const SURF_V = `attribute vec4 srf;\n#define srf floor(srf * 32767. + .5)\nvarying vec4 vSrf; varying float vGh; uniform sampler2D tHeight; uniform vec4 uMap; uniform float uOut;\n`;
 const SURF_VB = ` vSrf = vec4(srf.xy / 2048., srf.z, srf.w / 255.);\n`;
 const SURF_VW = ` { vec4 th = texture2D(tHeight, (v3w.xz - uMap.xy) * uMap.zw); vGh = uOut > .5 ? v3w.y - max(th.r, th.g) : 9.; }\n`;
 const SURF_F = `varying vec4 vSrf; varying float vGh; uniform highp sampler2DArray tSurf; uniform float uDetail; vec3 v3N = vec3(0., 1., 0.); vec2 v3Sk = vec2(1.); float v3Sp = 0., v3Sh = 18., v3Rf = 0., v3Mt = 0.;
@@ -180,7 +182,7 @@ function skin(k, a, pos, nor, idx, c, o) {
   u0 = Math.floor(u0); v0 = Math.floor(v0); for (let i = st; i < S4.length; i += 4) { S4[i] = Math.round((S4[i] - u0) * 2048); S4[i + 1] = Math.round((S4[i + 1] - v0) * 2048); }
 }
 KP.raw = function (pos, nor, idx, c, o) { if (this.A || this.bare) return raw0.call(this, pos, nor, idx, c, o); const a = this.P.length / 3; raw0.call(this, pos, nor, idx, c, o); skin(this, a, pos, nor, idx, c, o || {}); return this; };
-KP.build = function () { const g = build0.call(this); if (this.S4 && !this.A) { const n = this.P.length / 3 * 4, S4 = this.S4; while (S4.length < n) S4.push(0, 0, 0, 0); g.setAttribute('srf', new THREE.BufferAttribute(short(S4), 4)); } return g; };
+KP.build = function () { const g = build0.call(this); if (this.S4 && !this.A) { const n = this.P.length / 3 * 4, S4 = this.S4; while (S4.length < n) S4.push(0, 0, 0, 0); g.setAttribute('srf', new THREE.BufferAttribute(short(S4), 4, true)); } return g; };
 const how = (name, h) => { const f = KP[name]; KP[name] = function (...a) { const was = this._how; this._how = h; try { return f.apply(this, a); } finally { this._how = was; } }; };
 { const turn0 = KP.turn, tube0 = KP.tube, win0 = KP.window;
   KP.turn = function (pts, c, o) { let r = 0; for (const p of pts) r = Math.max(r, p[0]); return turn0.call(this, pts, c, Object.assign({}, o, { _ring: [pts.length, o && o.seg || 12, r] })); };
