@@ -203,6 +203,6 @@ function gardenBuildPaint(id, look) {
   if (_gsIsBlank(look)) delete g.prefs[pk]; else g.prefs[pk] = _GS_KEYS.map(k => look[k] || 0).join('.');
   const done = _gdDone(`${b.name}: painted, and friends can see it`, `painting ${b.name.toLowerCase()}`, mark, { icon: 'paintbrush' });
   // whoever is in your garden sees it now, not at their next visit
-  setTimeout(() => { try { if (_gll.role === 'host' && _glh.on && _glhAnyone()) for (const A of _gll.actors.values()) if (A.f) _glhSendSnap(A.f); } catch (e) { /* the next visit has it */ } }, 300);
+  setTimeout(() => { try { if (_gll.role === 'host') _glhSnapAll(); } catch (e) { /* the next visit has it */ } }, 300);
   return done;
 }

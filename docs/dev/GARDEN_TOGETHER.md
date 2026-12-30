@@ -188,7 +188,7 @@ All are friends kinds with a strict schema (`lib/friends/live.mjs`): ids, cells 
 | `gl:do` | V to H | `{s, q, i, t, p?, x?, y?, r?, k?, item?, to?}`: an intent; `i` is the sender's id for it (exactly once; `[0-9a-z]{6,24}`, so it can never look like a credential when it syncs) |
 | `gl:res` | H to V | `{s, q, i?, w, t, ok, why?, ...}`: what happened, to everyone (a refusal only to the sender) |
 | `gl:d` | H to V | `{s, q, ops}`: the garden changed: rows added, changed, removed |
-| `gl:snap` | H to V | `{s, q, n, of, d}`: the garden as it is now, in pieces of 3,600 characters |
+| `gl:snap` | H to V | `{s, q, n, of, d}`: the garden as it is now, in pieces of 3,600 characters. With `p` in it: only the parts named there (section 37) |
 | `gl:lv` `gl:bye` `gl:ping` | | the level changed; I left, you were sent home, that is your share of the relay today, or (`why: again`) I do not know that session, knock again; still here? |
 | `gl:q` | V to H | `{i, t, p, x, y, r?, at}`: **not live**: done on the saved copy, to wait for the host (section 10). The same fields and id as `gl:do` |
 | `gl:perm` `gl:ask` | H to V, V to H | **not live**: `{lv, q}` what you may do in my garden, told when it changes and at a knock, so you know when I am out; `{v}` may I do more? It shows at the gate |
@@ -239,7 +239,7 @@ The room is a new space, `rt:<id>`, at `/v1/rt/<id>/ws` (WebSocket only). It **w
 
 **A dropped connection is not seen** (2.38.3; `startResume`, `roomAgain` in `lib/friends/live.mjs`). Nobody leaves and nobody's page changes.
 
-- The sockets check themselves: nothing heard for 30 s, a ping; no answer in 9 s, the socket is dead (`lib/friends/live-room.mjs`). A tick 15 s late means this computer slept: nobody counts as gone for that, and the sockets are asked at once.
+- The sockets check themselves: nothing heard for 12 s, a ping; no answer in 7 s, the socket is dead (`lib/friends/live-room.mjs`). When something else says the road is gone, it is asked at once and has 3 s (section 38). A tick 15 s late means this computer slept: nobody counts as gone for that, and the sockets are asked at once.
 - A visitor whose socket goes stays `live` with `why: resume`. It dials the same room with the same ticket at 0.3, 1, 2, 4, 8 s and so on. The line in the garden says Reconnecting only after 1.5 s. Back, it sends the same `gl:me`, which means "tell me everything": who is here, the whole garden, the lines out, the seats, and it repeats what it asked for and never heard about, with the same ids.
 - A host whose socket goes opens the same room again (same nonce, so every ticket still works; `REOPEN_GAPS`) and puts everyone sent home on the new socket's ban list before anything else. A room that was never left gets no new one: an hour's 12 openings are safe from a bad connection unless it drops more than that.
 - A ticket that ran out, a banned key or a room that has gone gets a knock from the fourth try on. The host's level check runs as for any knock; the same visit (the same key) keeps its session and counters and gets new tickets. So a slow relay's repeated knock no longer restarts a visit, and a ticket is still good for 15 minutes.
@@ -1054,3 +1054,38 @@ The pieces of a room are kept in one order on every screen (by their id), so who
 - When it does go while the relay's room stands, nothing is asked for from the start: every word has a number and what is missing is asked for (`createHeal`).
 - After any gap both pages look each other over by themselves (`gardenLookOver`, 94-garden-live-8sync.js; what is compared and what is not stands at its top). Rows for the play log: `whole` {why, ms} and `differ` {what}.
 - `tools/bad-line.mjs` puts delay, jitter, loss and gaps between two test pages, on both roads.
+
+## 37. Only the parts that changed
+
+The host looks at its garden every 3 s, row by row (`_glhWorldRows`), plants and decorations left out (those go as `gl:d`). A change used to send the whole garden to everyone: one piece on a sandcastle, one hoed cell, one fish caught. Now it sends the rows that changed.
+
+- **Who may have parts.** A guest's page says `pt: 1` in its look, and `gl:me` carries it. A guest that does not say so (an older version) gets the whole garden as before; an older host drops the word and sends the whole.
+- **What goes.** `gl:snap` with `p`: the names of the rows, and the garden with just those rows and the few every garden must have (`SNAP_BASE`). A row named in `p` and absent from the garden is gone. Rows that are one thing go together (`_GLH_WITH`): the land with where its features stand, and the sun with its time zone. `gardenSnapshotClean` drops a row whose companion is missing, so a new row that leans on another belongs in that list.
+- **What the guest does.** `_glvPartIn` puts the named rows into the copy it holds. With no copy yet it waits for the whole one.
+- **Whole all the same:** on arrival, when a guest asks after a sum that does not agree, and after a send that failed.
+- **In the page's queue** a waiting snapshot is replaced by the newer one, whose list is then both lists together; a whole one stays whole.
+
+Any other new row in `gardenSnapshot` needs nothing more: it is compared and sent by its name. Code that changes such a row calls `_glhSnapAll()` if it cannot wait 3 s, never `_glhSendSnap` in a loop.
+
+## 38. Between two real homes
+
+What opens a direct channel, what does not, and what happens when a home's address changes. There is one STUN server and no TURN: whatever cannot be direct goes by the relay, which carries everything (only slower).
+
+| The two homes | The road |
+| --- | --- |
+| two usual routers (they keep the port, or give one port to all) | direct |
+| a router that hands out ports in a row | direct, mostly: the next eight are tried too (`_glptpGuess`) |
+| both have IPv6 | direct over IPv6, whatever the routers do with IPv4 |
+| IPv6 on one side only | IPv4 decides, as if it were not there |
+| both in one home | direct inside it |
+| a phone's line (its ports are given at random) against a usual router | mostly the relay |
+| a VPN, a work network or a firewall that lets no UDP out; "Connect directly" off on either side | the relay |
+
+**An address that changes** (the provider gives a new one, wifi to cable, a VPN on or off, a phone that changes cells, a laptop that wakes). Both roads die and nobody says so: the channel hears nothing, and the socket to the relay still looks open, because a silent TCP socket does. The channel's new way is arranged by the relay, so the dead socket has to be found first. It took up to 45 s, with the friend standing still.
+
+- The channel quiet (1.2 s without a word) or `net` from the page: `checkRoads` asks both sockets, `check(true)`, 3 s for an answer. The computer's own networks changed (`netChanged`, each tick) and a wake from sleep do the same.
+- With no channel, silence is the only sign: after 5 s of it the socket is asked at the next tick, 3 s for an answer (8 to 12 s in all).
+- A socket found dead is dialled again at once (the relay itself is well), then every few seconds while nothing else carries. When it stands, the page is told (`mend`) and asks for a new way there without waiting for its turn.
+- The sign: "Reconnecting…" after 2.5 s without a word by any road, "Through the relay" when the relay carries, "Direct" when they are heard in the channel again. It used to go on saying "Direct, 34 ms" all the while.
+
+To see it: `node tools/bad-line.mjs say move` (both homes get another address: every way that stands is dead for good, and new ones work).

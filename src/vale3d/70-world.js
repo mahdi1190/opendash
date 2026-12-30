@@ -11,7 +11,7 @@ function placeItem(key, kind, id, node, x, y, o) {
   o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.multiplyScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); (o.moves ? S.things : cellFor(x, y * ZS)).add(node);
   const b = new THREE.Box3().setFromObject(node); node.traverse(n => { const l = n.userData.leaves; if (!l) return; delete n.userData.leaves; for (const m of l) { m.matrixAutoUpdate = false; n.add(m); m.updateMatrixWorld(true); } }); for (const p of o.parts || []) { p.live = !!(p.spin || p.sway || p.flicker || p.night || p.frame); if (p.live) p.node.traverse(n => { n.matrixAutoUpdate = true; }); } const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12, floor: o.floor || 0 }; if (V.seesFloor && !V.seesFloor(it.floor)) node.visible = false;   // (made while you are on another floor: it waits for you)
   if (node.parent && node.parent.isCell) node.parent.box.union(it.box);
-  W3.items.set(key, it); if (!o.moves) { V.pageItem(it, o.parts); V.melt.comes(node); } return it;
+  W3.items.set(key, it); W3.put = (W3.put || 0) + 1; if (!o.moves) { V.pageItem(it, o.parts); V.melt.comes(node); } return it;
 }
 /* What stands still is kept in blocks of 14 units, so that a block nobody sees is passed over whole, by the picture and by the sun's: of a thousand things a fifth is in view. */
 const CELLS = W3.cells = new Map(), CELL = 14, _cf = new THREE.Frustum(), _cs = new THREE.Frustum(), _cm = new THREE.Matrix4(), _cb = new THREE.Box3();
@@ -149,14 +149,15 @@ function plantMesh(p) {
   if (!q) { const m = V.mesh(V.plant(id, p.stage, o)), cr = tree && V.plantCrown ? V.plantCrown(id, p.stage, o) : null; q = { m, cr }; plantGeo.set(key, q); m.userData.shared = true; }
   const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.cr) { const c = new THREE.Mesh(q.cr.geo, q.cr.mat); if (q.cr.depth) c.customDepthMaterial = q.cr.depth; c.castShadow = c.receiveShadow = true; c.userData.shared = true; g.add(c); } return g;
 }
-V.syncWorld = function (m) {
+/* grown: only a plant has changed by itself (65g-grow-soil.js). The landmarks and the things put about are not looked over for that: they have their own round, a little each picture (all of them in one go is a stopped picture). */
+V.syncWorld = function (m, grown) {
   if (!S.r || !m) return; W3.model = m; const seen = new Set(), want = (key, sig, x, y, make) => { seen.add(key); wantItem(key, sig, x, y, make); };
   sown0.clear(); for (const p of m.plants || []) if (p.stage === 0) sown0.set(p.x + ',' + p.y, p.def.id);
   for (const p of m.plants || []) { const key = 'plant:' + p.uid, big = p.def.cat === 'tree', fw = p.def.w || p.fp && p.fp.w || 1, fh = p.def.h || p.fp && p.fp.h || 1, x = p.x + fw / 2, y = p.y + fh / 2, sig = [p.def.id, p.x, p.y, p.stage, p.variant || 0, p.ripe ? 1 : 0, p.dry ? 1 : 0, p.hue || ''].join();
     want(key, sig + (big && S.season === 'winter' ? 'w' : ''), x, y, () => placeItem(key, 'plant', p.uid, plantMesh(p), x, y, { sig: sig + (big && S.season === 'winter' ? 'w' : ''), ry: (hash2(p.x * 7, p.y * 3) - .5) * .7 })); }
   for (const d of m.decor || []) { const def = d.def, r = (d.r || 0) & 3, w = r % 2 ? def.h : def.w, h = r % 2 ? def.w : def.h, key = 'decor:' + d.uid, sig = [def.id, d.x, d.y, r, d.v || 0].join(), id = V.has(def.id) ? def.id : null; if (!id) { V.wantCard(key, 'decor', d.uid, d, def, d.x + w / 2, d.y + h * .92); seen.add(key); continue; } want(key, sig, d.x + w / 2, d.y + h / 2, () => { const q = built(id, { w: def.w, d: def.h * ZS, v: d.v || 0, seed: d.uid, id: def.id, r }); placeItem(key, 'decor', d.uid, q.g, d.x + w / 2, d.y + h / 2, { sig, ry: -r * Math.PI / 2, parts: q.parts }); }); }
   for (const k of [...W3.items.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) QUEUE.delete(k); for (const [k, c] of W3.cards) if (!k.startsWith('thing:') && !seen.has(k)) { c.remove(); W3.cards.delete(k); }
-  V.syncProps(); V.syncThings();
+  if (!grown) { V.syncProps(); V.syncThings(); }
 };
 V.wantCard = function (key, kind, id, d, def, x, y) { if (W3.cards.has(key)) return; let svg = ''; try { svg = typeof gardenDecorArt === 'function' ? gardenDecorArt(def, d) : ''; } catch (e) { svg = ''; } const c = new Card(svg); c.kind = kind; c.id = id; c.x = x; c.y = y; W3.cards.set(key, c); };
 /** Whatever turns by itself stands where the garden's clock says, not where this screen's own count has got to: the same for everybody. */

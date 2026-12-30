@@ -132,7 +132,7 @@ Object.assign(V.GROWDO, {
 
 /* ---------- growing while you watch ---------- */
 let grewT = 0, grewKey = '';
-function grew() { let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (!m || m.worldPending || !V.playing) return; let h = m.plants.length; for (const p of m.plants) h = (h * 31 + p.stage * 7 + (p.ripe ? 3 : 0) + (p.dry ? 1 : 0)) | 0; const k = (m.visit ? 'v' : '') + h; if (k !== grewKey) { const first = !grewKey; grewKey = k; if (!first) V.syncWorld(m); } }
+function grew() { let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (!m || m.worldPending || !V.playing) return; let h = m.plants.length; for (const p of m.plants) h = (h * 31 + p.stage * 7 + (p.ripe ? 3 : 0) + (p.dry ? 1 : 0)) | 0; const k = (m.visit ? 'v' : '') + h; if (k !== grewKey) { const first = !grewKey; grewKey = k; if (!first) V.syncWorld(m, true); } }
 
 /* ---------- every frame ---------- */
 V.parts.push({ name: 'soil',

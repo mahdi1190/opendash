@@ -17,6 +17,7 @@
 //   say hide page=a ms=20000                                  another tab in front of that page, then it again
 //   say stop page=a ms=4000                                   that page does nothing at all for so long (a long stop of the game)
 //   say drop                                                  both relay sockets are cut (they dial again by themselves)
+//   say move                                                  both homes have another address now: every way that stands is dead for good and nobody is told (no goodbye, no error); new ones work
 //   say stats                                                 what passed, was late, was lost
 // In a program: import { Line, badLine } from './tools/bad-line.mjs' (Line: the same line for a bench, with a clock and dice of its own).
 import net from 'node:net'; import dgram from 'node:dgram'; import http from 'node:http'; import os from 'node:os'; import { pathToFileURL } from 'node:url';
@@ -27,6 +28,7 @@ export class Line {
   set(o) { for (const k of ['delay', 'jitter', 'loss']) if (Number.isFinite(+o[k])) this[k] = Math.max(0, +o[k]); }
   gap(ms) { this.shutTo = Math.max(this.shutTo, this.now() + ms); }
   put(go) {
+    if (this.dead) { this.n++; this.lost++; return false; }
     const t = this.now(); this.n++; let wait = this.delay + this.jitter * this.rnd(); const gone = this.rnd() * 100 < this.loss, shut = t < this.shutTo;
     if (!this.sure) { if (gone || shut) { this.lost++; return false; } } else {
       if (gone) { wait += this.again + this.delay * 2; this.late++; } if (shut) wait += this.shutTo - t;
@@ -43,7 +45,7 @@ function relayRoad({ listen, real, opt, make }) {
   const server = net.createServer((c) => {
     const s = net.connect(real, '127.0.0.1'), id = ++order, L = { up: make(), down: make(), c, s }; all.add(L);
     const half = (l) => { l.set({ delay: opt.delay / 2, jitter: opt.jitter / 2, loss: opt.loss / 2 }); return l; }; half(L.up); half(L.down); L.half = half; L.id = id;
-    const end = () => { all.delete(L); c.destroy(); s.destroy(); };
+    const end = () => { if (L.up.dead) return; all.delete(L); c.destroy(); s.destroy(); };
     c.setNoDelay(true); s.setNoDelay(true);
     c.on('data', (d) => L.up.put(() => { if (!s.destroyed) s.write(d); })); s.on('data', (d) => L.down.put(() => { if (!c.destroyed) c.write(d); }));
     c.on('error', end); s.on('error', end); c.on('close', () => L.up.put(end)); s.on('close', () => L.down.put(end));
@@ -54,17 +56,19 @@ function relayRoad({ listen, real, opt, make }) {
 const LAN = () => Object.values(os.networkInterfaces()).flat().filter(q => q && q.family === 'IPv4' && !q.internal && !q.address.startsWith('169.254.')).map(q => q.address);
 /** A door for one address of one page: what comes in goes to that page, and its answers go back by the same door. */
 function door({ port, hosts, to, back }) {
+  let dead = false;
   const front = dgram.createSocket('udp4'), ways = new Map(); let real = null;
   front.on('message', (m, from) => {
+    if (dead) return;
     const key = from.address + ':' + from.port; let W = ways.get(key);
     if (!W) {
       W = { from, sock: dgram.createSocket('udp4') }; ways.set(key, W);
-      W.sock.on('message', (a, r) => { real = r.address; back.put(() => { try { front.send(a, W.from.port, W.from.address); } catch { /* closed */ } }); }); W.sock.on('error', () => {});
+      W.sock.on('message', (a, r) => { if (dead) return; real = r.address; back.put(() => { try { front.send(a, W.from.port, W.from.address); } catch { /* closed */ } }); }); W.sock.on('error', () => {});
     }
     to.put(() => { for (const h of real ? [real] : hosts) try { W.sock.send(m, port, h); } catch { /* closed */ } });
   });
   front.on('error', () => {});
-  return new Promise((ok) => front.bind(0, '0.0.0.0', () => ok({ port: front.address().port, close: () => { for (const s of [front, ...[...ways.values()].map(w => w.sock)]) try { s.close(); } catch { /* closed */ } } })));
+  return new Promise((ok) => front.bind(0, '0.0.0.0', () => ok({ port: front.address().port, die: () => { dead = true; }, close: () => { for (const s of [front, ...[...ways.values()].map(w => w.sock)]) try { s.close(); } catch { /* closed */ } } })));
 }
 
 /** In the page: every address the other one gave goes to the tool first. */
@@ -84,9 +88,9 @@ async function pageOf(port) {
 }
 async function directRoad({ pages, lines }) {
   const lan = LAN(), mine = lan[0] || '127.0.0.1', doors = [];
-  const P = await Promise.all(pages.map(pageOf));
+  const P = await Promise.all(pages.map(pageOf)), books = [];
   for (const [i, p] of P.entries()) {   // (page i asks for the address of the other one: what it sends there is line i)
-    const known = new Map();
+    const known = new Map(); books.push(known);
     p.on.add(async (d) => {
       if (d.method !== 'Runtime.bindingCalled' || d.params.name !== '__badLineAsk') return; const { id, c } = JSON.parse(d.params.payload), q = c.split(' '); let out = '';
       if (/^udp$/i.test(q[2]) && q[7] === 'host' && !q[4].includes(':')) {
@@ -98,7 +102,7 @@ async function directRoad({ pages, lines }) {
     await p.send('Runtime.enable'); await p.send('Page.enable'); await p.send('Runtime.addBinding', { name: '__badLineAsk' });
     await p.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${inPage})()` }); await p.send('Runtime.evaluate', { expression: `(${inPage})()` });
   }
-  return { P, doors, close: () => { for (const d of doors) d.close(); for (const p of P) p.close(); } };
+  return { P, doors, move: () => { for (const k of books) k.clear(); for (const d of doors) d.die(); return doors.length; }, close: () => { for (const d of doors) d.close(); for (const p of P) p.close(); } };
 }
 
 export async function badLine({ relay = null, pages = null, control = 0, delay = 0, jitter = 0, loss = 0, log = console.log } = {}) {
@@ -118,6 +122,7 @@ export async function badLine({ relay = null, pages = null, control = 0, delay =
     },
     stop(q) { const p = page(q), ms = Math.min(120000, num(q.ms, 4000)); p.send('Runtime.evaluate', { expression: `{const t=performance.now();while(performance.now()-t<${ms});}` }); return { stopped: ms }; },
     drop() { if (R) R.drop(); return { dropped: !!R }; },
+    move() { let n = 0; if (R) for (const L of R.all) { L.up.dead = L.down.dead = true; n++; } return { relay: n, doors: D ? D.move() : 0 }; },
     stats() { const s = (l) => ({ passed: l.n, late: l.late, lost: l.lost }); return { opt, relay: R ? { sockets: R.all.size, ...s(R.lines().reduce((a, l) => ({ n: a.n + l.n, late: a.late + l.late, lost: a.lost + l.lost }), { n: 0, late: 0, lost: 0 })) } : null, direct: D ? { doors: D.doors.length, a: s(two[0]), b: s(two[1]) } : null }; },
   };
   const say = async (what, q = {}) => { if (!Object.hasOwn(act, what)) throw Error('say one of: ' + Object.keys(act).join(', ')); const r = await act[what](q); if (what !== 'stats') log(new Date().toTimeString().slice(0, 8), what, JSON.stringify(q), JSON.stringify(r)); return r; };

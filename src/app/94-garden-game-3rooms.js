@@ -273,5 +273,7 @@ window.GardenNativeRooms = (function () {
     Q.pose = 'hold'; Q.until = Date.now() + gardenMomentMs(spec); Q.dir = 's'; _fxSound('sparkle'); return true;   // clock-ok: how long a pose is held
   }
   const none = () => {};   // (small shows of the painted rooms: the 3D ones make their own)
-  return { current, rehearse, cast: castAt, enter, leave, swap, update, paint, kick: none, burst: none, float: none, swing: none, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: pose, bugs, got };
+  /** Hands off the keys, feet still, and your friends in here are told so. */
+  const rest = () => suspendInput(current(), true);
+  return { current, rehearse, rest, cast: castAt, enter, leave, swap, update, paint, kick: none, burst: none, float: none, swing: none, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: pose, bugs, got };
 })();
