@@ -49,6 +49,8 @@ function renew(m, quick) {
   const W = want(m), t = V.t; for (const [k, v] of W) { const o = now.get(k); if (o === v) continue; now.set(k, v); fades.set(k, { a: o || 0, b: v, t0: t + (quick || o ? 0 : .13), d: quick ? 0 : o ? .7 : .22 }); }
   for (const [k, v] of now) if (!W.has(k)) { now.delete(k); fades.set(k, { a: v, b: 0, t0: t + (quick ? 0 : .08), d: quick ? 0 : .3 }); }
 }
+/** What want() reads of the plants, in one number: the garden's record is made anew with every save and every minute, and seldom does anything here differ. */
+const beds = (L) => { let h = L.length; for (const p of L) { const i = p.def && p.def.id || ''; h = Math.imul(h, 31) + ((p.planted || 0) % 1e9) + p.x * 4096 + p.y * 2 + (p.thirsty ? 1 : 0) + ((p.w || 0) * 8 + (p.h || 0)) * 512 + (i.charCodeAt(0) * 128 + i.charCodeAt(i.length - 1)) * 32 + i.length | 0; } return h; }; let bedKey = null, bedNew = false;
 let wildAt = 0;
 /* (round a pit or a molehill nothing stands either, on the cells beside it) */
 function hoed(m) { const H = V.hoed, S = gardenSoil(m), W = new Set(); for (const c of S.cells.values()) W.add(c.y * 1024 + c.x); for (const k of V.bare.keys()) { const [x, y] = k.split(',').map(Number); for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]]) W.add((y + b) * 1024 + x + a); } let n = 0; for (const c of W) if (H.has(c)) n++; if (n === W.size && n === H.size) return; H.clear(); for (const c of W) H.add(c); wildAt = V.t + .16; }
@@ -136,10 +138,10 @@ function grew() { let m = null; try { m = gardenHere(); } catch (e) { m = null; 
 
 /* ---------- every frame ---------- */
 V.parts.push({ name: 'soil',
-  build() { group = new THREE.Group(); group.name = 'soil'; S.scene.add(group); for (const k in SETS) delete SETS[k]; ghost = ghostMesh(); group.add(ghost); now.clear(); was.clear(); fades.clear(); seen = seenPlants = maskOf = null; ghostKey = ''; },
+  build() { group = new THREE.Group(); group.name = 'soil'; S.scene.add(group); for (const k in SETS) delete SETS[k]; ghost = ghostMesh(); group.add(ghost); now.clear(); was.clear(); fades.clear(); seen = seenPlants = bedKey = maskOf = null; ghostKey = ''; },
   frame(dt, t) {
     if (!group || typeof gardenSoil !== 'function' || !L.A || !U.tMaskA.value) return; if (maskOf !== L.A) { maskOf = L.A; now.clear(); was.clear(); fades.clear(); seen = null; }
-    gardenFarmFrame(); if (t > look || _gfm.down || _gfm.press) { look = t + .2; let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (m && !m.worldPending) { const s = gardenSoil(m), first = !seen, f = LV.me ? LV.me.root.position : U.uFocus.value; if (s !== seen || m.plants !== seenPlants || V.bareNew) { V.bareNew = false; seen = s; seenPlants = m.plants; renew(m, first); hoed(m); stuffKey = ''; } const key = Math.round(f.x / 5) + ',' + Math.round(f.z / 5); if (key !== stuffKey) { stuffKey = key; stuff(m, f); } } }
+    gardenFarmFrame(); if (t > look || _gfm.down || _gfm.press) { look = t + .2; let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (m && !m.worldPending) { const s = gardenSoil(m), first = !seen, f = LV.me ? LV.me.root.position : U.uFocus.value; if (m.plants !== seenPlants) { seenPlants = m.plants; const k = beds(m.plants); if (k !== bedKey) { bedKey = k; bedNew = true; } } if (s !== seen || bedNew || V.bareNew) { if (s !== seen || V.bareNew) { hoed(m); stuffKey = ''; } bedNew = V.bareNew = false; seen = s; renew(m, first); } const key = Math.round(f.x / 5) + ',' + Math.round(f.z / 5); if (key !== stuffKey) { stuffKey = key; stuff(m, f); } } }
     if (t > grewT) { grewT = t + 3; grew(); }   // (plants grow while you stand there: the world is told when a stage has changed)
     fadeFrame(t); ghostFrame(dt, t);
   } });

@@ -21,7 +21,9 @@ function fbm(x, y, n) { let s = 0, a = .5, k = 0; for (let i = 0; i < (n || 4); 
 Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
 /** Everything that builds a little each frame draws on one purse, so that five builders busy at once do not each take their fill of the same frame.
     const ms = V.mayTake('trees', 3); if (!ms) return; ... V.took(t0);   (one that got nothing for eight frames is let in all the same, one of them a frame) */
-const PURSE = { frame: -1, left: 0, hungry: new Map(), x: 1e9, z: 0, rush: 0 };
+/* What stands nearest comes first: while something within V.NEAR of you is still to be made (V.nearWanted, 70-world.js) the greater part of the purse is laid by for the 'things', whoever asks before them. (They stood
+   last in the row: coming into the garden the walkers, the trees and the sea took all of it, and your own cottage was not begun for 18 s.) The landmarks being cut are near things too and may go halfway into it. */
+const PURSE = { frame: -1, keep: 0, left: 0, hungry: new Map(), x: 1e9, z: 0, rush: 0 };
 /* arrived somewhere far off (a ride, a door, a jump): for some seconds what stands there matters more than an even picture */
 const purseful = () => { const f = U.uFocus.value, now = performance.now(), d = Math.hypot(f.x - PURSE.x, f.z - PURSE.z); PURSE.x = f.x; PURSE.z = f.z; if (d > 26) PURSE.rush = now + 6500; return now < PURSE.rush ? 12 : V.spare ? V.spare() : 4.5; };
 /* Which way a corner looks, in a byte a side (a third of the room, on the card and off it), and back to three plain numbers for those who copy it. */
@@ -30,7 +32,7 @@ V.n3 = (q) => { if (q.itemSize === 3 && !q.normalized && !q.isInterleavedBufferA
 /* Small whole numbers (which joint a corner hangs on) as half floats: 21-detail.js says why. */
 V.half4 = (L) => new THREE.Float16BufferAttribute(L, 4);
 V.rushing = () => performance.now() < PURSE.rush;
-V.mayTake = (who, ms, wait) => { /* wait: after how many frames with nothing it is let in all the same, 8 when not said */ PURSE.who = who; if (!V.playing || V.covered) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8) || PURSE.over === V.frame) return 0; PURSE.over = V.frame; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
+V.mayTake = (who, ms, wait) => { /* wait: after how many frames with nothing it is let in all the same, 8 when not said */ PURSE.who = who; if (!V.playing || V.covered) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); PURSE.keep = V.nearWanted && V.nearWanted() ? PURSE.left * .7 : 0; } let left = PURSE.left - PURSE.keep * (who === 'marks' ? .5 : 1); if (who === 'things') { left = Math.max(PURSE.left, PURSE.keep); PURSE.keep = 0; } if (left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8) || PURSE.over === V.frame) return 0; PURSE.over = V.frame; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
 V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; V.built = (V.built || 0) + d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
 /** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
 /** What is chosen by where the lens looks (V.looks.push({ name, frame(dt, t) })): the lens is placed after V.parts have run, so these run after it, just before the picture. In V.parts they would be a picture late, and the rim of the picture bare while you turn. */

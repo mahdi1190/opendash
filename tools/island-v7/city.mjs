@@ -139,6 +139,8 @@ export const SPOTS = [
   // Market Square: everything lies on the fountain's two axes. The stalls stand in one row south of it (its ends are the town's own stall and bench), players west of it, the tables under the trees before the south houses
   ['stalls-s', 'market-row', 126, 134.2, 0, 5.4], ['green-south', 'line', 129.8, 136.6, 180, 8.8, 0, ['gas-lamp', null, 'games-table', 'gas-lamp', 'chess-table', null, 'gas-lamp'], 2.865], ['green-west', 'line', 114.5, 134, 270, 2.8, 0, ['gas-lamp', 'news-kiosk', 'gas-lamp'], 2.4], ['green-north', 'line', 121.1, 120.2, 0, 7.6, 0, ['gas-lamp', null, null, null, null, 'gas-lamp'], 3],
   ['cafe-square', 'line', 137.9, 123.3, 90, 2, 0, ['cafe-parasol', 'cafe-parasol'], 2.2], ['tea-square', 'line', 135.8, 123.3, 90, 2, 0, ['cafe-set', 'cafe-set'], 2.2],
+  // the town's board has the rail of the undercroft's stair at its back and is read from the south; the bicycles stand at the end of the stalls' row
+  ['town-board', 'board', 116.3, 131.1, 0, .8], ['town-bikes', 'bikes', 136.6, 134.9, 0, 1],
   ['busker', 'busker', 119.6, 131.6, 0, 1.4], ['stage-door', 'queue', 143.2, 109.4, 0, 2.4],
   // the courts: a tree in the middle with a seat round it, the pump and the trough side by side
   ['well-yard', 'line', 105.1, 132.6, 90, 1.4, 0, ['street-pump', 'horse-trough'], 1.5], ['court-1', 'line', 167, 104.9, 0, 1.4, 0, ['street-pump', 'horse-trough'], 1.5], ['court-2', 'line', 167, 123.2, 0, 1.4, 0, ['street-pump', 'horse-trough'], 1.5], ['baths-seats', 'line', 89.2, 127.4, 180, 4.6, 0, ['planter-tub', 'iron-bench', 'planter-tub', 'iron-bench', 'planter-tub'], 2],

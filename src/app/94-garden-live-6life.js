@@ -3,6 +3,8 @@
    In a live visit THE HOST OWNS the garden's life. Their engine (94-garden-life-*.js) spawns the creatures, moves them and decides what they do; this file tells everyone there:
      gl:cr   the whole list of creatures about, about every 0.7 s while one moves (never per frame): {u, e (kind), x, y (tenths of a cell), h (height), f (facing), k (the clip it is in), m? (ground/air/water)}.
              Optional presentation: d sink hundredths (burrowing), b bank tenths of a degree, p raised perch, v false when hidden, z row override hundredths of a cell.
+             a (4.11.5) where it is GOING, and by which mover, on the garden's own clock (_glcAim): the friend's page runs the host's own mover from there, so the bird is in one
+             place on both pages and not where it was at the last word. The host runs the same beside its own and says a word only when the two would part. An older app leaves `a` out.
              The list is complete each time, so a lost message costs nothing and a creature that is no longer listed has gone. Guests draw them (a ghost: the same art, clips and markup,
              no brain) and ease towards each position; with Fun Off or an id this version does not know, nothing is drawn.
      fx cr   react (the host: a creature answers someone's hello), poke (a guest clicked one: to the host alone), look and greet (what the pets do)
@@ -15,7 +17,7 @@
    What a dishonest host can do: show creatures, offer gifts and name a winner; a guest acts only on a pick-up or a claim it saw itself, only for the kinds it knows, within its caps.
    Creatures near a walking guest, and pets that notice them (and each other), are the host's doing too: the pet kit's own clips, one at a time for each pet.
    ============================================================ */
-const _glc = { ghosts: new Map(), gpicks: new Map(), picks: new Map(), sig: '', sentAt: 0, tickT: 0, scareAt: new Map(), petAt: new Map(), greetAt: new Map(), fishT: 150, pu: 0, bpend: new Map(), spr: null, gspr: null };
+const _glc = { ghosts: new Map(), gpicks: new Map(), picks: new Map(), told: null, crT: 0, sentAt: 0, tickT: 0, scareAt: new Map(), petAt: new Map(), greetAt: new Map(), fishT: 150, pu: 0, bpend: new Map(), spr: null, gspr: null };
 const _GLC_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const _GLC_PICK_MS = 100000;   // a pick-up lies about this long
 function gardenLiveActorAt(slot) { return gardenLiveActorPosition(_gll.actors.get(slot)); }
@@ -35,6 +37,49 @@ function _glcPoseIn(row) {
   return { sink: Number.isInteger(row.d) && row.d >= 0 && row.d <= 100 ? row.d / 100 : 0, bank: Number.isInteger(row.b) && row.b >= -160 && row.b <= 160 ? row.b / 10 : 0, raisedPerch: row.p === true, hidden: row.v === false, z: Number.isInteger(row.z) && row.z >= 0 && row.z <= 60000 ? row.z / 100 : null };
 }
 
+/* ---------- one path for both: a creature goes on by itself between two words ---------- */
+/** What a creature is doing as numbers: [garden ms in the minute, x, y (hundredths of a cell), lift (tenths), mover, ...what that mover needs]. Movers: 0 none, 1 flies to a point, 2 flies rounds, 3 walks a way, 4 a hop, 5 swims. */
+function _glcAim(c) {
+  const S = c.S, i = (v, k) => Math.max(-3900000, Math.min(3900000, Math.round((Number(v) || 0) * (k || 1)))), H = [Math.round(gardenSeconds() * 1000) % 60000, i(S.x, 100), i(S.y, 100), i(S.lift, 10)], A = c.aim, W = _gl.W;
+  if (c.hop) return H.concat(4, i(c.hop.x0, 100), i(c.hop.y0, 100), i(c.hop.l0, 10), i(c.hop.x1, 100), i(c.hop.y1, 100), i(c.hop.t * c.hop.d, 1000), i(c.hop.d, 1000), i(c.hop.h, 10));
+  if (!A || A.t !== c.t || c.offscreen || c.hidden || c.reacting > 0 || W && W.still) return H.concat(0);
+  const air = [i(c.vx, 10), i(c.vy, 10), i(c.t % 3600, 1000), i(c.seed, 100), i(c.boost || 1, 100)];
+  if (A.k === 1) { const o = A.o || {}; return H.concat(1, i(A.x, 100), i(A.y, 100), i(A.l, 10), i(o.wobble == null ? 0.25 : o.wobble, 100), (o.arrive ? 1 : 0) | (o.sharp ? 2 : 0) | (o.keep ? 4 : 0) | (o.near ? 8 : 0) | (c.arriving ? 16 : 0), air); }
+  if (A.k === 2) return H.concat(2, i(A.x, 100), i(A.y, 100), i(A.l, 10), i(A.a % 6.2831853, 100), A.d < 0 ? 1 : 0, i(A.r, 100), A.s ? 1 : 0, air);
+  if (A.k === 3 && c.path && c.path.length) return H.concat(3, i(A.v, 100), ...c.path.slice(0, 5).map(p => [i(p.x, 100), i(p.y, 100)]));
+  if (A.k === 5) return H.concat(5, i(A.x, 100), i(A.y, 100), i(A.v, 100));
+  return H.concat(0);
+}
+const _GLC_NEED = [5, 15, 17, 8, 13, 8];
+/** The same back into something that can be run, or null when it is not one of these. */
+function _glcAimIn(a, def) {
+  if (!Array.isArray(a) || a.length < 5 || a.length > 24 || !a.every(Number.isInteger) || !(a.length >= _GLC_NEED[a[4]])) return null;
+  const k = a[4], n = (i, d) => a[i] / (d || 1), M = { def, k, S: { x: n(1, 100), y: n(2, 100), lift: Math.max(0, n(3, 10)) }, vx: 0, vy: 0, t: 0, seed: 0, boost: 1, bank: 0, faceTo: 0, mem: {} };
+  const air = (i) => { M.vx = n(i, 10); M.vy = n(i + 1, 10); M.t = n(i + 2, 1000); M.seed = n(i + 3, 100); M.boost = Math.max(0.1, Math.min(4, n(i + 4, 100))); };
+  if (k === 1) { M.to = { x: n(5, 100), y: n(6, 100), l: n(7, 10), o: { wobble: n(8, 100), arrive: !!(a[9] & 1), sharp: !!(a[9] & 2), keep: !!(a[9] & 4), near: !!(a[9] & 8) } }; M.held = !!(a[9] & 16); air(10); }
+  else if (k === 2) { M.to = { x: n(5, 100), y: n(6, 100), l: n(7, 10), a: n(8, 100), d: a[9] ? -1 : 1, r: Math.max(0, Math.min(6, n(10, 100))), s: !!a[11] }; air(12); }
+  else if (k === 3) { M.v = Math.max(0, Math.min(8, n(5, 100))); M.path = []; for (let i = 6; i + 1 < a.length; i += 2) M.path.push({ x: n(i, 100), y: n(i + 1, 100) }); }
+  else if (k === 4) M.hop = { x0: n(5, 100), y0: n(6, 100), l0: n(7, 10), x1: n(8, 100), y1: n(9, 100), d: Math.max(0.05, n(11, 1000)), t: 0, h: n(12, 10) }, M.hop.t = Math.min(1, Math.max(0, n(10, 1000) / M.hop.d));
+  else if (k === 5) { M.to = { x: n(5, 100), y: n(6, 100) }; M.v = Math.max(0, Math.min(8, n(7, 100))); }
+  return M;
+}
+/** A moment of it, with the engine's own movers. */
+function _glcAimStep(M, dt) {
+  const S = M.S, G = GARDEN_WORLD, W = _gl.W; if (!W) return;
+  if (M.k === 1) { if (!M.held) M.t += dt; if (_glFly(M, W, dt, M.to.x, M.to.y, M.to.l, M.to.o)) M.k = 6; }
+  else if (M.k === 2) {   // (the 'orbit' of 94-garden-life-2behave.js)
+    const o = M.to; M.t += dt; o.a += dt * o.d * (o.s ? 0.5 : 2.1) * (1 + 0.3 * Math.sin(M.t * 2.2)); const r = o.r * (1 + 0.25 * Math.sin(M.t * 0.7));
+    _glFly(M, W, dt, o.x + Math.cos(o.a) * r, o.y + Math.sin(o.a) * r * 0.55, o.s ? Math.max(8, (M.def.alt || 20) + 10 * Math.sin(M.t * 0.5)) : Math.max(10, o.l * 0.95 + 8 * Math.sin(M.t * 1.7)), { keep: true, near: true });
+  } else if (M.k === 3 || M.k === 5) {
+    let left = M.v * G.cellW * dt; const P = M.k === 3 ? M.path : [M.to];
+    while (left > 0 && P.length) { const q = P[0], dx = (q.x - S.x) * G.cellW, dy = (q.y - S.y) * G.cellH, d = Math.hypot(dx, dy); _glFaceFrom(M, dx); if (d <= Math.max(left, 0.8)) { S.x = q.x; S.y = q.y; P.shift(); left -= d; if (!P.length) M.k = 6; } else { S.x += dx / d * left / G.cellW; S.y += dy / d * left / G.cellH; left = 0; } }
+  } else if (M.k === 4) { const H = M.hop; H.t = Math.min(1, H.t + dt / H.d); _glFaceFrom(M, (H.x1 - H.x0) * 100); S.x = H.x0 + (H.x1 - H.x0) * H.t; S.y = H.y0 + (H.y1 - H.y0) * H.t; S.lift = H.l0 * (1 - H.t) + Math.sin(H.t * Math.PI) * H.h; if (H.t >= 1) { S.lift = 0; M.k = 6; } }   // (6: there; it waits for the next word)
+}
+/** On to a second of the garden's clock, in small steps. */
+function _glcAimTo(M, at) { let d = Math.min(8, at - M.at); if (!(d > 0)) return; M.at = at; while (d > 1e-4) { const u = Math.min(0.034, d); _glcAimStep(M, u); d -= u; } }
+/** One told row, begun at the second it was true. */
+function _glcAimFrom(a, def) { const M = _glcAimIn(a, def); if (!M) return null; const now = gardenSeconds(); let age = ((Math.round(now * 1000) % 60000) - a[0] + 60000) % 60000; if (age > 8000) age = 0; M.at = now - age / 1000; _glcAimTo(M, now); return M; }
+
 /* ---------- the host: who is about, and what happens to them ---------- */
 function _glcHostStart() {
   if (_glc.spr || typeof gardenWorldAdd !== 'function') return;
@@ -43,27 +88,41 @@ function _glcHostStart() {
 function _glcHostStop() {
   if (_glc.spr) { _glc.spr.remove(); _glc.spr = null; }
   for (const P of _glc.picks.values()) { try { P.S.remove(); } catch (e) { /* gone */ } }
-  _glc.picks.clear(); _glc.sig = ''; _glc.bpend.clear();
+  _glc.picks.clear(); _glc.told = null; _glc.bpend.clear();
 }
 /** A person has just come in: the creatures and what lies about, at once. */
 function _glcJoin(fid) {
-  _glc.sig = ''; _glc.sentAt = 0;
+  _glc.sentAt = 0;
   for (const P of _glc.picks.values()) _glhSend(fid, 'fx', { c: 'pick', e: 'spawn', i: P.id, kd: P.kind, n: P.u, x: P.x, y: P.y });
 }
 function _glcHostTick(dt) {
   if (!_glh.on || !_glhAnyone() || typeof _gl === 'undefined' || !_gl.W || !_gl.W.own) return;
-  _glc.tickT -= dt; if (_glc.tickT > 0) return;
-  _glc.tickT = 0.7;
+  _glc.tickT -= dt; _glc.crT = (_glc.crT || 0) - dt; if (_glc.crT > 0) return;
+  _glc.crT = 0.15;
   if (!_glhLooking()) return;
   const now = Date.now(), cs = [];   // clock-ok: spacing
-  for (const c of _gl.list) { if (c.gone || c.left || !c.S) continue; cs.push(c); if (cs.length >= 8) break; }
-  const l = cs.map(c => Object.assign({ u: c.id % 100000, e: c.def.id, x: _glcNum(c.S.x * 10, 0, GARDEN_WORLD.cols * 10), y: _glcNum(c.S.y * 10, 0, GARDEN_WORLD.rows * 10), h: _glcNum(c.S.lift || 0, 0, 255), f: c.faceTo > 0 ? 1 : 0 }, c.clip && _GLC_ID.test(c.clip) ? { k: c.clip } : {}, _glcMedium(c.medium) ? { m: c.medium } : {}, _glcPoseOut(c)));
-  const sig = JSON.stringify(l);
-  // every 2 s while one moves, 7 s when they rest (an older guest lets one go after 9 s; a guest takes each leg at the pace they come in), nothing while nobody is looking
-  if (_glhLooking() && (!_glc.sentAt || (sig !== _glc.sig && now - _glc.sentAt >= 2000) || (l.length && now - _glc.sentAt >= 7000))) { _glc.sig = sig; _glc.sentAt = now; _glhSend('all', 'cr', { l }); }
+  for (const c of _gl.list) { if (c.gone || c.fadeOut || !c.S) continue; cs.push(c); if (cs.length >= 8) break; }   // (one that is on its way out is still seen, for as long as eighteen seconds: it was gone at once on the friend's page)
+  // a word when what the friend's page makes of the last one is no longer so (a new way, a rest, a fright, another clip), and every 7 s all the same (an older guest lets one go after 9 s).
+  // Straight to their page twice a second at most; by the relay every 2 s. Nothing while nobody is looking.
+  const gap = gardenRtcFast() ? 450 : 2000;
+  if (!_glc.sentAt || now - _glc.sentAt >= gap && _glcParted(cs) || cs.length && now - _glc.sentAt >= 7000) {
+    _glc.told = new Map(); let left = 1450;
+    const l = cs.map(c => { const r = Object.assign({ u: c.id % 100000, e: c.def.id, x: _glcNum(c.S.x * 10, 0, GARDEN_WORLD.cols * 10), y: _glcNum(c.S.y * 10, 0, GARDEN_WORLD.rows * 10), h: _glcNum(c.S.lift || 0, 0, 255), f: c.faceTo > 0 ? 1 : 0 }, c.clip && _GLC_ID.test(c.clip) ? { k: c.clip } : {}, _glcMedium(c.medium) ? { m: c.medium } : {}, _glcPoseOut(c)); left -= JSON.stringify(r).length; return r; });
+    cs.forEach((c, i) => { const a = _glcAim(c).flat(), n = JSON.stringify(a).length + 6; if ((left -= n) > 0) l[i].a = a; _glc.told.set(c.id, { sig: _glcSig(c), M: _glcAimFrom(a, c.def) }); });
+    _glc.sentAt = now; _glhSend('all', 'cr', { l });
+  }
+  if (_glc.tickT > 0) return;
+  _glc.tickT = 0.7;
   _glcNotice(cs, now);
   _glc.fishT -= 0.7;
   if (_glc.fishT <= 0) { _glc.fishT = 150 + Math.random() * 100; _glcShoreFish(); }
+}
+const _glcSig = (c) => [c.clip, c.medium, !!c.hidden, !!(c.perched && c.perched.lift > 0), Math.round((Number(c.sink) || 0) * 3)].join();
+/** Would the friend see any of them somewhere else, or doing something else, than it is? */
+function _glcParted(cs) {
+  const T = _glc.told, now = gardenSeconds(); if (!T || T.size !== cs.length) return true;
+  for (const c of cs) { const q = T.get(c.id); if (!q || !q.M || q.sig !== _glcSig(c)) return true; _glcAimTo(q.M, now); if (Math.hypot(q.M.S.x - c.S.x, q.M.S.y - c.S.y) > 0.25 || Math.abs(q.M.S.lift - (c.S.lift || 0)) > 9) return true; }
+  return false;
 }
 /** Walking people and their pets disturb and are noticed by what is about; pets greet each other. One at a time for each creature and each pet. */
 function _glcNotice(cs, now) {
@@ -148,6 +207,9 @@ function _glcGuestCr(l) {
     g.tx = r.x / 10; g.ty = r.y / 10; g.tl = r.h; g.c.faceTo = r.f ? 1 : -1; g.at = now;
     const pose = _glcPoseIn(r); g.ts = pose.sink; g.tb = pose.bank; g.c.raisedPerch = pose.raisedPerch; g.c.hidden = pose.hidden;
     if (g.c.S) { g.vx = (g.tx - g.c.S.x) / T; g.vy = (g.ty - g.c.S.y) / T; g.vl = (g.tl - (g.c.S.lift || 0)) / T; g.vs = (g.ts - g.c.sink) / T; g.vb = (g.tb - g.c.bank) / T; g.left = T; g.c.S.z = pose.z; }
+    // told where it is going: run the host's own mover from there, and let what it was out by melt away
+    const M = r.a && g.c.S ? _glcAimFrom(r.a, def) : null; g.M = M;
+    if (M) { const S = g.c.S, far = Math.hypot(S.x - M.S.x, S.y - M.S.y); g.ex = far > 7 ? 0 : S.x - M.S.x; g.ey = far > 7 ? 0 : S.y - M.S.y; g.el = far > 7 ? 0 : (S.lift || 0) - M.S.lift; M.faceTo = M.faceTo || g.c.faceTo; }
     if (typeof r.k === 'string' && _GLC_ID.test(r.k)) {
       g.hostClip = r.k;
       if (r.k !== g.c.clip && !g.reactUntil) _glClip(g.c, r.k);
@@ -171,7 +233,11 @@ function _glcGhostStep(g, dt) {
   if (Date.now() - g.at > 20000 && _glvLive() && _glv.why !== 'resume') c.fadeOut = true;   // clock-ok: the host has gone quiet
   _glBind(c);
   if (c.node) { if (c.hidden) { if (c.node.getAttribute('display') !== 'none') c.node.setAttribute('display', 'none'); } else if (c.node.getAttribute('display') === 'none') c.node.removeAttribute('display'); }
-  if (g.left > 0) { const u = Math.min(dt, g.left); S.x += g.vx * u; S.y += g.vy * u; S.lift += g.vl * u; c.sink += g.vs * u; c.bank += g.vb * u; g.left -= u; if (g.left <= 0) { c.sink = g.ts; c.bank = g.tb; } }
+  const M = g.M; if (M) {
+    _glcAimTo(M, gardenSeconds()); const e = Math.exp(-dt * 4); g.ex *= e; g.ey *= e; g.el *= e; S.x = M.S.x + g.ex; S.y = M.S.y + g.ey; S.lift = Math.max(0, M.S.lift + g.el); if (M.faceTo) c.faceTo = M.faceTo;
+    if (M.k === 6 && c.clip === 'hop') { g.hostClip = 'rest'; if (!g.reactUntil) _glClip(c, 'rest'); }   // (a hop has landed)
+  }
+  if (g.left > 0) { const u = Math.min(dt, g.left); if (!M) { S.x += g.vx * u; S.y += g.vy * u; S.lift += g.vl * u; } c.sink += g.vs * u; c.bank += g.vb * u; g.left -= u; if (g.left <= 0) { c.sink = g.ts; c.bank = g.tb; } }
   if (g.reactUntil && Date.now() > g.reactUntil) { g.reactUntil = 0; _glClip(c, g.hostClip || 'rest'); }   // clock-ok: a reaction's length
   c.onScreen = true;
   _glPaint(c, dt);

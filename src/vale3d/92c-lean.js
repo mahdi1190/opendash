@@ -13,6 +13,8 @@ const draws = (n) => n.isMesh === true || n.isLine === true || n.isPoints === tr
 function place(n, force) { if (n.matrixAutoUpdate) n.updateMatrix(); if (!n.matrixWorldNeedsUpdate && !force) return false; if (n.matrixWorldAutoUpdate) { if (n.parent) n.matrixWorld.multiplyMatrices(n.parent.matrixWorld, n.matrix); else n.matrixWorld.copy(n.matrix); } n.matrixWorldNeedsUpdate = false; return true; }
 /** Is it in the picture? (three.js, asked again, takes the answer from here) */
 const into = (n) => { if (n.frustumCulled === false || n.intersectsFrustum(_f)) { n._pre = stamp; seen.push(n); } };
+/** May n stand still for this picture? Only when it was not in the last one and lies too far off for its shadow to be missed. */
+V.unseen = (n) => { if (!V.lean || !stamp || n._pre === stamp) return false; const e = n.matrixWorld.elements, c = S.camera.position; return (e[12] - c.x) ** 2 + (e[13] - c.y) ** 2 + (e[14] - c.z) ** 2 > 900; };
 /** What n and all it holds put into the picture. (way: 0 places and lists, 1 the lists only, 2 the places only) */
 function down(n, force, way) {
   if (n.isCell === true && way === 0 && !force) return cell(n);

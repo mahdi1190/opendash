@@ -21,6 +21,11 @@ function _wfGround(x, y) {
   const L = _m6Data(), F = L.sdf[0], D = _wfMore(); if (_wf.L !== L) { _wf.L = L; _wf.full = typeof _fos !== 'undefined' && _fos.L === L && _fos.full || L.full.slice(); } const O = _wf.full; let u = x * 2 - .5, v = y * 2 - .5; if (u < 0 || v < 0 || u >= M6_N - 1 || v >= M6_N - 1) return -1;
   const i = u | 0, j = v | 0, k = j * M6_N + i; u -= i; v -= j; const at = n => (F[n] === O[n] ? F[n] + D[n] : F[n]); return ((at(k) * (1 - u) + at(k + 1) * u) * (1 - v) + (at(k + M6_N) * (1 - u) + at(k + M6_N + 1) * u) * v - 128) / 60;
 }
+/** The same for good, whatever has been put up since: the stone of the cliffs keeps clear of it (V.cliffRoom, src/vale3d/32-cliff.js), alike for everybody. */
+function _wfEver(x, y) {
+  const F = _m6Data().full, D = window.GardenFeet7 ? _wfMore() : null, u = x * 2 - .5, v = y * 2 - .5; if (u < 0 || v < 0 || u >= M6_N - 1 || v >= M6_N - 1) return -1;
+  const i = u | 0, j = v | 0, k = j * M6_N + i, a = u - i, b = v - j, at = n => F[n] + (D ? D[n] : 0); return ((at(k) * (1 - a) + at(k + 1) * a) * (1 - b) + (at(k + M6_N) * (1 - a) + at(k + M6_N + 1) * a) * b - 128) / 60;
+}
 /** Land you may not set foot on yet. */
 function _wfShut(x, y, r) { const h = _gw.grid && _gw.grid.hard, W = GARDEN_WORLD; if (!h) return false; for (let cy = Math.floor(y - r); cy <= Math.floor(y + r); cy++) for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) if (cx < 0 || cy < 0 || cx >= W.cols || cy >= W.rows || h[cy * W.cols + cx] === 1) return true; return false; }
 function _wfLand(x, y, m) { const need = WF.land + (m || 0); return (_wfGround(x, y) >= need || _m6OnPier(x, y, GW_FOOT.x, GW_FOOT.y) || _m6OnIce(_m6Data(), x, y, GW_FOOT.x, GW_FOOT.y)) && !_wfShut(x, y, GW_FOOT.y) && gardenWonderWalkFine(x, y, GW_FOOT.y); }
