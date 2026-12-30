@@ -361,7 +361,7 @@ function _glhAfterWhole(fid) { if (typeof gardenKiteSend === 'function') gardenK
  * each row of soil hoed, each fish, and once a second while a house was being furnished. Looked at every few seconds and only sent on a real change, so it costs next to nothing. The draft in the designer is not in a snapshot: only what is saved.
  */
 function _glhWorldRows(s) { const { v, at, ac, plants, decor, hearts, pf, dr, pw, ...rest } = s; void v; void at; void ac; void plants; void decor; void hearts; void pf; void dr; void pw; const out = {}; for (const k of Object.keys(rest)) { const j = JSON.stringify(rest[k]); if (j !== undefined) out[k] = j; } return out; }   // (pf: which way you face, not a change to the garden; dr, build phase 1: where carried things lie travels on its own, gl:dr: never the whole garden again)
-const _GLH_LAND = Object.freeze(['areas', 'ls', 'lf', 'lc', 'lz', 'lr']);   // (one thing said in six rows: never one without the others)
+const _GLH_WITH = Object.freeze([['areas', 'ls', 'lf', 'lc', 'lz', 'lr', 'fp'], ['tz', 'sr', 'ss']]);   // (one thing said in several rows: never one without the others. gardenSnapshotClean drops fp without lf, and the sun without its zone)
 /* ---------- designing together (full co-op, 2.75) ----------
    A friend here draws paths, paints ground, moves fixed things and makes things in your garden as you do (Menu > Design). Their finished
    design comes as text in up to two pieces (gl:dz); every row is checked (gardenDesignClean) and it becomes your garden's design in use,
@@ -402,7 +402,7 @@ function _glhSnapAll() {
   const p = [...new Set([...Object.keys(now), ...Object.keys(was)])].filter(k => now[k] !== was[k]);
   _glhDiff();   // (plants and decorations: their own changes, first)
   if (!p.length) return;
-  if (p.some(k => _GLH_LAND.includes(k))) for (const k of _GLH_LAND) if (!p.includes(k)) p.push(k);
+  for (const L of _GLH_WITH) if (p.some(k => L.includes(k))) for (const k of L) if (!p.includes(k)) p.push(k);
   const ac = _glhAmbientClock(); if (ac) s.ac = ac;
   _glhSend('all', 'snap', { g: s, by: _glhByTable(), p }).then((r) => { if (r == null || r.accepted === false) { if (typeof _glySendFailed === 'function') _glySendFailed(); if (r == null) return; } for (const f of r.whole || []) _glhAfterWhole(f); });
 }

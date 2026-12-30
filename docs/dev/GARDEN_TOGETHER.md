@@ -1060,9 +1060,9 @@ The pieces of a room are kept in one order on every screen (by their id), so who
 The host looks at its garden every 3 s, row by row (`_glhWorldRows`), plants and decorations left out (those go as `gl:d`). A change used to send the whole garden to everyone: one piece on a sandcastle, one hoed cell, one fish caught. Now it sends the rows that changed.
 
 - **Who may have parts.** A guest's page says `pt: 1` in its look, and `gl:me` carries it. A guest that does not say so (an older version) gets the whole garden as before; an older host drops the word and sends the whole.
-- **What goes.** `gl:snap` with `p`: the names of the rows, and the garden with just those rows and the few every garden must have (`SNAP_BASE`). A row named in `p` and absent from the garden is gone. The land's rows (`_GLH_LAND`) go together.
+- **What goes.** `gl:snap` with `p`: the names of the rows, and the garden with just those rows and the few every garden must have (`SNAP_BASE`). A row named in `p` and absent from the garden is gone. Rows that are one thing go together (`_GLH_WITH`): the land with where its features stand, and the sun with its time zone. `gardenSnapshotClean` drops a row whose companion is missing, so a new row that leans on another belongs in that list.
 - **What the guest does.** `_glvPartIn` puts the named rows into the copy it holds. With no copy yet it waits for the whole one.
 - **Whole all the same:** on arrival, when a guest asks after a sum that does not agree, and after a send that failed.
 - **In the page's queue** a waiting snapshot is replaced by the newer one, whose list is then both lists together; a whole one stays whole.
 
-A new row in `gardenSnapshot` needs nothing more: it is compared and sent by its name. Code that changes such a row calls `_glhSnapAll()` if it cannot wait 3 s, never `_glhSendSnap` in a loop.
+Any other new row in `gardenSnapshot` needs nothing more: it is compared and sent by its name. Code that changes such a row calls `_glhSnapAll()` if it cannot wait 3 s, never `_glhSendSnap` in a loop.
