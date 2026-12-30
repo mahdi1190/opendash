@@ -157,8 +157,9 @@ function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(s
 function laid(sh, l, g) { if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
 /* The helpers beside the page make them (09-work.js): 2 it has come and lies in its page, 1 wait for it, 0 it has to be made here. */
 V.cutters.street = (m) => { const sh = {}, g = whole(geoIn(ST.K[m.id], m.o, m.l, sh)); return { g: V.geoOut(g), green: V.greenOut(sh.green) }; };
+const HERE = new Set(['stall-bread', 'lifeguard-chair']);   // (these two come out a hair different on the other side)
 function beside(sh, l) {
-  const K = sh.K, by = sh.by || (sh.by = []); if (sh.g[l]) return 2; if (K.here || !by[l] && !V.cutBeside()) return 0; const key = 'street:' + sh.key + '#' + l;
+  const K = sh.K, by = sh.by || (sh.by = []); if (sh.g[l]) return 2; if (K.here || HERE.has(K.id) || !by[l] && !V.cutBeside()) return 0; const key = 'street:' + sh.key + '#' + l;
   if (!by[l]) { const w = V.cutAsk('street', sh.key + '#' + l, { id: K.id, o: sh.o, l }, 2); if (w === false) { K.here = 1; return 0; } by[l] = w; return 1; }
   const r = V.cutCame(key, by[l]); if (r === undefined) return 1; by[l] = null; if (!r) { K.here = 1; return 0; }   /* (here: a helper cannot make this kind; not K.mine, the model itself: under that name everything was made on the page) */  if (l < 2 ? sh.greenBy !== 1 : !sh.green) { sh.green = r.green || null; sh.greenBy = l < 2 ? 1 : 2; } laid(sh, l, r.g); return 2;
 }

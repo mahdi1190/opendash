@@ -48,5 +48,10 @@ V.parts.push({ name: 'lean', build(S) {
     try { render.call(r, sc, cam); } finally { V.pre = -1; sc.children = was; sc.matrixWorldAutoUpdate = true; if (get === Object.getPrototypeOf(h).getFrustum) delete h.getFrustum; else h.getFrustum = get; for (let i = n; i < seen.length; i++) was.push(seen[i]); for (let i = m; i < sun.length; i++) was.push(sun[i]); /* (added while it was drawn) */ seen.length = sun.length = 0; }
   };
 } });
-{ const now = V.stillNow, done = V.stillDone; V.stillNow = () => { now(); on = true; }; V.stillDone = () => { on = false; done(); }; }
+/* The sun's map is read by its depth alone, yet three.js lays four bytes of colour beside each of its sixteen million dots: here it is one. (made by us, in three's own way, so that three.js finds it there) */
+V.thinMap = () => {
+  const r = S.r, h = S.sun.shadow, m = h.map; if (!S.shadowed || !h.mapSize || m && m.texture.format === THREE.RedFormat || r.shadowMap.type !== THREE.PCFShadowMap) return; if (m) { if (m.depthTexture) m.depthTexture.dispose(); m.dispose(); }
+  const w = h.mapSize.x, t = h.map = new THREE.WebGLRenderTarget(w, w, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }), d = t.depthTexture = new THREE.DepthTexture(w, w, THREE.UnsignedIntType); d.format = THREE.DepthFormat; d.compareFunction = r.state.buffers.depth.getReversed() ? THREE.GreaterEqualCompare : THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; t.texture.name = 'sun.shadowMap'; h.camera.updateProjectionMatrix(); S.shadowed = false;
+};
+{ const now = V.stillNow, done = V.stillDone; V.stillNow = () => { now(); on = true; if (V.frame > 2) V.thinMap(); }; V.stillDone = () => { on = false; done(); }; }
 }
