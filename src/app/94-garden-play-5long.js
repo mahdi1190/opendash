@@ -141,16 +141,20 @@ function _gpMarbleCell(M) {
   for (let t = 0; t < 30; t++) { const h = gardenHash('gpmb|' + _gdG().since + '|' + M.id + '|' + t), x = h % W.cols, y = (h >> 8) % W.rows; try { if (gardenReachable(x, y) && !gardenIceAt(x, y) && gardenWorldFree(x + 0.5, y + 0.5, 0.1)) return { x: x + 0.5, y: y + 0.5 }; } catch (e) { return null; } }
   return null;
 }
-const _gpMb = { timer: 0, live: new Map(), cells: new Map() };
+const _gpMb = { timer: 0, soon: 0, live: new Map(), cells: new Map() };
+/** The rest of the looking, a moment later. */
+function _gpMarbleSoon() { if (!_gpMb.soon) _gpMb.soon = setTimeout(() => { _gpMb.soon = 0; if (_gpMb.timer) _gpMarbleScan(); }, 40); }
 function _gpMarbleScan() {
   if (window.GardenVale3D && GardenVale3D.covered()) return;   // (not while the garden opens)
   if (!gpInWorld() || document.hidden) { if (!gpInWorld()) { clearInterval(_gpMb.timer); _gpMb.timer = 0; for (const s of _gpMb.live.values()) s.remove(); _gpMb.live.clear(); } return; }
-  const m = gardenModel(), found = _gpMarblesFound(), px = _gw.px, py = _gw.py, R = 3.2;
+  const m = gardenModel(), found = _gpMarblesFound(), px = _gw.px, py = _gw.py, R = 3.2, lost = (M) => !found[M.id] && !_gpMb.cells.has(M.id) && _gpMarbleOk(M, m);
+  if (GP_MARBLES.some(lost) && typeof gardenReachReady === 'function' && !gardenReachReady(2)) return _gpMarbleSoon();   // (where they lie asks what can be walked to from the gate: worked out here all at once it stopped the picture for a tenth of a second just after the garden opened)
+  let one = false;
   for (const M of GP_MARBLES) {
     const live = _gpMb.live.get(M.id);
     if (found[M.id]) { if (live) { live.remove(); _gpMb.live.delete(M.id); } continue; }
     if (!_gpMarbleOk(M, m)) { if (live) { live.remove(); _gpMb.live.delete(M.id); } continue; }
-    if (!_gpMb.cells.has(M.id)) _gpMb.cells.set(M.id, _gpMarbleCell(M));
+    if (!_gpMb.cells.has(M.id)) { if (one) { _gpMarbleSoon(); continue; } one = true; _gpMb.cells.set(M.id, _gpMarbleCell(M)); }
     const C = _gpMb.cells.get(M.id); if (!C) continue;
     const d = Math.hypot(C.x - px, C.y - py);
     if (d < R && !live) {
