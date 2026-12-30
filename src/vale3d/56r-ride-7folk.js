@@ -5,7 +5,7 @@
    ============================================================ */
 {
 const POOL = [], MOST = 9, SEEN = 34, _s = {}, _w = {};
-const go = (a, k) => { const g = a.mesh && a.mesh.geometry; if (!g) return; let q = g.attributes.aGo; if (!q) { if (!k) return; g.setAttribute('aGo', q = new THREE.InstancedBufferAttribute(new Float32Array(1), 1, false, 1e6)); } if (q.array[0] !== k) { q.array[0] = k; q.needsUpdate = true; } };
+const go = V.bodyGo;   /* (every shape a body has by distance goes the same way: 40-people.js) */
 const lookOf = (p) => Math.min(RK.LOOKS.length - 1, Math.floor(p.look * RK.LOOKS.length));
 /** A body for somebody: theirs already, one with the same look that is free, a new one while there is room. */
 function body(p) {
@@ -18,7 +18,7 @@ const long = (W, g) => { let l = 0, a = null; for (const p of W) { const q = p.f
 function show(p, at, speed, fade, dt, sit) {
   const e = body(p); if (!e || !e.a.mesh) return false; const a = e.a; let tx = 0, tz = 0; if (!sit) for (const [x, z] of RK.feet) { const dx = at.x - x, dz = at.z - z, d = Math.hypot(dx, dz); if (d < .5) { const s = Math.cos(at.yaw || 0) * dx - Math.sin(at.yaw || 0) * dz < 0 ? -1 : 1, k = Math.min(.3, .52 - d); tx += Math.cos(at.yaw || 0) * s * k; tz -= Math.sin(at.yaw || 0) * s * k; } }   /* (past you, not through you) */
   const j = e.first ? 1 : 1 - Math.exp(-dt * 9); e.ox += (tx - e.ox) * j; e.oz += (tz - e.oz) * j; let d = (at.yaw || 0) - (e.yaw || 0); d = Math.atan2(Math.sin(d), Math.cos(d)); e.yaw = e.first ? at.yaw || 0 : e.yaw + d * (1 - Math.exp(-dt * 10)); e.y = e.first || Math.abs(at.y - e.y) > 1 || at.f ? at.y : lerp(e.y, at.y, 1 - Math.exp(-dt * 16)); e.first = 0;
-  a.rdSit = sit || null; a.set({ x: at.x + e.ox, y: (at.z + e.oz) / ZS, yaw: e.yaw, speed, pose: 'idle', lift: 0, ground: e.y }); if (!sit) a.gy = e.y; a.root.visible = true; go(a, fade); a.frame(dt, V.t); return true;
+  a.rdSit = sit || null; a.set({ x: at.x + e.ox, y: (at.z + e.oz) / ZS, yaw: e.yaw, speed, pose: 'idle', lift: 0, ground: e.y }); if (!sit) a.gy = e.y; a.root.visible = true; go(a, V.holeOver ? Math.max(fade, V.holeOver(at.x, e.y - (sit ? .36 : 0), at.z)) : fade); a.frame(dt, V.t); return true;
 }
 RK.feet = [];
 const waysOf = (R) => R.folkWays || (R.folkWays = new Map());
