@@ -75,7 +75,7 @@ function gardenContestStart(kind, len) {
   _glhSend('all', 'fx', { c: 'ct', e: 'start', i: id, kd: kind, n: len, tt: len });
   r.l = _cthStandings();
   _cthBoardNow();
-  clearInterval(_cth.tickT); _cth.tickT = setInterval(_cthTick, 500);
+  gardenEveryEnd(_cth.tickT); _cth.tickT = gardenEvery(_cthTick, 500);
   _ctAfterChange();
   if (typeof _fxSound === 'function') _fxSound('chime');
   return { ok: true };
@@ -112,7 +112,7 @@ function _cthBoardNow() {
 }
 function _cthTick() {
   const r = _cth.r;
-  if (!r) { clearInterval(_cth.tickT); return; }
+  if (!r) { gardenEveryEnd(_cth.tickT); return; }
   if (!_glh.on) { _cthStop(true); return; }
   const now = Date.now();   // clock-ok: the round's clock
   if (!r.over && now >= r.t1) { r.over = true; _ctPaint(); _ctAfterChange(); }
@@ -124,7 +124,7 @@ function _cthTick() {
 /** Time (and a moment for the last lines to land): the winner is named. */
 function _cthFinish() {
   const r = _cth.r; if (!r || r.done) return;
-  clearInterval(_cth.tickT); clearTimeout(_cth.boardT); _cth.boardT = 0;
+  gardenEveryEnd(_cth.tickT); clearTimeout(_cth.boardT); _cth.boardT = 0;
   r.l = _cthStandings(); r.done = true; r.over = true;
   const top = r.l[0];
   r.win = top && top[1] >= 1 ? top[0] : null;
@@ -136,7 +136,7 @@ function _cthFinish() {
 /** The host ends it now (End on the board), or it ends by itself because the host left: nobody wins, nobody is paid. */
 function _cthStop(quiet) {
   const r = _cth.r; if (!r) return;
-  clearInterval(_cth.tickT); clearTimeout(_cth.boardT); _cth.boardT = 0;
+  gardenEveryEnd(_cth.tickT); clearTimeout(_cth.boardT); _cth.boardT = 0;
   if (!r.done && _glh.on && _glhAnyone()) _glhSend('all', 'fx', { c: 'ct', e: 'stop', i: r.id });
   _cth.r = null; _cth.seq.clear(); _cth.last.clear();
   _ctPaint(); _ctAfterChange();
@@ -251,7 +251,7 @@ function _ctGuestEvent(ev) {
     r = _ctg.r = { id: String(ev.i), kind: ev.kd, tt: ev.tt, t1: now + ev.n * 1000, n0: ev.n, seenAt: now, l: [], over: false, done: false, win: null };
     Object.assign(_ctm, { id: r.id, n: 0, pts: 0 });
     _ct.prev = null; _ct.sig = ''; _ct.wave = -1;
-    clearInterval(_ctg.tickT); _ctg.tickT = setInterval(_ctGuestTick, 500);
+    gardenEveryEnd(_ctg.tickT); _ctg.tickT = gardenEvery(_ctGuestTick, 500);
     _ctAfterChange();
     if (typeof _fxSound === 'function') _fxSound('chime');
     _ctPaint();
@@ -264,12 +264,12 @@ function _ctGuestEvent(ev) {
     _ctPaint();
   } else if (e === 'end') {
     r.l = ev.l || []; r.win = ev.to == null ? null : ev.to; r.over = true; r.done = true;
-    clearInterval(_ctg.tickT);
+    gardenEveryEnd(_ctg.tickT);
     _ctResult(r, _ctMe());
     _ctAfterChange();
     _ctClearLater();
   } else if (e === 'stop') {
-    clearInterval(_ctg.tickT); _ctg.r = null; _ctPaint(); _ctAfterChange();
+    gardenEveryEnd(_ctg.tickT); _ctg.r = null; _ctPaint(); _ctAfterChange();
     if (typeof _gllFeed === 'function') _gllFeed('The host ended the contest.');
   }
 }
@@ -284,7 +284,7 @@ function _ctGuestTick() {
 }
 /** The visit ended, the host went, or the page is going. */
 function gardenContestGuestClear() {
-  clearInterval(_ctg.tickT); clearTimeout(_ct.clearT);
+  gardenEveryEnd(_ctg.tickT); clearTimeout(_ct.clearT);
   const had = !!_ctg.r; _ctg.r = null;
   if (had) { _ctPaint(); _ctAfterChange(); }
 }

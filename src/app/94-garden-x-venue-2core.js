@@ -114,16 +114,16 @@ function _vnHostAct(R, s, k, a) {
 function vnEnd(R) { if (R.ph !== 'play') return; R.then = null; /* (a move still under way must not hold back the word that it is over) */ R.ph = 'end'; R.t0 = _vnNow(); R.s = -1; vnDirty(R); _vnPhase(R, 'play'); }
 function vnNext(R, s) { R.s = s; R.idleAt = _vnNow(); R.thinkAt = 0; vnDirty(R); vnSay(R, 'turn'); }
 function _vnTick() {
-  const now = _vnNow(), dt = Math.min(.25, (now - (_vn.last || now)) / 1000); _vn.last = now; const role = vnRole(); if (_vn.role !== role) { if (_vn.role) for (const R of [..._vn.on.values()]) _vnDrop(R); _vn.role = role; }
+  const now = _vnNow(), dt = Math.min(1.5, (now - (_vn.last || now)) / 1000), parts = Math.max(1, Math.ceil(dt / .1 - 1e-9)); _vn.last = now;   /* (a late clock plays all the time that went by, a tenth of a second at a time: the others' game never slows down with the host's page) */ const role = vnRole(); if (_vn.role !== role) { if (_vn.role) for (const R of [..._vn.on.values()]) _vnDrop(R); _vn.role = role; }
   if (_vn.asks.size) _vnAskAgain(now);
-  if (!_vn.on.size && !_vn.asks.size) { clearInterval(_vn.tm); _vn.tm = 0; _vn.last = 0; vnHud(); return; }
+  if (!_vn.on.size && !_vn.asks.size) { gardenEveryEnd(_vn.tm); _vn.tm = 0; _vn.last = 0; vnHud(); return; }
   for (const R of [..._vn.on.values()]) {
     const I = _vn.impl[R.g], G = VENUE_GAMES[R.g];
     if (R.guest) { if (R.fx && I.run) I.run(R); if (R.pend && (now >= R.busy || R.fx && R.fx.wait && R.fx.t * 1000 >= R.fx.wait || now - R.pendAt > 2500)) { const p = R.pend; R.pend = null; _vnTake(R, p); } if (now - R.heard > VN.gone) _vnDrop(R); continue; }
     if (R.ph === 'open') _vnMaybeGo(R);
     else if (R.ph === 'play') {
       if (R.then && (R.then.until ? R.then.until() : now >= R.then.at)) { const f = R.then.f; R.then = null; R.idleAt = now; try { if (f) f(); } catch (e) { console.error('[venue]', R.g, e); } vnDirty(R); }
-      if (R.ph === 'play' && I.tick) { try { I.tick(R, dt); } catch (e) { console.error('[venue]', R.g, e); } }
+      if (R.ph === 'play' && I.tick) { try { for (let i = 0; i < parts && R.ph === 'play'; i++) I.tick(R, dt / parts); } catch (e) { console.error('[venue]', R.g, e); } }
       if (R.ph === 'play' && !G.live && !R.then && R.s >= 0) {
         const q = R.seats[R.s], folk = q && q.w < 0, slow = !folk && now - (R.idleAt || now) > VN.idle; if (!R.idleAt) R.idleAt = now; if (folk && !R.thinkAt) R.thinkAt = now + (I.pause || 900) + Math.random() * 900;
         if (folk && now >= R.thinkAt || slow) { R.thinkAt = 0; const m = I.think(R, R.s); if (m) _vnHostAct(R, R.s, m.k, m.a); else R.idleAt = now; }
@@ -133,7 +133,7 @@ function _vnTick() {
   }
   if (now - _vn.out > 200) { _vn.out = now; vnHud(); }
 }
-function _vnLoop() { _vnWire(); if (!_vn.tm) { _vn.last = _vnNow(); _vn.role = vnRole(); _vn.tm = setInterval(_vnTick, 50); } vnHud(); }
+function _vnLoop() { _vnWire(); if (!_vn.tm) { _vn.last = _vnNow(); _vn.role = vnRole(); _vn.tm = gardenEvery(_vnTick, 50); } vnHud(); }
 
 /* ---------- what happened, for whoever shows it ---------- */
 /** vnOn(f): f(R, what, seat) hears 'open' 'play' 'end' (a phase), 'turn', 'go', 'seat', 'gone', 'score'. */
