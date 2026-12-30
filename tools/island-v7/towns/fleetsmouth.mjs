@@ -40,11 +40,13 @@ export const ROWS = [
   hut('e1', 346.4, 240, 90, 4, 3.4, [[4, 'timber', 2, 'inn', 'The Eel & Apology', o({ terrace: 1 })]]),
   hut('e2', 346.2, 243.4, 118, 3.2, 3.4, [[3.2, 'timber', 2, 'smokehouse', 'Slow Smoke', o({ forge: 1 })]]),
   // south side
-  hut('s2', 335.75, 245.1, 176, 5.8, 3, [[2.9, 'timber', 1, H, 'Left Boot', o()], [2.9, 'timber', 1, H, 'Right Boot', o()]]),
+  hut('s2', 335.75, 245.25, 176, 5.8, 3, [[2.9, 'timber', 1, H, 'Left Boot', o()], [2.9, 'timber', 1, H, 'Right Boot', o()]]),
   hut('s3', 332, 244, 214, 3, 3, [[3, 'timber', 1, H, 'Third Attempt', o()]]),
   hut('s4', 344.1, 244.7, 188, 3, 3, [[3, 'timber', 1, 'net-loft', 'More Hole Than Net', o()]])];
 export const MARKS = [];
 export const EDGES = [];
 export const STAIRS = [];
 export const TREES = [['willow', 327.4, 246], ['willow', 349.6, 236.4]];
-export const SPOTS = [['floating-market', 'market-row', 334.4, 240.2, 90, 1.5], ['moor-pool', 'moor', 341.6, 240.4, 0, 1.4], ['moor-gut', 'moor', 340.6, 247, 0, .9]];
+export const SPOTS = [['floating-market', 'market-row', 334.4, 240.2, 90, 1.5], ['moor-pool', 'moor', 341.6, 240.4, 0, 1.4], ['moor-gut', 'moor', 340.6, 247, 0, .9],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 334.9, 236, 0, 0.8], ['bikes', 'bikes', 330.55, 238.84, 0, 1]];

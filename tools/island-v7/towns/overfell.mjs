@@ -20,4 +20,6 @@ export const ROWS = [
   { id: 'ov-sw', q: [[205.8, 120.6], [198.7, 121.6], [199.5, 125.1], [205.8, 124.5]], open: 'lr', back: 'yard', list: [[3.6, S, 2, H, '', L], [3.6, S, 2, H, 'Knock Loudly', L]] }];
 export const MARKS = [['chapel-small', 'ov-chapel', 208, 123.5, 180, 'The Fog Chapel', [3.6, 4.2]]];
 export const TREES = [['pine', 223.6, 121 - 2.4], ['pine', 197.4, 124.6], ['birch', 219.6, 124.2]];
-export const SPOTS = [['ov-wood-1', 'yard', 207.2, 120.2, 0, .8], ['ov-wood-2', 'yard', 197.2, 122.3, 0, .9], ['ov-bench', 'tables', 211.6, 118.2, 0, 1], ['ov-queue', 'queue', 208, 114.6, 0, 1]];
+export const SPOTS = [['ov-wood-1', 'yard', 207.2, 120.2, 0, .8], ['ov-wood-2', 'yard', 197.2, 122.3, 0, .9], ['ov-bench', 'tables', 211.6, 118.2, 0, 1], ['ov-queue', 'queue', 208, 114.6, 0, 1],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 210.46, 117.67, 0, 0.8], ['bikes', 'bikes', 202.09, 118.58, 0, 1]];

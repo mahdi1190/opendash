@@ -34,6 +34,8 @@ export const ROWS = [
   { id: 'oh-y', q: [[118.2, 180.7], [114.4, 179.9], [113.6, 183.8], [117.4, 184.6]], open: 'lr', back: 'yard', list: [[3.9, 'timber', 2, H, 'The Sawyer’s House']] }];
 export const MARKS = [['great-oak', 'great-oak', 102, 176.8, 0, 'The Great Oak', [5, 5]], ['saw-shed', 'oh-saw-shed', 112.9, 186.6, 180, 'The Saw Pit', [4, 2.8]]];
 export const TREES = [['birch', 95.2, 165.4], ['birch', 111.2, 166], ['birch', 110.9, 167.4], ['oak', 116.6, 168.6], ['willow', 90.2, 185.9], ['birch', 93.2, 187.6], ['pine', 116.6, 187]];
-export const SPOTS = [['oh-swing', 'playground', 98.4, 178.6, 0, 1.3], ['oh-meet', 'gathering', 106.4, 177.6, 0, 1.6], ['oh-tables', 'tables', 106.2, 182.4, 0, 1.4], ['oh-logs', 'yard', 111.8, 182.2, 0, 1.6]];
+export const SPOTS = [['oh-swing', 'playground', 98.4, 178.6, 0, 1.3], ['oh-meet', 'gathering', 106.4, 177.6, 0, 1.6], ['oh-tables', 'tables', 106.2, 182.4, 0, 1.4], ['oh-logs', 'yard', 111.8, 182.2, 0, 1.6],
+  // the town's board with its back to something, read from the south; the bicycles beside the way, before no door
+  ['board', 'board', 113.62, 176.27, 0, 0.8], ['bikes', 'bikes', 104.97, 179.5, 0, 1]];
 /** How its houses are built (src/vale3d/52-city-5looks.js). */
 export const LOOK = 'forest';
