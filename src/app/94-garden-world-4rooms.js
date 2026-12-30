@@ -555,7 +555,7 @@ function _grmDoorBy(x, y) {
  *  sure they did not go on into the next room, for that is told as out and in, one straight after the other. */
 function _grmOff(A) {
   const Q = _grm.m.get(A.w), rm = A.rm; if (Q && !Q.off) { if (!gardenMotionOn()) _grmPeerOff(A.w, Q); else { const d = _grmDoorBy(Q.x, Q.y); Q.off = performance.now(); Q.em = null; Q.use = ''; Q.tx = d.x; Q.ty = d.y; } }
-  clearTimeout(A.rmT); if (rm) A.rmT = setTimeout(() => { A.rmT = 0; if (A.rm !== rm) return; A.rm = ''; _grmChipCheck(); _grmShow(A, false); }, 450);
+  clearTimeout(A.rmT); if (rm) A.rmT = setTimeout(() => { A.rmT = 0; if (A.rm !== rm) return; A.rm = ''; _grmChipCheck(); _grmShow(A, false); }, 150);   // (out and in are said in one breath and both go by either channel. At 450 a friend was half a second late out of every door)
 }
 /** (each step of the room) They have reached the door, or have had time enough to. */
 function gardenRoomPeerOut(w, Q) { if (!Q.off || Q.tx != null && performance.now() - Q.off < 2200) return false; _grmPeerOff(w, Q); return true; }
