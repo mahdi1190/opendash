@@ -8,7 +8,7 @@
      _glvWalked(pt)                                         you walked (gardenLiveWalked sends it here): they see where you are going
      _glvIntent(t, f, debit)                                ask for something: it shows at once with a pending look (gardenVisitModel), and goes if it is refused
    ============================================================ */
-const _glv = { fid: '', state: '', why: '', lv: 'none', w: null, road: null, touch: false, mode: 'normal', snap: null, beatT: 0, goAt: 0, goT: 0, lastGo: 0, goX: 0, goY: 0, watch: null, pending: new Map(), follow: null, followGo: false, parcels: new Map(), bugs: new Map(), sprites: new Map(), doQ: [], doT: 0, doAt: 0, selfName: '', ver: 0 };
+const _glv = { fid: '', state: '', why: '', lv: 'none', w: null, road: null, touch: false, mode: 'normal', snap: null, beatT: 0, goAt: 0, goT: 0, lastGo: 0, goX: 0, goY: 0, watch: null, pending: new Map(), follow: null, followGo: false, parcels: new Map(), bugs: new Map(), sprites: new Map(), told: new Set(), doQ: [], doT: 0, doAt: 0, selfName: '', ver: 0 };
 function _glvLive() { return _glv.state === 'live'; }
 /** Still in their garden: live, or the connection has dropped and is being mended. The world stays theirs meanwhile (what is taken, built, said): it never turns into your own for a moment. */
 function _glvHere() { return _glv.state === 'live' || _glv.held === true; }
@@ -79,7 +79,7 @@ function _glvClear() {
   _glvPeopleOut();
   _gll.by.clear();
   Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, unseenAt: 0, hadSeen: false, ver: 0, boot: '', gen: null, here: false, held: false, offAt: 0, againAt: 0, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
-  _glv.pending.clear(); _glv.doQ.length = 0;
+  _glv.pending.clear(); _glv.doQ.length = 0; _glv.told.clear(); _glvGuessLook();
   _gllTip(null, '');
 }
 /** The page of the garden you are in is a new one (it was loaded again): it knows you by sight and nothing else. So every part that began with a word of greeting says it again;
@@ -149,8 +149,11 @@ function _glvResend() {
   for (const [k, e] of Object.entries(g.led)) {
     if (!k.startsWith('gl.o.') || !e || e.ok || e.q || e.to !== _glv.fid || !e.t) continue;
     const i = k.slice(5);
-    _glv.pending.set(i, { t: e.t, debit: true, resend: true, f: { p: e.p, x: e.x, y: e.y } });
-    _glvSendDo({ i, t: e.t, p: e.p, x: e.x, y: e.y, ...(e.k2 ? { k: e.k2, item: e.item, to: e.to2 } : {}) });
+    const P = _glv.pending.get(i);
+    if (P) { if (!P.sent) continue; P.resend = true; P.wait = 0; P.sent = false; _glvSendDo({ i, t: P.t, ...P.f }); continue; }   // (asked on this very page: all of it is still known, not only what the record keeps)
+    const f = { p: e.p, x: e.x, y: e.y, ...(e.k2 ? { k: e.k2, item: e.item, to: e.to2 } : {}), ...(e.r != null ? { r: e.r } : {}) };
+    _glv.pending.set(i, { t: e.t, debit: true, resend: true, f, wait: 0, tries: 0, sent: false });
+    _glvSendDo({ i, t: e.t, ...f });
   }
 }
 /** The garden as it is now, not the saved copy, while you are there. */
@@ -209,19 +212,58 @@ function _glvDebit(i, t, f, debit, extra) {
 }
 /** An intent, with an id. `debit`: what leaves your bag now. Sent no faster than the rate allows: a drag across a row is a row of messages. */
 function _glvIntent(t, f, debit, extra) {
-  if (!_glvLive()) return;
+  if (!_glvLive()) return '';
   const i = _gllNewId();
   if (debit || extra) _glvDebit(i, t, f, debit, extra);   // (extra: {c: -coins}, what buying a friend's land or building there costs you: full co-op, 2.75)
-  _glv.pending.set(i, { t, debit: !!(debit || extra), f });
+  _glv.pending.set(i, { t, debit: !!(debit || extra), f, wait: 0, tries: 0, sent: false });
   if (typeof gartPlayerAct === 'function' && !(GL_ACTS[t] && GL_ACTS[t].carry)) gartPlayerAct(_GL_POSE[t] || 'pick', 760);
   _glvSendDo({ i, t, ...f });
   if (typeof _gdvTouch === 'function' && !(GL_ACTS[t] && GL_ACTS[t].carry)) _gdvTouch();
+  return i;
+}
+/* ---------- a guess always ends ----------
+   What you do in a friend's garden shows at once: a guess, until their page has spoken. None may outlive that, or your picture stays wrong for the
+   rest of the visit. Two rules, for every deed of every kind:
+   1. a deed with no answer is asked again under its own id (it can only happen once), and given up in the end: then their garden is shown as it is.
+      Only time with a working line counts. (What you carry has its own, shorter wait: 94-garden-build-1do.js.)
+   2. a picture of a deed beyond the plants and decorations (hoed soil, mown grass) is a gardenGuess: shown while the deed waits, gone when it is
+      refused; after a yes it stays only until their garden next speaks of that part, or GL_GUESS.yesMs when nothing changed for them. What arrives
+      within lateMs of the yes may have been written before the deed: the picture stays that long, or it would go and come back. */
+const GL_GUESS = Object.freeze({ again: Object.freeze([4000, 6000, 10000]), endMs: 10000, carryMs: 10000, yesMs: 5000, lateMs: 2500 });
+const _glvG = { list: [], at: 0 };
+/** i: the deed's id (_gdvDo gives it). part: the row of the garden that will say the same ('gw'). Look at .on. */
+function gardenGuess(i, part) { const P = i ? _glv.pending.get(i) : null, G = { i, P, part, on: !!P, src: null, at: 0 }; if (P) _glvG.list.push(G); return G; }
+function _glvGuessLook() {
+  if (!_glvG.list.length) return;
+  const now = performance.now(); let ended = false;
+  _glvG.list = _glvG.list.filter((G) => {
+    if (_glv.pending.get(G.i) === G.P) return true;
+    const src = (_glv.snap || {})[G.part];
+    if (G.P.yes && !G.at) { G.at = now; G.src = src; return true; }
+    if (G.P.yes && now - G.at < (G.src === src ? GL_GUESS.yesMs : GL_GUESS.lateMs)) return true;
+    G.on = false; ended = true; return false;
+  });
+  if (ended && typeof _gdvTouch === 'function') _gdvTouch();
+}
+/** Four times a second (_glyTick). */
+function _glvPendTick(now) {
+  const dt = Math.max(0, Math.min(1000, now - (_glvG.at || now))); _glvG.at = now;
+  if (_glv.pending.size && _glvLive() && !_glvOff()) for (const [i, P] of [..._glv.pending]) {
+    if (!P.sent) continue;
+    P.wait = (P.wait || 0) + dt; const n = P.tries || 0, carry = !!(GL_ACTS[P.t] && GL_ACTS[P.t].carry);
+    if (P.wait < (carry ? GL_GUESS.carryMs : GL_GUESS.again[n] || GL_GUESS.endMs)) continue;
+    if (!carry && n < GL_GUESS.again.length) { P.tries = n + 1; P.wait = 0; P.sent = false; _glvSendDo({ i, t: P.t, ...P.f }); continue; }
+    _glv.pending.delete(i);   // (what it cost stays held on record: _glvResend asks again when the line has been away, and a week gives it back)
+    if (typeof gardenPlayNote === 'function') gardenPlayNote('noanswer', { t: P.t }, 5);
+    if (!carry) { _gdvTouch(); gardenLiveFx('sync', 'sum'); }
+  }
+  _glvGuessLook();
 }
 function _glvSendDo(body) { _glv.doQ.push(body); _glvDoPump(); }
 function _glvDoPump() {
   if (_glv.doT || !_glv.doQ.length) return;
   const wait = Math.max(0, _glv.doAt + 180 - Date.now());   // clock-ok: spacing messages
-  _glv.doT = setTimeout(() => { _glv.doT = 0; const b = _glv.doQ.shift(); if (b) { _glv.doAt = Date.now(); _glvSend('do', b); } _glvDoPump(); }, wait);   // clock-ok: spacing messages
+  _glv.doT = setTimeout(() => { _glv.doT = 0; const b = _glv.doQ.shift(); if (b) { _glv.doAt = Date.now(); const P = _glv.pending.get(b.i); if (P) P.sent = true; _glvSend('do', b); } _glvDoPump(); }, wait);   // clock-ok: spacing messages
 }
 /** It happened: your spending stands, and what you planted is on record, so a crop posted for it can be taken. The same whichever road it took. */
 function _glvSettled(i, led, t) {
@@ -268,7 +310,8 @@ function _glvResult(b) {
   if (!b.ok) {
     if (me && b.i && _glv.pending.has(b.i)) {
       const P = _glv.pending.get(b.i); _glv.pending.delete(b.i);
-      if (P.resend && (b.why === 'level' || b.why === 'wait')) { _gdvTouch(); return; }   // asked again and not looked at: it may have happened the first time, when the answer was lost. It stays spent until a real answer or a week.
+      _glvGuessLook();
+      if ((P.resend || P.tries) && (b.why === 'level' || b.why === 'wait')) { _gdvTouch(); return; }   // asked again and not looked at: it may have happened the first time, when the answer was lost. It stays spent until a real answer or a week.
       _glvRefund(b.i, P); _gdvTouch();
       if ((P.t === 'grab' || P.t === 'set') && typeof gardenCarryRefused === 'function') { gardenCarryRefused(P, b.why); return; }   // (build phase 1: someone else got it first)
       if (P.t === 'donate' && typeof gardenB2VisitRefused === 'function') gardenB2VisitRefused(b, P);   // (coop2: the museum's keeper says so too)
@@ -278,6 +321,7 @@ function _glvResult(b) {
     }
     return;
   }
+  if (b.i && b.w) { const k = b.w + '|' + b.i; if (_glv.told.has(k)) return; if (_glv.told.size > 400) _glv.told.clear(); _glv.told.add(k); }   // (asked twice, answered twice: it happened once)
   if (b.t === 'water' && typeof _gdgWaterVisualMark === 'function') {
     if (Array.isArray(b.cells) && b.cells.length) {
       for (const row of b.cells.slice(0, _GLL_TOOL_CELLS)) if (Array.isArray(row) && Number.isInteger(row[0]) && Number.isInteger(row[1]) && (typeof _gwInView !== 'function' || _gwInView(row[0] + row[2] / 2, row[1] + row[2], 1))) _gdgWaterVisualMark(_glv.fid, row[0], row[1], b.i);
@@ -294,7 +338,7 @@ function _glvResult(b) {
   if (me && b.i) {
     const P = _glv.pending.get(b.i);
     _glv.pending.delete(b.i);
-    if (P) _glvEcho(P.t, P.f);
+    if (P) { P.yes = true; if (P.tries || P.resend) gardenLiveFx('sync', 'sum'); else _glvEcho(P.t, P.f); _glvGuessLook(); }   // (asked again: their change has long been here, and a thing turned must not turn twice; the sums say if it is not)
     if (P && P.t === 'donate' && typeof gardenB2VisitDone === 'function') { try { gardenB2VisitDone(b, P); } catch (e) { /* said next time */ } }   // (build2) your gift is in their museum
     if (P && P.t === 'p1' && typeof gardenP1VisitDone === 'function') { try { gardenP1VisitDone(b, P); } catch (e) { /* said next time */ } }   // (p1pockets)
     if (P && P.t === 'p3' && typeof gardenP3VisitDone === 'function') { try { gardenP3VisitDone(b, P); } catch (e) { /* said next time */ } }   // (p3folk) your name on their villager's card, your find at their tin

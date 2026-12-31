@@ -10,6 +10,16 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.9] - 2026-12-31
+
+### Fixed
+- **Your friend sees all you do**: drinking, cheering, pointing, dancing, singing and every other pose, and it ends when yours does.
+- **The fireworks**: the picture finds a free piece of sky beside houses, never the inside of one.
+- **Scenes in the street** let go of the camera as soon as you walk, turn it or press Space, and play on beside you.
+- **A tram between you and the camera** is seen through until it has passed.
+- **In a friend's garden** what you do is asked again when the line loses it, and soil your friend smoothed no longer looks dug to you.
+- **Opening the garden** waits only for what is near you. An opening of seven seconds or more leaves a line of times in the play log.
+
 ## [4.11.8] - 2026-12-31
 
 ### Changed

@@ -59,7 +59,7 @@ function _gb2lCommit(d, o) {
     if (of > 2) return _gdNo('That is more than a garden can send in one go. Lift a path or a patch of ground first.');
     const i = 'dz' + Date.now().toString(36);   // clock-ok: an id for the pieces
     for (let n = 0; n < of; n++) { try { _glvSend('dz', { i, n, of, d: text.slice(n * 3600, (n + 1) * 3600) }); } catch (e) { return _gdNo('It did not reach your friend’s garden. Try again in a moment.'); } }
-    _gb2l.visitD = { fid: V.visit.fid, d: JSON.parse(JSON.stringify(d)), at: performance.now() };
+    _gb2l.visitD = { fid: V.visit.fid, d: JSON.parse(JSON.stringify(d)), at: performance.now() }; setTimeout(() => { if (typeof _gdvTouch === 'function') _gdvTouch(); }, 15200);   // (their garden has spoken by then: if it did not take the design, theirs is drawn again)
     _gb2lShow(d, o.stage);
     if (o.say) _gb2lSay(o.say.replace(/ Undo \(Ctrl\+Z\)[^.]*\./, ''), o.icon);
     return { ok: true };

@@ -7,6 +7,7 @@
      V.melt.comes(node)         a whole thing that has just been put there, whatever it is made of: it comes dot by dot, each of its meshes from the picture in which the card has it (89-ready.js)
      V.melt.goes(node, end)     it goes the same way; end() when nothing of it is left (at once if nobody sees it)
      V.melt.show(node, on)      node.visible, that way            V.melt.coming(node)    is it still on its way in?
+     V.melt.veil(node, k)       it stays, and k of its dots are left out (0: whole again), for as long as it is said: what drives between the lens and you (92-cam-seen.js)
      V.melt.away(r, root, end), V.melt.back(r, root)    for what is only there while you are near: it melts out at the end of its reach, and in again
    In the shader vGo says it: 0 whole, k > 0 going (k of its dots are gone), -k coming (k of its dots are there). Two that change places use the same dots, so no hole shows.
    ============================================================ */
@@ -30,7 +31,7 @@ const STEPS = 8, LONG = .5, SHADES = new Map(), ALL = new Map(), ball = new THRE
 const shade = (m, go) => { if (!m.userData.goes) return null; let L = SHADES.get(m); if (!L) SHADES.set(m, L = new Map()); let q = L.get(go); if (!q) { const ud = m.userData; m.userData = {}; q = m.clone(); m.userData = ud; q.userData = Object.assign({}, ud, { melt: null }); const u = { value: go }; q.onBeforeCompile = (s, r) => { m.onBeforeCompile(s, r); s.uniforms.uGo = u; }; q.customProgramCacheKey = m.customProgramCacheKey; L.set(go, q); } return q; };
 const each = (o, f) => { if (!o.visible) return; if (o.isMesh && !Array.isArray(o.material) && o.layers.mask !== V.PAGED) f(o); for (const c of o.children) each(c, f); };
 /* (a mesh wears its shade only while the picture is made: whoever asks for its surface at any other time finds its own) */ const WORN = [];
-M.passed = () => { for (let i = 0; i < WORN.length; i += 2) WORN[i].material = WORN[i + 1]; WORN.length = 0; };
+M.passed = () => { for (let i = WORN.length - 2; i >= 0; i -= 2) WORN[i].material = WORN[i + 1]; WORN.length = 0; };
 const stop = (F, over) => { ALL.delete(F.node); if (over && F.end) F.end(); };
 const inSight = (n) => { if (!n.parent || !V.playing || V.covered) return false; n.updateWorldMatrix(true, true); ball.makeEmpty(); each(n, m => { const g = m.geometry; if (!g || !g.attributes.position || m.isInstancedMesh) return; if (!g.boundingBox) g.computeBoundingBox(); ball.union(at9.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); }); if (ball.isEmpty()) return false; ball.getCenter(mid); return M.seen(mid.x, mid.y, mid.z, ball.min.distanceTo(ball.max) / 2); }, at9 = new THREE.Box3();
 M.comes = (node) => { const F = ALL.get(node); let k = 0; if (F) { if (F.dir < 0) return; k = 1 - F.k; stop(F, false); } if (!F && !inSight(node)) return; ALL.set(node, { node, dir: -1, k, L: new Map(), end: null, for: null }); };
@@ -41,11 +42,12 @@ M.away = (r, root, end) => { if (r.going) return; r.going = true; M.goes(root, (
 M.back = (r, root) => { if (r.going) { r.going = false; M.comes(root); } };
 /** A surface made for one thing only is thrown away: its shades too. */
 M.forget = (m) => { const L = SHADES.get(m); if (L) { for (const q of L.values()) q.dispose(); SHADES.delete(m); } };
+const VEIL = new Map(); M.veil = (node, k) => { if (k > .02) VEIL.set(node, k); else VEIL.delete(node); };
 M.coming = (node) => { const F = ALL.get(node); return !!F && F.dir < 0; };
 M.drop = (node) => { const F = ALL.get(node); if (F) stop(F, false); };
 /** After it is known what the card has (V.draw, 90-stage.js) and before the picture: one step on for everybody. */
 M.pass = () => {
-  const d = Math.min(.1, Math.max(0, V.t - tick)) / LONG; tick = V.t; if (!ALL.size) return;
+  const d = Math.min(.1, Math.max(0, V.t - tick)) / LONG; tick = V.t; for (const [node, k] of VEIL) { if (!node.parent) { VEIL.delete(node); continue; } if (ALL.has(node)) continue; const s = Math.max(1, Math.min(STEPS - 1, Math.round(k * STEPS))) / STEPS; each(node, m => { const n = shade(m.material, s); if (n) { WORN.push(m, m.material); m.material = n; } }); } if (!ALL.size) return;
   for (const F of ALL.values()) {
     if (!F.node.parent) { stop(F, true); continue; } if (F.for && M.waiting(F.for)) continue; F.k += d; let left = false;   // (the old one stands until the card has the new one)
     each(F.node, (m) => {
@@ -57,5 +59,5 @@ M.pass = () => {
 };
 /** Is any of its meshes still held back? */
 M.waiting = (node) => { if (!node.parent) return false; let w = false; each(node, m => { if (m.layers.mask === 0) w = true; }); return w; };
-V.parts.push({ name: 'melt', build() { RUN.length = 0; SPARE.clear(); ALL.clear(); SHADES.clear(); tick = V.t || 0; }, frame(dt) { for (let i = RUN.length - 1; i >= 0; i--) { const q = RUN[i]; if (q.b.layers.mask === 0) continue;   /* (the old one stands until the card has the new one) */ q.t += Math.min(dt, .1) / SEC; if (q.t >= 1) { done(i); continue; } q.A.userData.go.value = M.k(q.t); q.B.userData.go.value = -M.k(q.t); } } });
+V.parts.push({ name: 'melt', build() { RUN.length = 0; SPARE.clear(); ALL.clear(); VEIL.clear(); SHADES.clear(); tick = V.t || 0; }, frame(dt) { for (let i = RUN.length - 1; i >= 0; i--) { const q = RUN[i]; if (q.b.layers.mask === 0) continue;   /* (the old one stands until the card has the new one) */ q.t += Math.min(dt, .1) / SEC; if (q.t >= 1) { done(i); continue; } q.A.userData.go.value = M.k(q.t); q.B.userData.go.value = -M.k(q.t); } } });
 }
