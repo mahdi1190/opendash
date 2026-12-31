@@ -13,6 +13,7 @@
 //
 //   delay   ms, one way, page to page       jitter  ms, up to this much more       loss  per cent       side  a or b: only what that one sends
 //   say set delay=80 jitter=30 loss=2 [road=relay|direct]     say clear
+//   say set cut=20                                            so many per cent of the new connections to the relay end before a word has passed (100: nobody gets through)
 //   say gap ms=3000 [road=relay|direct] [side=a]              nothing passes for so long (relay: held; direct: lost)
 //   say hide page=a ms=20000                                  another tab in front of that page, then it again
 //   say stop page=a ms=4000                                   that page does nothing at all for so long (a long stop of the game)
@@ -32,7 +33,7 @@ export class Line {
     const t = this.now(); this.n++; let wait = this.delay + this.jitter * this.rnd(); const gone = this.rnd() * 100 < this.loss, shut = t < this.shutTo;
     if (!this.sure) { if (gone || shut) { this.lost++; return false; } } else {
       if (gone) { wait += this.again + this.delay * 2; this.late++; } if (shut) wait += this.shutTo - t;
-      this.last = Math.max(this.last, t + wait); wait = this.last - t;
+      this.last = Math.max(this.last, t + wait); wait = this.last - t; (this.row || (this.row = [])).push(go); go = () => this.row.shift()();   // (each clock lets the next one in the row go: two clocks for the same moment do not always ring in their order, and a line's end that overtook its last words cut them off)
     }
     this.later(go, wait); return true;
   }
@@ -41,8 +42,9 @@ const num = (v, d) => (v !== undefined && Number.isFinite(+v) ? +v : d);
 
 /** The relay's road: raw TCP, so the relay sees the same words. Each half of the way (page to relay, relay to page) has half of the delay. */
 function relayRoad({ listen, real, opt, make }) {
-  const all = new Set(); let order = 0;
+  const all = new Set(), cuts = { n: 0 }; let order = 0;
   const server = net.createServer((c) => {
+    if (Math.random() * 100 < (opt.cut || 0)) { cuts.n++; c.on('error', () => {}); setTimeout(() => c.destroy(), opt.delay); return; }   // (cut before a word has passed)
     const s = net.connect(real, '127.0.0.1'), id = ++order, L = { up: make(), down: make(), c, s }; all.add(L);
     const half = (l) => { l.set({ delay: opt.delay / 2, jitter: opt.jitter / 2, loss: opt.loss / 2 }); return l; }; half(L.up); half(L.down); L.half = half; L.id = id;
     const end = () => { if (L.up.dead) return; all.delete(L); c.destroy(); s.destroy(); };
@@ -50,7 +52,7 @@ function relayRoad({ listen, real, opt, make }) {
     c.on('data', (d) => L.up.put(() => { if (!s.destroyed) s.write(d); })); s.on('data', (d) => L.down.put(() => { if (!c.destroyed) c.write(d); }));
     c.on('error', end); s.on('error', end); c.on('close', () => L.up.put(end)); s.on('close', () => L.down.put(end));
   });
-  return { ready: new Promise((ok, no) => { server.once('error', no); server.listen(listen, '127.0.0.1', ok); }), all, lines: () => [...all].flatMap(L => [L.up, L.down]), reset: () => { for (const L of all) { L.half(L.up); L.half(L.down); } }, drop: () => { for (const L of all) { L.c.destroy(); L.s.destroy(); } }, close: () => { server.close(); for (const L of all) { L.c.destroy(); L.s.destroy(); } } };
+  return { ready: new Promise((ok, no) => { server.once('error', no); server.listen(listen, '127.0.0.1', ok); }), all, cuts, lines: () => [...all].flatMap(L => [L.up, L.down]), reset: () => { for (const L of all) { L.half(L.up); L.half(L.down); } }, drop: () => { for (const L of all) { L.c.destroy(); L.s.destroy(); } }, close: () => { server.close(); for (const L of all) { L.c.destroy(); L.s.destroy(); } } };
 }
 
 const LAN = () => Object.values(os.networkInterfaces()).flat().filter(q => q && q.family === 'IPv4' && !q.internal && !q.address.startsWith('169.254.')).map(q => q.address);
@@ -111,8 +113,8 @@ export async function badLine({ relay = null, pages = null, control = 0, delay =
   const D = pages ? await directRoad({ pages, lines: two }) : null;
   const sleep = (ms) => new Promise(r => setTimeout(r, ms)), page = (q) => { const p = D && D.P[q.page === 'b' ? 1 : 0]; if (!p) throw Error('no pages: give --pages'); return p; };
   const act = {
-    set(q) { for (const k of ['relay', 'direct']) if (!q.road || q.road === k) for (const f of ['delay', 'jitter', 'loss']) opt[k][f] = Math.max(0, num(q[f], opt[k][f])); if (R) R.reset(); two.forEach((l, i) => { if (!q.side || q.road === 'relay' || (q.side === 'a') === (i === 0)) l.set(opt.direct); }); return opt; },
-    clear() { return act.set({ delay: 0, jitter: 0, loss: 0 }); },
+    set(q) { for (const k of ['relay', 'direct']) if (!q.road || q.road === k) for (const f of ['delay', 'jitter', 'loss']) opt[k][f] = Math.max(0, num(q[f], opt[k][f])); opt.relay.cut = Math.min(100, Math.max(0, num(q.cut, opt.relay.cut || 0))); if (R) R.reset(); two.forEach((l, i) => { if (!q.side || q.road === 'relay' || (q.side === 'a') === (i === 0)) l.set(opt.direct); }); return opt; },
+    clear() { return act.set({ delay: 0, jitter: 0, loss: 0, cut: 0 }); },
     gap(q) { const ms = Math.min(120000, num(q.ms, 3000)); if (q.road !== 'direct' && R) for (const l of R.lines()) l.gap(ms); if (q.road !== 'relay') two.forEach((l, i) => { if (!q.side || (q.side === 'a') === (i === 0)) l.gap(ms); }); return { gap: ms }; },
     async hide(q) {   // (a real tab in front, so the browser itself slows the page down)
       const p = page(q), ms = Math.min(300000, num(q.ms, 20000)), hid = async () => { const r = await p.send('Runtime.evaluate', { expression: 'document.hidden', returnByValue: true }); return !!(r.result && r.result.value); };
@@ -123,7 +125,7 @@ export async function badLine({ relay = null, pages = null, control = 0, delay =
     stop(q) { const p = page(q), ms = Math.min(120000, num(q.ms, 4000)); p.send('Runtime.evaluate', { expression: `{const t=performance.now();while(performance.now()-t<${ms});}` }); return { stopped: ms }; },
     drop() { if (R) R.drop(); return { dropped: !!R }; },
     move() { let n = 0; if (R) for (const L of R.all) { L.up.dead = L.down.dead = true; n++; } return { relay: n, doors: D ? D.move() : 0 }; },
-    stats() { const s = (l) => ({ passed: l.n, late: l.late, lost: l.lost }); return { opt, relay: R ? { sockets: R.all.size, ...s(R.lines().reduce((a, l) => ({ n: a.n + l.n, late: a.late + l.late, lost: a.lost + l.lost }), { n: 0, late: 0, lost: 0 })) } : null, direct: D ? { doors: D.doors.length, a: s(two[0]), b: s(two[1]) } : null }; },
+    stats() { const s = (l) => ({ passed: l.n, late: l.late, lost: l.lost }); return { opt, relay: R ? { sockets: R.all.size, cut: R.cuts.n, ...s(R.lines().reduce((a, l) => ({ n: a.n + l.n, late: a.late + l.late, lost: a.lost + l.lost }), { n: 0, late: 0, lost: 0 })) } : null, direct: D ? { doors: D.doors.length, a: s(two[0]), b: s(two[1]) } : null }; },
   };
   const say = async (what, q = {}) => { if (!Object.hasOwn(act, what)) throw Error('say one of: ' + Object.keys(act).join(', ')); const r = await act[what](q); if (what !== 'stats') log(new Date().toTimeString().slice(0, 8), what, JSON.stringify(q), JSON.stringify(r)); return r; };
   let web = null;
