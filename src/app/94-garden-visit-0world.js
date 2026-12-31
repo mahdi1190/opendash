@@ -388,7 +388,7 @@ function gardenVisitUnmount() {
 }
 const _GDV_STATE = Object.freeze({ look: 'Look', help: 'Help', play: 'Play' });
 /** Why you are outside, when it is nobody's doing and goes on by itself: said on the tag, not only when you point at it. */
-const _GDV_WAIT = Object.freeze({ gate: 'Too much coming and going: a short break', rest: 'The relay takes a short break', unsent: 'Your knock did not get through', road: 'The way did not open' });
+const _GDV_WAIT = Object.freeze({ gate: 'Too many visits', rest: 'The relay rests', unsent: 'Knock not delivered', road: 'The way did not open' });
 /** One small tag: whose garden this is, how you are here, and the way home. Names go in with textContent. */
 function gardenVisitTagPaint(box, m) {
   let el = box.querySelector(':scope > .gd-visittag');
