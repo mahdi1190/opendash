@@ -493,7 +493,7 @@ const _GLV_NOTES = Object.freeze({
   road: 'The way to their garden did not open just now. It is tried again by itself. If it stays like this, the relay you share may need its update. Until then, this is the garden as they last shared it.',
   world: 'One of you needs to update Freeflo to play together: gardens are in Fleetwater Vale now, and both of you need the same version (Settings > Updates).',
   quiet: 'No answer yet. If they are in their garden, they can let you in and you walk straight in. Their Freeflo has to be open and up to date. Until then, this is the garden as they last shared it.',
-  unsent: 'Your knock could not be sent just now. Check your connection to friends under Settings > Your connection to friends, then knock again. This is the garden as they last shared it.',
+  unsent: 'Your knock could not be sent just now. It is tried again by itself. If it stays like this, check Settings > Your connection to friends. Until then, this is the garden as they last shared it.',
   limit: 'Their relay is turning your messages away for now (too many today). It opens again after midnight UTC, or at once when they press Update my connection under Settings > Your connection to friends. This is the garden as they last shared it.',
   lost: 'The connection dropped. Trying again…',
   home: 'They sent you home for now. This is the garden as they last shared it.',

@@ -168,7 +168,7 @@ function _glyPaint(force) {
     else if (_gly.catching) { say = 'Catching up…'; tone = 'is-wait'; }
     else if (_gly.heard && now - _gly.heard > GL_SYNC.slowMs) { say = 'Slow connection…'; tone = 'is-wait'; btn = 'refresh'; }
   } else if (guest && _glv.fid && _glv.why === 'lost') { say = 'Reconnecting…'; tone = 'is-wait'; }
-  else if (guest && _glv.fid && (_glv.state === 'knocking' && !_glv.why || _glv.why === 'road')) { let first = ''; try { first = typeof _gdvFirst === 'function' && _gdvFirst() || ''; } catch (e) { /* the plain word */ } say = first && first !== 'Your friend' ? `Connecting to ${first}…` : 'Connecting to your friend…'; tone = 'is-wait'; }   // (the garden is there and they are not, yet: said, so nobody stands in it wondering)
+  else if (guest && _glv.fid && (_glv.state === 'knocking' && !_glv.why || _glv.why === 'road' || _glv.why === 'unsent')) { let first = ''; try { first = typeof _gdvFirst === 'function' && _gdvFirst() || ''; } catch (e) { /* the plain word */ } say = first && first !== 'Your friend' ? `Connecting to ${first}…` : 'Connecting to your friend…'; tone = 'is-wait'; }   // (the garden is there and they are not, yet: said, so nobody stands in it wondering)
   else if (host) { const off = [..._gll.actors.values()].filter(A => A.offAt && now - A.offAt > 2500); if (off.length) { say = off.length === 1 ? `Reconnecting with ${String(off[0].n || 'your friend').split(/\s+/)[0]}…` : 'Reconnecting with your friends…'; tone = 'is-wait'; } }
 
   if (_gll.role !== 'visit' && _gly.stale) { btn = 'relay'; if (!say) say = 'Your connection to friends needs a quick update'; else say += '. Your connection to friends needs a quick update'; tone = tone || 'is-wait'; }
