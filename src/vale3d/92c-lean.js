@@ -6,27 +6,27 @@
    V.lean = false: three.js walks by itself (to compare the two).
    ============================================================ */
 {
-V.lean = true; V.sunLane = true; V.pre = -1;
-const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), _c = new THREE.Sphere(), seen = [], sun = [], NONE = [], OWNER = []; let mask = 1, on = false, stamp = 0;
+V.lean = true; V.sunLane = true; V.calm = true; V.pre = -1;
+const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), _c = new THREE.Sphere(), seen = [], sun = [], NONE = [], OWNER = []; let mask = 1, on = false, stamp = 0, due = true;
 const draws = (n) => n.isMesh === true || n.isLine === true || n.isPoints === true || n.isSprite === true, whole = (n) => n.isLOD === true || n.isGroup === true && n.renderOrder !== 0;   // (whole: three.js goes down it by itself)
 /** Its own place, when it or what it hangs on has moved. */
 function place(n, force) { if (n.matrixAutoUpdate) n.updateMatrix(); if (!n.matrixWorldNeedsUpdate && !force) return false; if (n.matrixWorldAutoUpdate) { if (n.parent) n.matrixWorld.multiplyMatrices(n.parent.matrixWorld, n.matrix); else n.matrixWorld.copy(n.matrix); } n.matrixWorldNeedsUpdate = false; return true; }
 /** Is it in the picture? (three.js, asked again, takes the answer from here) */
-const into = (n) => { if (n.frustumCulled === false || n.intersectsFrustum(_f)) { n._pre = stamp; if (!lane || !V.laneOf(n)) seen.push(n); } };
+const put = (n) => { n._pre = stamp; if (!lane || !V.laneOf(n)) seen.push(n); }, into = (n) => { if (n.frustumCulled === false || n.intersectsFrustum(_f)) put(n); };
 /* (who draws something and holds something else too: what it holds is on the lists by itself, and three.js, handed the one, must not go down to the others) */
 let lane = false; const alone = (L) => { for (let i = 0; i < L.length; i++) { const n = L[i]; if (n.children.length > 0 && draws(n)) { OWNER.push(n, n.children); n.children = NONE; } } }, together = () => { for (let i = 0; i < OWNER.length; i += 2) OWNER[i].children = OWNER[i + 1]; OWNER.length = 0; };
 /* what the sun is handed: without those that go the short way (92g-lane.js), but for the one that brings them. */ 
-const REST = []; const cast = (L, f) => { if (!lane || !V.sunLane) return L; REST.length = 0; V.laneSunBegin(); for (const n of L) if (!V.laneSun(n)) REST.push(n); const q = V.laneSunGo(f); if (q) REST.push(q); return REST; };
+const REST = []; const cast = (L, f) => { for (const q of L) q._kd = kindOf(q); L.sort(byKind); if (!lane || !V.sunLane) return L; REST.length = 0; V.laneSunBegin(); for (const n of L) if (!V.laneSun(n)) REST.push(n); const q = V.laneSunGo(f); if (q) REST.push(q); return REST; };
 /** May n stand still for this picture? Only when it was not in the last one and lies too far off for its shadow to be missed. */
 V.unseen = (n) => { if (!V.lean || !stamp || n._pre === stamp) return false; const e = n.matrixWorld.elements, c = S.camera.position; return (e[12] - c.x) ** 2 + (e[13] - c.y) ** 2 + (e[14] - c.z) ** 2 > 900; };
 /** What n and all it holds put into the picture. (way: 0 places and lists, 1 the lists only, 2 the places only) */
 function down(n, force, way) {
-  if (n.isCell === true && way === 0 && !force) return cell(n);
+  if (way === 0 && !force && (n.isCell === true || V.calm && n.isGroup === true && level(n))) return cell(n);
   if (way !== 1) { if (n.updateMatrixWorld !== plain && n.isCell !== true) { n.updateMatrixWorld(force); if (way === 2 || n.actor && n.actor._out && V.rest) return; way = 1; } else force = place(n, force); }
   const L = n.children, k = L.length;
   if (way !== 2) {
-    if (whole(n)) { seen.push(n); sun.push(n); if (way === 1) return; way = 2; }
-    else if (draws(n)) { if (n.layers.mask & mask) { into(n); if (n.castShadow) sun.push(n); } }
+    if (whole(n)) { seen.push(n); if (due) sun.push(n); if (way === 1) return; way = 2; }
+    else if (draws(n)) { if (n.layers.mask & mask) { into(n); if (due && n.castShadow) sun.push(n); } }
     else if (n.isLight === true) seen.push(n);
   }
   for (let i = 0; i < k; i++) { const c = L[i]; if (c.visible) down(c, force, way); else if (force) c.matrixWorldNeedsUpdate = true; }   // (hidden: it hears that it moved when it is shown again)
@@ -37,10 +37,26 @@ function write(q, F, n, way) {
   if (way) { if (whole(n)) { F.whole.push(n); way = 0; } else if (draws(n)) { if (n.layers.mask & mask) F.draw.push(n); } else if (n.isLight === true) F.whole.push(n); }
   for (const c of n.children) write(q, F, c, way);
 }
+/* Any other group is written down in the same way, unless it is one that people and things come to and go from, somebody's body, or one that keeps changing (_busy: it is gone down as ever for a while). */
+const level = (n) => { if (n._level === undefined) { n._level = n !== S.things && n !== S.actors && n.actor === undefined && n.children.length > 0; n._made = 0; n._madeAt = stamp; n._busy = 0; } return n._level && n._busy < stamp && n.renderOrder === 0 && n.updateMatrixWorld === plain && n.actor === undefined; };
+/* where the drawn ones of a list are, each a ball: as long as nothing in the list moves the balls stay, and who is out of the picture is passed by with one look at them (NaN: it is asked itself) */
+function balls(F) {
+  const D = F.draw; if (!F.at) { F.at = new Float64Array(D.length * 4); F.g = new Array(D.length); } F.ok = true; F.age = stamp + 60 + D.length % 8;
+  for (let i = 0; i < D.length; i++) { const n = D[i], g = n.geometry; F.g[i] = g; if (n.frustumCulled === false || n.isMesh !== true || n.isInstancedMesh === true || n.isBatchedMesh === true || n.boundingSphere !== undefined || !g) { F.at[i * 4 + 3] = NaN; continue; } if (g.boundingSphere === null) g.computeBoundingSphere(); _c.copy(g.boundingSphere).applyMatrix4(n.matrixWorld); F.at[i * 4] = _c.center.x; F.at[i * 4 + 1] = _c.center.y; F.at[i * 4 + 2] = _c.center.z; F.at[i * 4 + 3] = _c.radius; }
+}
+const PL = new Float64Array(24), planes = () => { for (let i = 0; i < 6; i++) { const p = _f.planes[i]; PL[i * 4] = p.normal.x; PL[i * 4 + 1] = p.normal.y; PL[i * 4 + 2] = p.normal.z; PL[i * 4 + 3] = p.constant; } }, out = (x, y, z, r) => { for (let i = 0; i < 24; i += 4) if (PL[i] * x + PL[i + 1] * y + PL[i + 2] * z + PL[i + 3] < -r) return true; return false; };
+let lists = 0;
 function cell(q) {
-  if (place(q, false)) { down(q, true, 0); return; } let F = q._flat; if (!F || F.mask !== mask) { F = { mask, all: [], odd: [], draw: [], whole: [] }; for (const c of q.children) write(q, F, c, 1); q._flat = F; if (q.box.isEmpty()) V.sunStale(); else { q.box.getBoundingSphere(_c); V.sunStaleAt(_c.center.x, _c.center.y, _c.center.z, _c.radius); } }
-  const A = F.all, D = F.draw; for (let i = 0; i < A.length; i++) { const n = A[i]; if (n.matrixAutoUpdate) n.updateMatrix(); if (n.matrixWorldNeedsUpdate) down(n, false, 2); } for (const n of F.odd) n.updateMatrixWorld(false);
-  const near = q.box.isEmpty() || _f.intersectsBox(_b.copy(q.box).expandByScalar(2.5)); for (let i = 0; i < D.length; i++) { const n = D[i]; if (near) into(n); if (n.castShadow) sun.push(n); } for (const n of F.whole) { seen.push(n); sun.push(n); }
+  if (place(q, false)) { if (q._flat) { q._flat.ok = false; q._flat.calm = 0; } down(q, true, 0); return; } let F = q._flat;
+  if (!F || F.mask !== mask) {
+    F = { mask, all: [], odd: [], draw: [], whole: [], at: null, g: null, ok: false, age: 0, calm: 0, no: lists++ }; for (const c of q.children) write(q, F, c, 1); q._flat = F;
+    if (q.isCell !== true) { q._root = q; if (++q._made > 20) { if (stamp - q._madeAt < 300) q._busy = stamp + 900; q._made = 0; q._madeAt = stamp; } } else if (q.box.isEmpty()) V.sunStale(); else { q.box.getBoundingSphere(_c); V.sunStaleAt(_c.center.x, _c.center.y, _c.center.z, _c.radius); }
+  }
+  /* (where nothing has moved for a second or more, it is asked in every other picture only) */
+  const A = F.all, D = F.draw; if (F.calm < 90 || (stamp + F.no) % 2 === 0) { let moved = false; for (let i = 0; i < A.length; i++) { const n = A[i]; if (n.matrixAutoUpdate) n.updateMatrix(); if (n.matrixWorldNeedsUpdate) { down(n, false, 2); moved = true; } } for (const n of F.odd) { n.updateMatrixWorld(false); moved = true; } if (moved) { F.ok = false; F.calm = 0; } else F.calm++; }
+  const near = q.isCell !== true || q.box.isEmpty() || _f.intersectsBox(_b.copy(q.box).expandByScalar(2.5));
+  if (near && F.calm > 2) { if (!F.ok || F.age < stamp) balls(F); const B = F.at, G = F.g; for (let i = 0, k = 0; i < D.length; i++, k += 4) { const n = D[i], w = B[k + 3]; if (w !== w || n.geometry !== G[i]) into(n); else if (!out(B[k], B[k + 1], B[k + 2], w)) put(n); if (due && n.castShadow) sun.push(n); } }
+  else for (let i = 0; i < D.length; i++) { const n = D[i]; if (near) into(n); if (due && n.castShadow) sun.push(n); } for (const n of F.whole) { seen.push(n); if (due) sun.push(n); }
 }
 /* the sun's list in the order of what it is drawn with: every change from one to another costs more than the thing itself, and in the sun's map nobody sees who came first */
 const kindOf = (n) => { const c = n.customDepthMaterial, m = n.material; return ((c ? c.id : m && !Array.isArray(m) && (m.alphaTest > 0 || m.alphaToCoverage || m.displacementMap) ? m.id : 0) * 4 + (m && m.side || 0)) * 8 + (n.isBatchedMesh === true ? 1 : n.isInstancedMesh === true ? 2 : n.isSkinnedMesh === true ? 4 : 0); }, byKind = (a, b) => a._kd - b._kd;
@@ -48,9 +64,9 @@ V.parts.push({ name: 'lean', build(S) {
   const r = S.r, render = r.render;
   r.render = function (sc, cam) {
     if (!on || !V.lean || sc !== S.scene || cam !== S.camera || !sc.matrixWorldAutoUpdate || sc.overrideMaterial) return render.call(r, sc, cam);
-    on = false; stamp++; lane = V.lane && !!V.laneOf; if (lane) V.laneOver(); const was = sc.children, h = S.sun.shadow; seen.length = sun.length = 0; mask = cam.layers.mask; if (cam.parent === null) cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+    on = false; stamp++; lane = V.lane && !!V.laneOf; if (lane) V.laneOver(); const was = sc.children, h = S.sun.shadow; seen.length = sun.length = 0; mask = cam.layers.mask; if (cam.parent === null) cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth); planes(); due = r.shadowMap.autoUpdate || r.shadowMap.needsUpdate;   // (due: does the sun draw in this picture?)
     const force = place(sc, false); for (let i = 0; i < was.length; i++) { const c = was[i]; if (c.visible) down(c, force, 0); else if (force) c.matrixWorldNeedsUpdate = true; }
-    for (const q of sun) q._kd = kindOf(q); sun.sort(byKind); if (lane) { for (const q of V.laneGo(cam)) seen.push(q); } const n = seen.length, m = sun.length, get = h.getFrustum; alone(seen); alone(sun); V.sunList = sun; h.getFrustum = function (i) { const f = get.call(this, i); sc.children = cast(V.casters || sun, f); return f; }; sc.children = seen; sc.matrixWorldAutoUpdate = false; V.pre = stamp;
+    if (lane) { for (const q of V.laneGo(cam)) seen.push(q); } const n = seen.length, m = sun.length, get = h.getFrustum; alone(seen); alone(sun); V.sunList = sun; h.getFrustum = function (i) { const f = get.call(this, i); sc.children = cast(V.casters || sun, f); return f; }; sc.children = seen; sc.matrixWorldAutoUpdate = false; V.pre = stamp;
     try { render.call(r, sc, cam); } finally { V.pre = -1; together(); if (lane) V.laneOver(); REST.length = 0; V.sunList = V.casters = null; sc.children = was; sc.matrixWorldAutoUpdate = true; if (get === Object.getPrototypeOf(h).getFrustum) delete h.getFrustum; else h.getFrustum = get; for (let i = n; i < seen.length; i++) was.push(seen[i]); for (let i = m; i < sun.length; i++) was.push(sun[i]); /* (added while it was drawn) */ seen.length = sun.length = 0; }
   };
 } });
