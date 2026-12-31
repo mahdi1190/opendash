@@ -6,13 +6,17 @@
    V.lean = false: three.js walks by itself (to compare the two).
    ============================================================ */
 {
-V.lean = true; V.pre = -1;
-const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), _c = new THREE.Sphere(), seen = [], sun = []; let mask = 1, on = false, stamp = 0;
-const draws = (n) => n.isMesh === true || n.isLine === true || n.isPoints === true || n.isSprite === true, whole = (n) => n.isLOD === true || n.isGroup === true && n.renderOrder !== 0 || n.children.length > 0 && draws(n);   // (whole: three.js goes down it by itself)
+V.lean = true; V.sunLane = true; V.pre = -1;
+const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), _c = new THREE.Sphere(), seen = [], sun = [], NONE = [], OWNER = []; let mask = 1, on = false, stamp = 0;
+const draws = (n) => n.isMesh === true || n.isLine === true || n.isPoints === true || n.isSprite === true, whole = (n) => n.isLOD === true || n.isGroup === true && n.renderOrder !== 0;   // (whole: three.js goes down it by itself)
 /** Its own place, when it or what it hangs on has moved. */
 function place(n, force) { if (n.matrixAutoUpdate) n.updateMatrix(); if (!n.matrixWorldNeedsUpdate && !force) return false; if (n.matrixWorldAutoUpdate) { if (n.parent) n.matrixWorld.multiplyMatrices(n.parent.matrixWorld, n.matrix); else n.matrixWorld.copy(n.matrix); } n.matrixWorldNeedsUpdate = false; return true; }
 /** Is it in the picture? (three.js, asked again, takes the answer from here) */
-const into = (n) => { if (n.frustumCulled === false || n.intersectsFrustum(_f)) { n._pre = stamp; seen.push(n); } };
+const into = (n) => { if (n.frustumCulled === false || n.intersectsFrustum(_f)) { n._pre = stamp; if (!lane || !V.laneOf(n)) seen.push(n); } };
+/* (who draws something and holds something else too: what it holds is on the lists by itself, and three.js, handed the one, must not go down to the others) */
+let lane = false; const alone = (L) => { for (let i = 0; i < L.length; i++) { const n = L[i]; if (n.children.length > 0 && draws(n)) { OWNER.push(n, n.children); n.children = NONE; } } }, together = () => { for (let i = 0; i < OWNER.length; i += 2) OWNER[i].children = OWNER[i + 1]; OWNER.length = 0; };
+/* what the sun is handed: without those that go the short way (92g-lane.js), but for the one that brings them. */ 
+const REST = []; const cast = (L, f) => { if (!lane || !V.sunLane) return L; REST.length = 0; V.laneSunBegin(); for (const n of L) if (!V.laneSun(n)) REST.push(n); const q = V.laneSunGo(f); if (q) REST.push(q); return REST; };
 /** May n stand still for this picture? Only when it was not in the last one and lies too far off for its shadow to be missed. */
 V.unseen = (n) => { if (!V.lean || !stamp || n._pre === stamp) return false; const e = n.matrixWorld.elements, c = S.camera.position; return (e[12] - c.x) ** 2 + (e[13] - c.y) ** 2 + (e[14] - c.z) ** 2 > 900; };
 /** What n and all it holds put into the picture. (way: 0 places and lists, 1 the lists only, 2 the places only) */
@@ -44,10 +48,10 @@ V.parts.push({ name: 'lean', build(S) {
   const r = S.r, render = r.render;
   r.render = function (sc, cam) {
     if (!on || !V.lean || sc !== S.scene || cam !== S.camera || !sc.matrixWorldAutoUpdate || sc.overrideMaterial) return render.call(r, sc, cam);
-    on = false; stamp++; const was = sc.children, h = S.sun.shadow; seen.length = sun.length = 0; mask = cam.layers.mask; if (cam.parent === null) cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+    on = false; stamp++; lane = V.lane && !!V.laneOf; if (lane) V.laneOver(); const was = sc.children, h = S.sun.shadow; seen.length = sun.length = 0; mask = cam.layers.mask; if (cam.parent === null) cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
     const force = place(sc, false); for (let i = 0; i < was.length; i++) { const c = was[i]; if (c.visible) down(c, force, 0); else if (force) c.matrixWorldNeedsUpdate = true; }
-    for (const q of sun) q._kd = kindOf(q); sun.sort(byKind); const n = seen.length, m = sun.length, get = h.getFrustum; V.sunList = sun; h.getFrustum = function (i) { sc.children = V.casters || sun; return get.call(this, i); }; sc.children = seen; sc.matrixWorldAutoUpdate = false; V.pre = stamp;
-    try { render.call(r, sc, cam); } finally { V.pre = -1; V.sunList = V.casters = null; sc.children = was; sc.matrixWorldAutoUpdate = true; if (get === Object.getPrototypeOf(h).getFrustum) delete h.getFrustum; else h.getFrustum = get; for (let i = n; i < seen.length; i++) was.push(seen[i]); for (let i = m; i < sun.length; i++) was.push(sun[i]); /* (added while it was drawn) */ seen.length = sun.length = 0; }
+    for (const q of sun) q._kd = kindOf(q); sun.sort(byKind); if (lane) { for (const q of V.laneGo(cam)) seen.push(q); } const n = seen.length, m = sun.length, get = h.getFrustum; alone(seen); alone(sun); V.sunList = sun; h.getFrustum = function (i) { const f = get.call(this, i); sc.children = cast(V.casters || sun, f); return f; }; sc.children = seen; sc.matrixWorldAutoUpdate = false; V.pre = stamp;
+    try { render.call(r, sc, cam); } finally { V.pre = -1; together(); if (lane) V.laneOver(); REST.length = 0; V.sunList = V.casters = null; sc.children = was; sc.matrixWorldAutoUpdate = true; if (get === Object.getPrototypeOf(h).getFrustum) delete h.getFrustum; else h.getFrustum = get; for (let i = n; i < seen.length; i++) was.push(seen[i]); for (let i = m; i < sun.length; i++) was.push(sun[i]); /* (added while it was drawn) */ seen.length = sun.length = 0; }
   };
 } });
 /* The sun's map is read by its depth alone, yet three.js lays four bytes of colour beside each of its sixteen million dots: here it is one. (made by us, in three's own way, so that three.js finds it there) */

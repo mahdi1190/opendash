@@ -29,7 +29,7 @@ function refOf(id, h, mp) {
 /** What a surface sends, laid out anew: its own numbers and pictures, then the shared ones that are due, then a last one that says it was sent. */
 function lay(mp) {
   const V9 = mp.uniforms, N = [], own = [], sh = []; for (const u of mp.uniformsList) { if (u.id === '_told') continue; const h = V9[u.id], q = h ? refOf(u.id, h, mp) : null; if (q) sh.push({ u, h, q, v: q.light ? h.value : null }); else { own.push(u); u._own = true; } }
-  N.of = V9; N.own = own; N.sh = sh; N.due = []; N.end = { id: '_told', setValue() { const D = N.due; for (let i = 0; i < D.length; i++) { const e = D[i]; if (!e.q.light || e.h.needsUpdate !== false) e.u._mark = e.q.mark; } D.length = 0; } }; V9._told = { value: 0 }; return mp.uniformsList = N;
+  N.of = V9; N.own = own; N.sh = sh; N.due = []; N.end = { id: '_told', setValue(_g, _v, t) { if (V.laneTex) V.laneTex(t); const D = N.due; for (let i = 0; i < D.length; i++) { const e = D[i]; if (!e.q.light || e.h.needsUpdate !== false) e.u._mark = e.q.mark; } D.length = 0; } }; V9._told = { value: 0 }; return mp.uniformsList = N;
 }
 function ready(m) {
   if (m.isShaderMaterial === true) return; const mp = S.r.properties.get(m); let N = mp.uniformsList; if (!N) return; if (N.of !== mp.uniforms) { if (!mp.uniforms) return; N = lay(mp); } if (due) look();

@@ -20,7 +20,7 @@ function place() { const s = S.sun, h = s.shadow, c = h.camera, p = s.position, 
   const f = V.frame - K.frame; V.sunWhole = K.on && S.sunDue === true && (!K.map || place() || K.now || K.stale && f > 15 && V.t - K.t > .3 || f > 160 || V.t < K.t); if (!K.on) K.k[0] = NaN; now();
 }; }
 /** May it lie in the still map? Whatever turned out to stir after all does not. */
-const keeps = (n) => n.isSkinnedMesh !== true && (n._root !== undefined || n.isBatchedMesh === true || n.name === 'city' || n.userData.field !== undefined) && !(n._stirs > 4) && (n.userData.field !== undefined || !Object.hasOwn(n, 'onBeforeShadow')) && (!n.customDepthMaterial || n.customDepthMaterial.userData.still === true);
+const keeps = (n) => n.isSkinnedMesh !== true && (n._root !== undefined || n.isBatchedMesh === true || n.name === 'city' || n.parent !== null && n.parent.name === 'city' || n.userData.field !== undefined) && !(n._stirs > 4) && (n.userData.field !== undefined || !Object.hasOwn(n, 'onBeforeShadow')) && (!n.customDepthMaterial || n.customDepthMaterial.userData.still === true);
 const list = (n) => n.geometry.id * 1e6 + Math.min(n.geometry.drawRange.count, 999999) + (n.isInstancedMesh === true ? n.count * .001 + n.instanceMatrix.version * 7e-6 : 0);
 function note(n) { const e = n.matrixWorld.elements, k = n._ks || (n._ks = new Float64Array(7)); k[0] = e[0]; k[1] = e[5]; k[2] = e[8]; k[3] = e[12]; k[4] = e[13]; k[5] = e[14]; k[6] = list(n); n._kept = K.turn; if (n._stirs > 0) n._stirs -= .1; }
 const lies = (n) => { const e = n.matrixWorld.elements, k = n._ks; return Math.abs(k[0] - e[0]) + Math.abs(k[1] - e[5]) + Math.abs(k[2] - e[8]) + Math.abs(k[3] - e[12]) + Math.abs(k[4] - e[13]) + Math.abs(k[5] - e[14]) < 2e-4; };
