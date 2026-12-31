@@ -83,7 +83,7 @@ const SAID = { now: '', since: 0, k: '', at: 0, l: 0 };
 function bodySay(a, own, tool, t) {
   if (!_ow.role) { SAID.k = ''; return; } const s = a.s, p = own && !a._sea && !a._two && s.pose !== 'idle' && gardenPoseKnown(s.pose) ? s.pose : '', L = LV.lent && LV.lent.a === a && t < LV.lent.until ? LV.lent.id || '' : tool || '', l = p ? clamp(Math.round((s.lift || 0) * 100), 0, 300) : 0; if (Math.abs(l - SAID.l) > 8 || !l) SAID.l = l;
   const k = p || L ? p + ',' + SAID.l + ',' + (/^[a-z]{0,14}$/.test(L) ? L : '') : ''; if (k !== SAID.now) { SAID.now = k; SAID.since = t; } if (p && _glHand.k === p && performance.now() < _glHand.end) return;   /* (a stroke, told as one) */
-  if (k === SAID.k ? !k || t - SAID.at < 20 : t - SAID.since < (p ? .25 : .9) || t - SAID.at < .3) return; SAID.k = k; SAID.at = t; const c = 'bd.' + (_ow.role === 'guest' ? _glv.w || 0 : 0); if (k) coSet(c, 1, { v: k, ttl: 45 }); else coDel(c);
+  if (k === SAID.k ? !k || t - SAID.at < 20 : t - SAID.since < (p ? .25 : /^[^,]/.test(SAID.k) ? .08 : .9) || t - SAID.at < .3) return;   /* (a pose that is over is over at once; a thing merely taken in hand may wait) */ SAID.k = k; SAID.at = t; const c = 'bd.' + (_ow.role === 'guest' ? _glv.w || 0 : 0); if (k) coSet(c, 1, { v: k, ttl: 45 }); else coDel(c);
 }
 coOn('bd', { ok: (k, q, w) => k === String(w) });
 /** The word of a friend's body: { p, l, t } or null. */
