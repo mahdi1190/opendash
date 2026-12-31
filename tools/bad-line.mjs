@@ -32,7 +32,7 @@ export class Line {
     const t = this.now(); this.n++; let wait = this.delay + this.jitter * this.rnd(); const gone = this.rnd() * 100 < this.loss, shut = t < this.shutTo;
     if (!this.sure) { if (gone || shut) { this.lost++; return false; } } else {
       if (gone) { wait += this.again + this.delay * 2; this.late++; } if (shut) wait += this.shutTo - t;
-      this.last = Math.max(this.last, t + wait); wait = this.last - t;
+      this.last = Math.max(this.last, t + wait); wait = this.last - t; (this.row || (this.row = [])).push(go); go = () => this.row.shift()();   // (each clock lets the next one in the row go: two clocks for the same moment do not always ring in their order, and a line's end that overtook its last words cut them off)
     }
     this.later(go, wait); return true;
   }
