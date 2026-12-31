@@ -279,6 +279,11 @@ window.GardenNative = (function () {
   function settled(s, mine, then) {
     s.ready = true; clearTimeout(s.slowTimer); let n = 0, last = performance.now(); const t0 = last, look = () => { if (!mine()) return; const now = performance.now(), d = now - last; last = now; if (++n > 2 && (d < 60 || now - t0 > 400)) then(); else requestAnimationFrame(look); }; requestAnimationFrame(look);
   }
+  /** An opening that took long, for the play log: when each stage of it was reached (thousandths of a second), and how many programs the card had made. */
+  function openNote(s) {
+    if (s.loadMs < 7000 || typeof gardenPlayNote !== 'function') return; const V = window.Vale3D, by = performance.getEntriesByType('mark').filter(m => m.startTime >= s.started && m.name.startsWith('garden3d ')).map(m => m.name.slice(9) + ' ' + Math.round(m.startTime - s.started)).join(' ').slice(0, 400);
+    gardenPlayNote('open', { ms: Math.round(s.loadMs), by, made: V && V.readyState ? V.readyState().programs : 0 });
+  }
   /** The card in the middle while it opens, or when it cannot: a few plain words, and what to do. */
   function card(s, text, buttons) {
     const el = s.card || (s.card = document.createElement('div')); if (!el.isConnected) { el.className = 'gd-renderer-preparing'; el.setAttribute('role', 'status'); el.style.cssText = 'display:block !important;visibility:visible !important;opacity:1 !important;pointer-events:auto !important;z-index:70'; s.box.appendChild(el); }   // (over whatever a room, the cinema or the photo mode hides)
@@ -334,7 +339,7 @@ window.GardenNative = (function () {
         s.resize = new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (!s.dead && w && h && !inRoom()) s.world.resize(w, h); }); s.resize.observe(box);
         warm(s, () => GardenVale3D.attach(s).then(shown => {
           if (s.dead || !shown) return;   // (what went wrong is on the card already: trouble)
-          settled(s, () => !s.dead && live === s && !s.away, () => { bindInput(s); _gwBuildCamUi(box); s.played = true; s.loadMs = performance.now() - s.started; host.style.visibility = ''; s.card.remove(); box.focus({ preventScroll: true }); });
+          settled(s, () => !s.dead && live === s && !s.away, () => { bindInput(s); _gwBuildCamUi(box); s.played = true; s.loadMs = performance.now() - s.started; host.style.visibility = ''; s.card.remove(); box.focus({ preventScroll: true }); openNote(s); });
         }));
       } catch (error) { console.error('[garden]', error); trouble(error && error.message || error); }
     }, 0);
