@@ -33,13 +33,13 @@ function _grwhPut(A) {
 /** You come in: whoever said last that they are in here stands where they said, at once. Their next word may be seconds away on a bad line, and corrects it. */
 function gardenRoomFill() {
   if (!_grm.on || !_grm.R || !_grm.me) return; const id = _grm.R.id;
-  for (const A of _gll.actors.values()) { const v = A.inAt; if (A.me || !v || v.i !== id || A.rm !== id || A.rmT || A.inN != null && (A.inR !== id || v.tt !== A.inN) || _grm.m.has(A.w)) continue; const at = A.rmAt; gardenRoomHear(A, { ...v, e: 'at' }); A.rmAt = at; }   // (an old word stays old: rmAt)
+  for (const A of _gll.actors.values()) { const v = A.inAt; if (A.me || !v || v.i !== id || A.rm !== id || A.rmT || A.ahd || A.inN != null && (A.inR !== id || v.tt !== A.inN) || _grm.m.has(A.w)) continue; const at = A.rmAt; gardenRoomHear(A, { ...v, e: 'at' }); A.rmAt = at; }   // (an old word stays old: rmAt)
 }
 /** A row of somebody's: the same as the word, should that not have come. */
 function _grwhRow(A, r) {
   const m = r && GRWH.row.exec(r.v); if (!m || !A || A.me || r.n === A.inN || _grwhOld(r.n, A.inN)) return; const was = A.rm, x = Number(m[2]), y = Number(m[3]), first = A.inN == null;
   if (m[1] === 'back') { gardenRoomSaid(A, 'back', r.n); return; }
-  if (m[1] !== '-') { gardenRoomHear(A, { c: 'hall', e: first ? 'at' : 'in', i: m[1], tt: r.n, x: Math.min(59, Math.round(x)), y: Math.min(37, Math.round(y)) }); return; }
+  if (m[1] !== '-') { gardenRoomHear(A, { c: 'hall', e: first && (x || y) ? 'at' : 'in', i: m[1], tt: r.n, ql: x || y ? undefined : 1, x: Math.min(59, Math.round(x)), y: Math.min(37, Math.round(y)) }); return; }   // (0,0: only their hand is on its door yet)
   if (was) gardenRoomHear(A, { c: 'hall', e: 'out', i: was, tt: r.n }); else gardenRoomSaid(A, '', r.n);
   if (was && !A.moving && !A.rd && !A.flo && x < GARDEN_WORLD.cols && y < GARDEN_WORLD.rows && Math.hypot(x - A.x, y - A.y) > 3) _owStandAt(A, x, y);   // (out by another door than they went in by)
 }

@@ -1099,3 +1099,13 @@ Three ways, in this order of choice:
 3. **By words only** (a place, eased after): only for older apps, which leave `a` out. It is seconds late.
 
 **What is kept must not depend on when it was first asked.** The people of the streets went other ways on the two pages, by up to 28 cells, with one clock and one seed: their stopping places and corners were worked out once and kept, one page had asked before the trees were set out and the other after; and what somebody had built stood in the way on one page only. So the town reckons its ways with `_ctyMap(x, y, m)`, the map alone (`L.base`: no built thing, no felled tree missing), and `_ctyNews()` throws the kept answers away when the ground changes. `_ctyFoot` is what stands there now; it is for stepping aside, never for a way that both pages must agree on. A search between two points always starts from the same end.
+
+## 40. A friend at a door (4.11.7)
+
+A friend goes in and comes out, on your page, when they do on theirs. Every door goes through the same words (`gl:fx` `hall`, `94-garden-world-4rooms.js`) and the same two walks (`src/vale3d/79-life.js`: `goHome`, `comeOutBy`).
+
+- **On their way in.** The first word is said as their hand goes to the door (`gardenRoomTellAhead`), with `ql: 1`: only on their way. In the street they are seen walking in from then on, as briskly as on their own page (`V.goIn`), so both pages have them through the door together. Whoever is already in that room does not see them yet (`A.ahd`), but when the second word comes, said when they are really in. Before, they stood in the room 1.1 to 1.7 s too early. A row of the shared world with the place `0,0` means the same.
+- **Out into the open.** `out` with `n: 1` is said by whoever does not go on into another room: they are in the street at once. Without it (an older app, or on into the next room) this page waits 150 ms to see whether an `in` follows.
+- **Seen leaving the room.** Whoever stays sees them go to the door within half a second, however far it is (`GRM_OFF`): on their own page they are out already. It used to take up to two seconds.
+
+An older app leaves out `ql` and `n` and is shown as before; it does not know them and shows us as before.

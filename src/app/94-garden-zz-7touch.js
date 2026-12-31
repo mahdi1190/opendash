@@ -138,12 +138,18 @@ function gardenTouchFrame() {
   { const p = h && h.plant && !_gh.bubble ? h.plant : ''; if (p || _gto.card) gardenHoverCard({ clientX: _gto.x, clientY: _gto.y }, gardenHere(), p); _gto.card = p; } { const s = h && h.spot || null; if (s) gardenSpotMark(s); else if (_gto.spot && !_gh.bubble) gardenSpotMark(null); _gto.spot = s; }
   const e = use ? null : gardenEnterRow(), r = k && !h ? k.rows[0] : e; _gtoLabel(use ? _gaWords(use.rows[0]) : e ? gardenEnterWords(e) : '', r && (V ? GardenVale3D.over(r) : _ghProject(r.x, r.y - 1.6)), !!r && gardenEnterKey(r));   // (nothing under the pointer: what Enter would do, 94-garden-zz-9z-enter.js)
 }
+/** Where the words at the top of the picture stand, [left, top, right, bottom] in it, or null. Measured once for each line, and four times a second while it eases in. */
+function _gtoMsg(box) {
+  const e = typeof _gmsg !== 'undefined' && _gmsg.host; if (!e || !e.childElementCount || e.parentNode !== box) { _gto.msgT = 0; return null; } const now = performance.now(), M = _gmsg.shown; if (_gto.msgT && _gto.msgOf === M && now - _gto.msgT < 250) return _gto.msgR;
+  const r = e.getBoundingClientRect(), b = box.getBoundingClientRect(); _gto.msgT = now; _gto.msgOf = M; return _gto.msgR = r.height > 4 ? [r.left - b.left, r.top - b.top, r.right - b.left, r.bottom - b.top] : null;
+}
 /** The label: beside the pointer, or over a place in the picture (key: with the key that does it). */
 function _gtoLabel(w, over, key) {
   const box = _gw.box; let el = _gto.tip; if (!w) { if (el && !el.hidden) el.hidden = true; return; } if (!el || el.parentNode !== box) { el = _gto.tip = document.createElement('div'); el.className = 'gt-tip'; el.setAttribute('role', 'status'); box.appendChild(el); }
   if (el._w !== w || el._k !== !!key) { el._w = w; el._k = !!key; el.textContent = w; if (key) { const c = document.createElement('kbd'); c.textContent = 'Enter'; el.prepend(c); } el._b = null; } if (el.hidden) { el.hidden = false; if (el._b && !el._b[0]) el._b = null; }   /* (the same words are as wide as before) */
   if (!el._b) el._b = [el.offsetWidth, el.offsetHeight]; const [tw, th] = el._b, { w: W, h: H } = _gwSize(); let x, y;   /* (asked of the page in every picture, its size had the whole page laid out again each time) */ if (over) { x = over.x - tw / 2; y = over.y - th - 6; } else { const now = performance.now(), b = _gto.boxAt && _gto.boxFor === box && now - _gto.boxAt < 700 ? _gto.boxR : (_gto.boxAt = now, _gto.boxFor = box, _gto.boxR = box.getBoundingClientRect()); x = _gto.x - b.left + 18; y = _gto.y - b.top + 20; if (x + tw > W - 8) x -= tw + 30; if (y + th > H - 8) y -= th + 34; }
-  const t = `translate(${Math.round(Math.max(6, Math.min(W - tw - 6, x)))}px, ${Math.round(Math.max(6, y))}px)`; if (el._t !== t) { el._t = t; el.style.transform = t; }
+  x = Math.max(6, Math.min(W - tw - 6, x)); y = Math.max(6, y); if (over) { const m = _gtoMsg(box); if (m && x < m[2] + 8 && x + tw > m[0] - 8 && y < m[3] + 8 && y + th > m[1] - 8) y = m[3] + 8; }   /* (never over the garden's own words at the top: under them) */
+  const t = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; if (el._t !== t) { el._t = t; el.style.transform = t; }
 }
 
 /* ---------- the button ---------- */

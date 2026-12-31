@@ -10,6 +10,20 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.7] - 2026-12-31
+
+**Both of you need this version for New Year's Eve in the garden tonight.** Be on a town square before midnight.
+
+### Fixed
+- **Your friend is there again when you open the garden anew.** A guest who looked a little different from before was told of nobody, and could miss the host for half a minute or more.
+- **New Year's Eve**: the first bell, the cheer and "Happy new year" come at the stroke, indoors too, and what you did before twelve still counts after it. The picture rises over roofs and stalls to the fireworks.
+- **Your friend at a door** goes in and comes out on your screen when they do on their own.
+- **The longest stop just after the garden opens** is about half as long when you visit a friend.
+- **The camera** no longer jumps when you come out of a house, and comes round behind you when you climb backwards.
+- **Talking to somebody in a room**: whoever speaks is always in the picture, and you as well when you both fit.
+- **The sign for a key** no longer lies over the message at the top.
+- **Two devices of your own**: what you change in the garden on one that is not updated yet reaches the other once it is, and "waiting" ends.
+
 ## [4.11.6] - 2026-12-30
 
 Play this with a friend only when both of you have it: the map has changed.
