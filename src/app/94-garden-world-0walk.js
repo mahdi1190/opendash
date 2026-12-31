@@ -884,8 +884,8 @@ function _gwNearestFreePt(x, y, maxR) {
 /** A stable frontier for the two route searches. Each cell has one live slot;
  * lowering its cost updates that slot rather than scanning or queuing copies.
  * Equal costs keep first-in order, as in the earlier array frontier. */
-function _gwPathFrontier(cost, capacity) {
-  const heap = new Int32Array(capacity), positions = new Int32Array(capacity).fill(-1), order = new Uint32Array(capacity);
+function _gwPathFrontier(cost, capacity, own) {
+  const heap = own ? own.heap : new Int32Array(capacity), positions = own ? own.positions : new Int32Array(capacity).fill(-1), order = own ? own.order : new Uint32Array(capacity);
   let length = 0, serial = 0;
   const before = (a, b) => cost[a] < cost[b] || cost[a] === cost[b] && order[a] < order[b];
   const swap = (a, b) => { const value = heap[a]; heap[a] = heap[b]; heap[b] = value; positions[heap[a]] = a; positions[heap[b]] = b; };
@@ -906,16 +906,23 @@ function _gwPathFrontier(cost, capacity) {
     },
   };
 }
+/** The lists of the search over the whole map, kept from one to the next: four MB made anew for every step somebody takes are most of what the page has to clear away. */
+let _gwPathKept = null;
+function _gwPathLists(n) {
+  const K = _gwPathKept; _gwPathKept = null; if (!K || K.n !== n) return { n, came: new Int32Array(n).fill(-1), gs: new Float32Array(n).fill(1e9), closed: new Uint8Array(n), f: new Float32Array(n).fill(1e9), heap: new Int32Array(n), positions: new Int32Array(n).fill(-1), order: new Uint32Array(n) };
+  K.came.fill(-1); K.gs.fill(1e9); K.closed.fill(0); K.f.fill(1e9); K.positions.fill(-1); return K;
+}
 /** The cells A* goes through, eight ways, no cutting corners (raw: every cell; else string-pulled by cell). null when there is no way. */
-function gardenPath(from, to, raw) {
+function gardenPath(from, to, raw) { const K = _gwPathLists(GARDEN_WORLD.cols * GARDEN_WORLD.rows); try { return _gwPathIn(K, from, to, raw); } finally { _gwPathKept = K; } }
+function _gwPathIn(K, from, to, raw) {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows, grid = _gwGrid(gardenHere());
   const sx = Math.max(0, Math.min(C - 1, Math.floor(from.x))), sy = Math.max(0, Math.min(R - 1, Math.floor(from.y)));
   const tx = to.x, ty = to.y;
   if (sx === tx && sy === ty) return [];
-  const idx = (x, y) => y * C + x, came = new Int32Array(C * R).fill(-1), gs = new Float32Array(C * R).fill(1e9), closed = new Uint8Array(C * R);
+  const idx = (x, y) => y * C + x, { came, gs, closed, f } = K;
   const hcost = (x, y) => Math.hypot((x - tx) * W.cellW, (y - ty) * W.cellH) / 40 * 1.6;   // (vale final: weighted, so a long way round the north range is found in a few thousand cells, not the whole map; the legs are straightened after)
   gs[idx(sx, sy)] = 0;
-  const f = new Float32Array(C * R).fill(1e9), open = _gwPathFrontier(f, C * R); f[idx(sx, sy)] = hcost(sx, sy); open.lower(idx(sx, sy));
+  const open = _gwPathFrontier(f, C * R, K); f[idx(sx, sy)] = hcost(sx, sy); open.lower(idx(sx, sy));
   const free = (x, y) => x >= 0 && y >= 0 && x < C && y < R && !grid[idx(x, y)];
   { // No way there? Said at once where it can be: a cell that is shut, or a small place shut off all round (looked for from its own end). To find that out from here the whole country was gone through, a tenth of a second up to more than one, and whoever hosts paid it for every such step of a friend.
     const goal = idx(tx, ty), home = idx(sx, sy); if (!(tx >= 0 && ty >= 0 && tx < C && ty < R) || grid[goal]) return null;
