@@ -6,6 +6,7 @@
                       would come into a house ON ITS WAY there: its own glide is followed for a second and a half along the way you walk
      not from above   no way looks down on the tops of heads: you want to see the street and who is in it. Where the street is too narrow for any way
                       from above, the last one comes down to street height, over your shoulder; there the arm knows about walls (92-cam-open.js).
+     to the side      with a house right at your back, once you stand still (sideways)
      how it goes      every change is one glide that starts and ends softly and is never quicker than PACE, however far it goes
      your own hand goes first: once you tilt it, nothing is picked for some seconds, and then only a little; street level stays street level.
    Only this player's picture; nothing of it is sent.
@@ -46,12 +47,19 @@ function hits(c, h, base, i) {
 }
 /* ON BOARD YOU DO NOT STEER, and in a street with houses close on your side of the picture no height and no length shows you: the lens would have to stand in them. So there the picture comes round, slowly, until the lens stands over the way you came or the way you go:
    where a tram fits no house stands. It follows the bends, stays on its side when the tram turns back, and goes back to the way you had it when you are off and stand still. Never while you walk about on the deck, and your own hand on it ends it. A real turn (c.wantYaw), so the keys, the small map and the sounds go with it. */
-const SC = [0, 0, 0], SW = V.camSwing = { home: null, at: 0, ax: null, i: 0, n: 0, sum: 0, hid: 0, bad: 0, idle: 0, led: 0, t: -9, SC }, SWP = .7;
+const SC = [0, 0, 0], SW = V.camSwing = { get side() { return SB; }, home: null, at: 0, ax: null, i: 0, n: 0, sum: 0, hid: 0, bad: 0, idle: 0, led: 0, t: -9, SC }, SWP = .7;
 const aboard = () => typeof gardenFloorOn === 'function' && !!gardenFloorOn() || typeof _ride !== 'undefined' && !!_ride.on, near0 = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** WITH A HOUSE CLOSE AT YOUR BACK (you stand before a shop) no height shows you, and the lens comes to your heel. When you have stood there for a moment it goes to the side, along the front, slowly, to where you are seen from as far off as ever; it stays there, for it is your view now. Once for a place; never while you walk, and your own hand on it ends it. */
+const SB = { x: null, z: 0, i: 0, S: [] }, SIDES = [0, .5, -.5, .9, -.9, 1.3, -1.3];
+function sideways(c, h, base, off, led, to) {
+  if (off || led || c.gentle || !c.low || c.arm > 3.2 || SW.idle < .8 || Math.hypot(vx, vz) > .3) { SB.i = 0; return; } if (SB.x != null && Math.hypot(c.x - SB.x, c.z - SB.z) < 1) return;
+  const a = SIDES[SB.i], p = Math.min(1.32, base), v = Math.min(lost(c, h, p, 32, 1, c.x, c.z, a), .35 + lost(c, h, p - .2, 32, .7, c.x, c.z, a)); SB.S[SB.i] = v + Math.abs(a) * .2; if (++SB.i < SIDES.length) return;   /* (one look a picture) */
+  SB.i = 0; SB.x = c.x; SB.z = c.z; let b = 0; for (let i = 1; i < SIDES.length; i++) if (SB.S[i] < SB.S[b]) b = i; if (SB.S[b] < SB.S[0] - .25) to(c.yaw + SIDES[b]);
+}
 function swing(c, h, base, dt, off) {
   const led = V.camLed(), to = (yaw) => { const d = near0(yaw - c.yaw); c.wantYaw = c.yaw + d; V.camGentle(Math.abs(d) / SWP + 1.2, null, SWP); }; SW.led = led ? SW.led + dt : 0; SW.idle = led ? 0 : SW.idle + dt; if (V.t < SW.t) SW.t = -9;
   if (c.turned != null && V.t >= c.turned && V.t - c.turned < 8) { SW.home = null; SW.hid = 0; return; }
-  if (!aboard()) { SW.hid = 0; SW.ax = null; if (SW.home == null) return; if (SW.led > 5 || Math.abs(near0(SW.home - c.yaw)) < .04) SW.home = null; else if (SW.idle > .6 && !off && !c.gentle) to(SW.home); return; }
+  if (!aboard()) { SW.hid = 0; SW.ax = null; if (SW.home == null) { sideways(c, h, base, off, led, to); return; } if (SW.led > 5 || Math.abs(near0(SW.home - c.yaw)) < .04) SW.home = null; else if (SW.idle > .6 && !off && !c.gentle) to(SW.home); return; }
   { const g = typeof _fl !== 'undefined' && _fl.on && _fl.g; if (g && Number.isFinite(g.yaw)) SW.ax = g.yaw; else if (Math.hypot(vx, vz) > 1.5) SW.ax = Math.atan2(vx, vz); } /* (the car knows its own way before it moves) */ if (off || led || SW.ax == null) { SW.hid = 0; SW.i = SW.n = SW.sum = 0; return; } SW.hid = COST[now] + HIT[now] > .4 ? SW.hid + dt : 0; if (SW.home == null && SW.hid < .3) { SW.i = SW.n = SW.sum = 0; return; }
   /* one look a picture: as you had it, from the one end, from the other; each as it is now, in 1.8 s, in 3.6 s and in 5.4 s */ const home = SW.home == null ? c.wantYaw : SW.home, way = (i) => i ? SW.ax + (i === 1 ? Math.PI : 0) : home, t = SW.n * 1.8; SW.sum += lost(c, h, Math.min(1.32, base), 32, 1, c.x + vx * t, c.z + vz * t, near0(way(SW.i) - c.wantYaw)); if (++SW.n < 4) return; SC[SW.i] = SW.sum / 4; SW.n = SW.sum = 0; if (++SW.i < 3) return; SW.i = 0;
   const far = (i) => Math.abs(near0(way(i) - c.yaw)); if (SW.home == null) { const b = SC[1] + far(1) * .1 <= SC[2] + far(2) * .1 ? 1 : 2; if (SC[b] < SC[0] - .3) { SW.home = home; SW.at = way(b); SW.t = V.t; SW.bad = 0; to(SW.at); } return; }
