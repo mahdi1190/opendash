@@ -28,7 +28,9 @@ let dry = null; RK.dry = () => dry || (dry = V.detail && V.detail.mat ? V.detail
 RK.firm = (m, what) => { m.userData.solid = what; m.userData.step = .36; return m; };
 RK.mesh = (k, mat, o) => fill(k, V.mesh(NONE, mat || V.mats.solid, o));
 /** Each of them by itself: one in trouble never stops the others (94-garden-live-0guard.js). */
-RK.each = (L, run, dt) => { for (const l of L) if (!gardenRests(l)) try { run(l, dt); } catch (e) { gardenStumbles(l, e, 'drawing a ' + (l.R && l.R.kind || 'ride')); } };
+/* (and what is well out of the picture, and so far off that nobody waits for it here, runs on in every fourth one, with the seconds of all four) */
+const about = (p) => RK.far(p.x, p.z) < 66 || V.inEye(p.x, p.y + 3, p.z, 28), away = (l) => { const m = l.meshes && l.meshes[0] ? l.meshes : null, p = l.eq || (l.hull || l.bk || l.m || {}).position; return m ? !about(m[0].c.position) && !about(m[1].c.position) : !!p && p.x !== undefined && !about(p); };
+RK.each = (L, run, dt0) => { let i = 0; for (const l of L) if (!gardenRests(l)) try { let dt = dt0; i++; if (V.lean && !V.covered) { dt = l.owe9 = (l.owe9 || 0) + dt0; if ((V.frame + i) % 4 && away(l)) continue; l.owe9 = 0; } run(l, dt); } catch (e) { gardenStumbles(l, e, 'drawing a ' + (l.R && l.R.kind || 'ride')); } };
 /** Free for somebody on foot, whatever you are doing yourself (for a swimmer it is the water that is free). */
 RK.foot = (x, y) => { const s = _ght.swim; _ght.swim = null; try { return _gwFree(x, y); } finally { _ght.swim = s; } };
 /** The plank from a small boat's side to the bank while she lies there: a floor that is there for a while (94-garden-ride-4floor.js).
