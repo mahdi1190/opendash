@@ -37,6 +37,7 @@ function ready(m) {
   for (let i = 0; i < sh.length; i++) { const e = sh[i], q = e.q, u = e.u; if (q.light && e.h.value !== e.v) { mp.uniformsList = own.concat(sh.map(z => z.u)); return; } if (!q.on) { q.on = true; q.used = no; LIST.push(q); see(q); } q.used = no; if (u._mark !== q.mark || u._own === true || !V.thrift) { N[n++] = u; D.push(e); } }
   N[n++] = N.end; N.length = n;
 }
-V.parts.push({ name: 'thrift', build(S) { const r = S.r, draw = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, g, m, o, part) { if (cam !== cam0) { cam0 = cam; due = true; mat0 = null; } if (m !== mat0) { mat0 = m; ready(m); } draw.call(r, cam, sc, g, m, o, part); }; } });
+V.thriftFor = (cam, m) => { if (cam !== cam0) { cam0 = cam; due = true; mat0 = null; } if (m !== mat0) { mat0 = m; ready(m); } };
+V.parts.push({ name: 'thrift', build(S) { const r = S.r, draw = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, g, m, o, part) { V.thriftFor(cam, m); draw.call(r, cam, sc, g, m, o, part); }; } });
 { const now = V.stillNow; V.stillNow = () => { cam0 = null; now(); }; }
 }

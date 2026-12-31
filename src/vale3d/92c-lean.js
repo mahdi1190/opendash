@@ -6,7 +6,7 @@
    V.lean = false: three.js walks by itself (to compare the two).
    ============================================================ */
 {
-V.lean = true; V.sunLane = true; V.calm = true; V.pre = -1;
+V.lean = true; V.sunLane = true; V.flats = true; V.pre = -1;
 const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _b = new THREE.Box3(), _c = new THREE.Sphere(), seen = [], sun = [], NONE = [], OWNER = []; let mask = 1, on = false, stamp = 0, due = true;
 const draws = (n) => n.isMesh === true || n.isLine === true || n.isPoints === true || n.isSprite === true, whole = (n) => n.isLOD === true || n.isGroup === true && n.renderOrder !== 0;   // (whole: three.js goes down it by itself)
 /** Its own place, when it or what it hangs on has moved. */
@@ -29,9 +29,9 @@ const REST = []; const cast = (L, f) => { for (const q of L) q._kd = kindOf(q); 
 V.unseen = (n) => { if (!V.lean || !stamp || n._pre === stamp) return false; const e = n.matrixWorld.elements, c = S.camera.position; return (e[12] - c.x) ** 2 + (e[13] - c.y) ** 2 + (e[14] - c.z) ** 2 > 900; };
 /** What n and all it holds put into the picture. (way: 0 places and lists, 1 the lists only, 2 the places only) */
 function down(n, force, way) {
-  if (way === 0 && !force && (n.isCell === true || V.calm && n.isGroup === true && level(n))) return cell(n);
-  if (way === 0 && !force && n.actor !== undefined && V.calm && n.actor._still === true && glide(n)) return;
-  if (way !== 1) { if (n.updateMatrixWorld !== plain && n.isCell !== true) { n.updateMatrixWorld(force); if (way === 2 || n.actor && n.actor._out && V.rest) return; if (n.actor && V.calm && often(n)) return body(n); way = 1; } else force = place(n, force); }
+  if (way === 0 && !force && (n.isCell === true || V.flats && n.isGroup === true && level(n))) return cell(n);
+  if (way === 0 && !force && n.actor !== undefined && V.flats && n.actor._still === true && glide(n)) return;
+  if (way !== 1) { if (n.updateMatrixWorld !== plain && n.isCell !== true) { n.updateMatrixWorld(force); if (way === 2 || n.actor && n.actor._out && V.rest) return; if (n.actor && V.flats && often(n)) return body(n); way = 1; } else force = place(n, force); }
   const L = n.children, k = L.length;
   if (way !== 2) {
     if (whole(n)) { seen.push(n); if (due) sun.push(n); if (way === 1) return; way = 2; }
@@ -56,7 +56,7 @@ function balls(F) {
 const PL = new Float64Array(24), planes = () => { for (let i = 0; i < 6; i++) { const p = _f.planes[i]; PL[i * 4] = p.normal.x; PL[i * 4 + 1] = p.normal.y; PL[i * 4 + 2] = p.normal.z; PL[i * 4 + 3] = p.constant; } }, out = (x, y, z, r) => { for (let i = 0; i < 24; i += 4) if (PL[i] * x + PL[i + 1] * y + PL[i + 2] * z + PL[i + 3] < -r) return true; return false; };
 let lists = 0;
 /* (one whose list is thrown away again and again is gone down as ever for a while) */
-const often = (q) => { if (q._made === undefined) { q._made = 0; q._madeAt = stamp; q._busy = 0; } return q._busy < stamp; }, made = (q) => { if (++q._made > 20) { if (stamp - q._madeAt < 50) q._busy = stamp + 900; q._made = 0; q._madeAt = stamp; } };
+const often = (q) => { if (q._made === undefined) { q._made = 0; q._madeAt = stamp; q._busy = 0; } return q._busy < stamp; }, made = (q) => { if (++q._made > 40) { if (stamp - q._madeAt < 50) q._busy = stamp + 300; q._made = 0; q._madeAt = stamp; } };
 const list = (q) => { const F = { mask, all: [], odd: [], draw: [], whole: [], hid: [], at: null, g: null, ok: false, age: 0, calm: 0, no: lists++ }; for (const c of q.children) write(q, F, c, 1); q._root = q; q.layers._own = q; q._wv = q.visible; q._wm = q.layers.mask; if (q._off) q._off.length = 0; else q._off = []; return q._flat = F; };
 /** Is the list still true? (whoever was shown or hidden since may be again as it was) */
 const holds = (q, F) => { if (!F || F.mask !== mask) return false; const L = q._off; if (L.length) { for (const n of L) if (n._root === q && (n.visible !== n._wv || n.layers.mask !== n._wm)) return false; L.length = 0; } return true; };
