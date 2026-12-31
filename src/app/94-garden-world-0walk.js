@@ -536,7 +536,10 @@ function _gwFree0(x, y, m) {
 /** Can the feet go in a straight line from a to b? (`m`: with that much room to spare.) Sampled finer than a corner can hide in. */
 function _gwLos(a, b, m) {
   const W = GARDEN_WORLD, n = Math.max(1, Math.ceil(Math.hypot((b.x - a.x) * W.cellW, (b.y - a.y) * W.cellH) / 3));
-  for (let i = 1; i <= n; i++) { const t = i / n; if (!_gwFree(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, m)) return false; }
+  // (near you it is asked of the models themselves, thirty times as dear: so first all that lies further off, and only when nothing stands there the rest. The same answer)
+  const near = i => Math.abs(a.x + (b.x - a.x) * i / n - _gw.px) < 6 && Math.abs(a.y + (b.y - a.y) * i / n - _gw.py) < 7; let some = false;
+  for (let i = 1; i <= n; i++) { if (near(i)) { some = true; continue; } const t = i / n; if (!_gwFree(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, m)) return false; }
+  if (some) for (let i = 1; i <= n; i++) { if (!near(i)) continue; const t = i / n; if (!_gwFree(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, m)) return false; }
   return true;
 }
 /**

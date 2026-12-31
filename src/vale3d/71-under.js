@@ -397,7 +397,9 @@ UND.ahead = () => {
 /** Who is at work on this room: whoever had begun it goes on with it. */
 const COMING = UND.coming = new Map(), makerOf = (q) => { let g = COMING.get(q.id); if (!g) { g = UND.job && UND.job.R === q ? UND.job.g : buildRoom(q); if (UND.job && UND.job.R === q) UND.job = null; COMING.set(q.id, g); } return g; };
 /** The same while you play (put down here from somewhere else, before any of it was dug): a slice a picture, in the dark, while the game goes on. True when it all stands, is lit, and the card knows it. */
-UND.soon = (ms) => {
+let soonAt = -1, soonMs = 0;   // (asked twice in the picture you come down in, by the floor and by the room: the time is one picture's)
+UND.soon = (ms) => { if (soonAt !== V.frame) { soonAt = V.frame; soonMs = 0; } const t0 = performance.now(); try { return soon(Math.max(1, ms - soonMs)); } finally { soonMs += performance.now() - t0; } };
+const soon = (ms) => {
   const R = roomNow(); if (!R) return true; const t0 = performance.now(); if (!UND.wait) UND.wait = { t: t0, L: null };
   for (const q of near(R)) { const B = UND.rooms.get(q.id); if (B && B.done) continue; const g = makerOf(q); for (;;) { if (g.next().done) { COMING.delete(q.id); break; } if (performance.now() - t0 > ms) return false; } }
   if (UND.wait.R !== R) { UND.wait.R = R; UND.wait.at = 0; see(R); const at = UND.me().map(Math.round), k = footKey(R, at); if (LT.of !== k) { UND.lit = 0; UND.wait.L = LT.job && LT.to === k ? LT.job : relight(...at); LT.job = null; } /* (else its light was worked out while you came up to the stair) */ } while (UND.wait.L) { if (UND.wait.L.next().done) { UND.wait.L = null; UND.lit = UND.lamps.length; } if (performance.now() - t0 > ms) return false; }

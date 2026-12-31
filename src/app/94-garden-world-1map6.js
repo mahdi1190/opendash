@@ -194,7 +194,14 @@ function* _m6Prepare(g) {
 /** The walking map of the floor you are on (the ground's is the game's own grid). */
 function _m6SheetGrid(s) {
   let g = _m6.grids[s]; const now = performance.now(); if (g && now - _m6.gridAt < 250) return g; _m6.gridAt = now;   // (asked many times a picture: the garden's own state is read again a few times a second)
-  const m = gardenHere(); if (!g) { g = _m6.grids[s] = _m6Grid(m, s); for (const i = _m6Prepare(g); !i.next().done;); } g.model = m; return g;
+  const m = gardenHere(); if (!g) { const J = _m6SheetJob(s); while (!J.it.next().done); g = _m6.grids[s] = J.g; _m6.sheetJob = null; } g.model = m; return g;
+}
+/** The walking map of another floor as far as it is worked out: begun, or gone on with. */
+function _m6SheetJob(s) { const J = _m6.sheetJob; if (J && J.s === s && J.of === _m6.grids) return J; const g = _m6Grid(gardenHere(), s); return (_m6.sheetJob = { s, of: _m6.grids, g, it: _m6Prepare(g) }); }
+/** Is the walking map of a floor below or above still to be worked out? Then ms of it are done now (0: only asked). Beside the pictures, so that the first step down a stair does not stand still for all of it (50 ms). */
+function gardenSheetAhead(ms) {
+  if (!GARDEN_MAP6 || !_gw.on || !_gw.grid || _gw.gridJob) return false; const G = _m6.grids, s = !G[1] ? 1 : !G[2] ? 2 : 0; if (!s) return false; if (!ms) return true;
+  const J = _m6SheetJob(s), t0 = performance.now(); let q; do q = J.it.next(); while (!q.done && performance.now() - t0 < ms); if (q.done) { G[s] = J.g; _m6.sheetJob = null; } return true;
 }
 /* ---------- which floor ---------- */
 function gardenLayer() { return GARDEN_MAP6 ? _m6.pl : 0; }
