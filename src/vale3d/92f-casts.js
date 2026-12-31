@@ -20,9 +20,13 @@ function place() { const s = S.sun, h = s.shadow, c = h.camera, p = s.position, 
   const f = V.frame - K.frame; V.sunWhole = K.on && S.sunDue === true && (!K.map || place() || K.now || K.stale && f > 15 && V.t - K.t > .3 || f > 160 || V.t < K.t); if (!K.on) K.k[0] = NaN; now();
 }; }
 /** May it lie in the still map? Whatever turned out to stir after all does not. */
-const keeps = (n) => n.isSkinnedMesh !== true && (n._root !== undefined || n.isBatchedMesh === true || n.name === 'city' || n.userData.field !== undefined) && !(n._stirs > 4) && (n.userData.field !== undefined || !Object.hasOwn(n, 'onBeforeShadow')) && (!n.customDepthMaterial || n.customDepthMaterial.userData.still === true);
+const keeps = (n) => n.isSkinnedMesh !== true && (n._root !== undefined && n._root.isCell === true || n._calm > 120 && n._root !== undefined && n._root._flat !== null || n.isBatchedMesh === true || n.name === 'city' || n.parent !== null && n.parent.name === 'city' || n.userData.field !== undefined) && !(n._stirs > 4) && (n.userData.field !== undefined || !Object.hasOwn(n, 'onBeforeShadow') || n.onBeforeShadow.still === true) && (!n.customDepthMaterial || n.customDepthMaterial.userData.still === true);
 const list = (n) => n.geometry.id * 1e6 + Math.min(n.geometry.drawRange.count, 999999) + (n.isInstancedMesh === true ? n.count * .001 + n.instanceMatrix.version * 7e-6 : 0);
-function note(n) { const e = n.matrixWorld.elements, k = n._ks || (n._ks = new Float64Array(7)); k[0] = e[0]; k[1] = e[5]; k[2] = e[8]; k[3] = e[12]; k[4] = e[13]; k[5] = e[14]; k[6] = list(n); n._kept = K.turn; if (n._stirs > 0) n._stirs -= .1; }
+const count = (n) => { if (n._root !== undefined && n._root.isCell === true || n.isBatchedMesh === true) return; if (n._calm > 120) K.calm++; else K.town++; };
+function note9(n) { const e = n.matrixWorld.elements, k = n._ks || (n._ks = new Float64Array(7)); k[0] = e[0]; k[1] = e[5]; k[2] = e[8]; k[3] = e[12]; k[4] = e[13]; k[5] = e[14]; k[6] = list(n); }
+function note(n) { note9(n); n._kept = K.turn; if (n._stirs > 0) n._stirs -= .1; }
+/* what belongs to no block (stands at a fair, the kerbs, a moored boat) lies in the still map too once it has not stirred for so many pictures; if it does after all, the still map is made anew at once */
+function rests(n) { if (n._root === undefined || n._root.isCell === true || n.isSkinnedMesh === true || n.isInstancedMesh === true) return; if (n._ks === undefined) { note9(n); n._calm = 0; } else if (lies(n) && n._ks[6] === list(n)) n._calm = (n._calm || 0) + 1; else { note9(n); n._calm = 0; } }
 const lies = (n) => { const e = n.matrixWorld.elements, k = n._ks; return Math.abs(k[0] - e[0]) + Math.abs(k[1] - e[5]) + Math.abs(k[2] - e[8]) + Math.abs(k[3] - e[12]) + Math.abs(k[4] - e[13]) + Math.abs(k[5] - e[14]) < 2e-4; };
 V.parts.push({ name: 'casts', build(S) {
   const r = S.r, sm = r.shadowMap, render = sm.render, clear = r.clear;
@@ -34,10 +38,11 @@ V.parts.push({ name: 'casts', build(S) {
     const sun = V.sunList, h = S.sun.shadow; V.sunList = null; if (!K.on || !sun || !sm.needsUpdate || L.length !== 1 || L[0] !== S.sun || h.map === null || !V.sunWhole && !K.map) return render.call(this, L, sc, cam);
     if (V.sunWhole) {
       if (K.map && K.map.width !== h.map.width) { K.map.depthTexture.dispose(); K.map.dispose(); K.map = null; } if (!K.map) { K.map = V.sunMap(h.map.width); K.map.texture.name = 'sun.still'; }
-      place(); K.k.set(_k); K.turn++; K.frame = V.frame; K.t = V.t; K.stale = K.now = false; K.whole++; still.length = 0; for (const n of sun) if (keeps(n)) { still.push(n); note(n); }
+      place(); K.k.set(_k); K.turn++; K.frame = V.frame; K.t = V.t; K.stale = K.now = false; K.whole++; still.length = 0; K.town = K.calm = 0; for (const n of sun) if (keeps(n)) { still.push(n); note(n); count(n); } K.town0 = K.town; K.calm0 = K.calm;
       const map = h.map; V.casters = still; V.sunAll = true; h.map = K.map; try { render.call(this, L, sc, cam); } finally { h.map = map; V.sunAll = false; V.casters = null; sm.needsUpdate = true; } K.n = still.length; still.length = 0;
     }
-    moving.length = 0; for (const n of sun) { if (n._kept === K.turn) { if (n.isBatchedMesh === true) continue; const l = lies(n); if (l && n._ks[6] === list(n)) continue; if (n.userData.field === undefined) n._stirs = (n._stirs || 0) + 1; n._kept = 0; K.stale = true; } moving.push(n); if (n.isSkinnedMesh === true) cheap(n); }
+    moving.length = 0; K.town = K.calm = 0; for (const n of sun) { if (n._kept === K.turn) { if (n.isBatchedMesh === true) continue; const l = lies(n); if (l && n._ks[6] === list(n)) { count(n); continue; } if (n.userData.field === undefined) n._stirs = (n._stirs || 0) + 1; n._kept = 0; K.stale = true; if (n._calm > 0) { n._calm = 0; n._stirs = 0; K.now = true; } } else rests(n); moving.push(n); if (n.isSkinnedMesh === true) cheap(n); }
+    if (K.town < K.town0) K.stale = true; if (K.calm < K.calm0) K.now = true;   // (gone or hidden, and its shadow still lies there)
     V.casters = moving; r.clear = lay; try { render.call(this, L, sc, cam); } finally { r.clear = clear; V.casters = null; K.made++; for (let i = 0; i < swap.length; i += 2) swap[i].geometry = swap[i + 1]; swap.length = moving.length = 0; }
   };
 } });

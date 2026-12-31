@@ -52,11 +52,13 @@ function gardenAloft(now) {
 }
 /** Yours: true when you came up to it and it is taken. */
 function gardenAloftTry(P) {
-  const d = Math.hypot(P.x - _gw.px, (P.y - _gw.py) * .8); if (!_tops.on) { if (d < 5.5 && gardenAfoot() && P.h - _lpH(_gw.px, _gw.py, 0) > 1.4 && _clNearWall()) _galHint(); return false; } if (d > .55 || Math.abs(_tops.g - P.h) > 1) return false;
+  const d = Math.hypot(P.x - _gw.px, (P.y - _gw.py) * .8); if (!_tops.on) { if (d < 5.5 && _galMayHint() && gardenAfoot() && P.h - _lpH(_gw.px, _gw.py, 0) > 1.4 && _clNearWall()) _galHint(); return false; } if (d > .55 || Math.abs(_tops.g - P.h) > 1) return false;
   const c = 5 + _gdqHash(_gdfToday() + P.key + 'c') % 6; if (!_gdfPayDay('aloft.' + P.key, c, 2)) return false;
   _gal.list = _gal.list.filter(q => q !== P); const row = GDF_KEEP_ROW.get(P.id), had = _gdfHas(P.id); _gdqSay((had ? 'Another ' + row.name.replace(/^(An?|One|The) /, '').toLowerCase() : row.name) + `, lost up here. +${c} coins.`, 'sparkles'); _gdfKeep(P.id); if (had) try { gardenCatchMoment('keep', P.id, { isNew: false, own: true }); } catch (e) { /* only a moment */ } try { _gdSave(); gardenSfx('sparkle'); } catch (e) { /* quiet */ } return true;
 }
 /** Your feet are on the ground, and a wall that can be climbed is within a few steps: only then is it true. */
 function _clNearWall() { if (!_clFree()) return false; const x = _gw.px, y = _gw.py, g = _lpH(x, y, 0); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = _clAhead(x, y, g + .9, Math.cos(a), Math.sin(a), 3.5); if (q && _clHolds(q) && _clWay(q, g)) return true; } return false; }
+/** (whether it could be said at all is asked first, and the wall looked for three times in two seconds: the look costs much) */
+function _galMayHint() { const g = _gdfG(), t = performance.now(); if (!g || !g.seen || g.seen['al.hint'] || _gal.said && t - _gal.said < 90000 || t - (_gal.asked || 0) < 600) return false; _gal.asked = t; return true; }
 /** Once or twice in your life: how to get up there. */
 function _galHint() { const g = _gdfG(), t = performance.now(); if (!g || !g.seen || typeof gardenLayer === 'function' && gardenLayer() === 1 || g.seen['al.hint'] || _gal.said && t - _gal.said < 90000) return; if (_gal.said) g.seen['al.hint'] = _gdfToday(); _gal.said = t; _gdqSay('Something is lying up there. Stand before the wall and press Space to climb it.', 'arrow-up'); }

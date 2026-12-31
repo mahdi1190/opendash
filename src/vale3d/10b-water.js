@@ -192,6 +192,7 @@ function waterMesh(group) {
 /* The first piece of water of a picture takes a copy of what is drawn so far: colour and depth go from the many-sample buffer into the picture's own textures, which nothing is
    writing to just then. With no many-sample buffer (low), or in any other picture (a portal, a photo), the water stays a plain tint. */
 let _seeAt = -1;
+seeThrough.once = true;   // (all it does it does for the first water of a picture: 92g-lane.js)
 function seeThrough(r) {
   const rt = AIR.rt, q = U.uSee.value; if (!rt || r.getRenderTarget() !== rt || !rt.samples) { q.x = q.y = 0; return; } if (_seeAt === V.frame) return; _seeAt = V.frame;
   const P = r.properties.get(rt), g = r.getContext(), ms = P.__webglMultisampledFramebuffer, one = P.__webglFramebuffer; if (!ms || !one || Array.isArray(one)) { q.x = q.y = 0; return; }
