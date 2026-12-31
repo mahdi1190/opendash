@@ -12,7 +12,7 @@
    ============================================================ */
 {
 const C = S.cam, T16 = Math.tan(16 * Math.PI / 180), D2 = Math.PI / 360, WAYS = [], COST = [], HIT = [], PACE = 4.6, HOME = 7.5;
-for (const q of [[0, 32, 1], [0, 41, .85], [0, 50, .68], [0, 50, .5], [.28, 50, .68], [.28, 50, .5], [.28, 32, 1], [.57, 50, .68], [.57, 41, .85]]) WAYS.push(q);
+for (const q of [[0, 32, 1], [0, 41, .85], [0, 50, .68], [0, 50, .5], [.28, 50, .68], [.28, 50, .5], [.28, 32, 1], [.57, 50, .68], [.57, 41, .85], [.57, 32, 1]]) WAYS.push(q);
 /* (up is the last thing, and never past STEEP by itself) */ const STEEP = .87, up = (base, l) => Math.min(l, Math.max(0, STEEP - base)), BODY = [[-.09, .95], [.09, .95], [-.09, .7], [.09, .7], [0, .45]];
 const U9 = [-.82, -.42, 0, .42, .82], V9 = [-.72, -.36, 0, .42, .82], ROWS = [], NW = WAYS.length; let at = 0, now = 0, since = -9, w = 3, vl = 0, vf = 0, vm = 0, vx = 0, vz = 0, lx = null, lz = 0, tick = 0, ahead = 0, clear = 0, hid0 = 0;
 /** What share of the picture is lost to houses on your side of it, seen this way (0 to 1): much more when the lens itself would stand in one or right over its roof; half as much again when a bank hides you. */
@@ -42,6 +42,8 @@ const rate = (c, base, i) => { const [l0, f, m] = WAYS[i], l = up(base, l0), a =
 function hits(c, h, base, i) {
   const [l0, f, m] = WAYS[i], l = up(base, l0), q = i === now ? w : rate(c, base, i), s = Math.sin(c.wantYaw), k = Math.cos(c.wantYaw), dl = c.lift - l, df = (c.lens || 32) - f, dm = c.near1 - m; let sum = 0;
   for (let n = 0; n < 9; n++) { const t = .06 + n * n * .017, e = Math.exp(-q * t), L = l + (dl + (vl + q * dl) * t) * e, G = f + (df + (vf + q * df) * t) * e, M = m + (dm + (vm + q * dm) * t) * e, p = Math.min(1.32, base + L), len = lenOf(c, G, M), ce = Math.cos(p) * len; if (p < .44) continue; if (V.camInside(c.x + vx * t + s * ce, h + .75 + Math.sin(p) * len, c.z + vz * t + k * ce, .2 + t * .25)) sum += 1.25 - t * .6; }
+  /* (only near a house's wall is not in it: a lens that would come to rest IN one is brought to your heel, 92-cam-open.js, and that is the worst of all) */
+  if (sum) { const p = Math.min(1.32, base + l), len = lenOf(c, f, m), rest = (p) => V.camInside(c.x + s * Math.cos(p) * len, h + .75 + Math.sin(p) * len, c.z + k * Math.cos(p) * len, .05); if (p >= .44 && rest(p)) sum += rest(p + .11) ? 6 : 2; /* (2: the few degrees that camClear adds bring it out) */ }
   return sum;
 }
 /* ON BOARD YOU DO NOT STEER, and in a street with houses close on your side of the picture no height and no length shows you: the lens would have to stand in them. So there the picture comes round, slowly, until the lens stands over the way you came or the way you go:
