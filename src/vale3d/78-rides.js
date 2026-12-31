@@ -21,7 +21,7 @@ const body = (k) => {
 };
 const harness = (k) => { k.tube([[-.2, .02, 0], [-.17, .2, .02], [0, .28, .03], [.17, .2, .02], [.2, .02, 0]], .03, '#5b3a28', { seg: 6 }); for (const s of [-1, 1]) k.ball(.035, '#c99a3f', { x: s * .2, y: .02 }); };
 const deck = (k) => { V.MODELS['ferry-raft'](k, {}); k.box(.42, .3, .34, '#85603f', { x: 0, y: .22, r: .015 }); k.box(.46, .035, .38, '#a27850', { x: 0, y: .52, r: .01 }); k.tube([[-.2, .56, .1], [0, .57, 0], [.18, .56, -.1]], .012, '#c4a872', { seg: 5 }); };
-const who = (seed, sp) => { try { return new Actor(V.folkSpec(sp, null, seed), 'soon'); } catch (e) { return null; } };
+const who = (seed, sp) => { try { return V.bodySame('ride', V.folkSpec(sp, null, seed)); } catch (e) { return null; } };
 /* (one piece a picture: all of it at once held the picture up for as long as two others take. It comes into reach far off, long before anybody is at it.) */
 function make(kind, x, z) {
   const q = { kind, g: new THREE.Group(), yaw: null, roll: 0, gone: 0 }, bit = (seed, fn) => { const k = new Kit(seed); fn(k); return k; }, put = (k, s) => { const m = V.mesh(k); m.scale.setScalar(s); q.g.add(m); return m; };
@@ -32,7 +32,7 @@ function make(kind, x, z) {
 /** The board itself, laid for as long as somebody walks over it. */
 function board(q, at) { const on = at && at.foot && /^ferry/.test(q.kind); if (!on) { if (q.board) q.board.visible = false; return; } const g = gang(at), L = Math.hypot(g.d1 - g.d0 + .25, g.h1 - g.h0); if (!q.board || q.boardL !== L) { if (q.board) { q.g.remove(q.board); q.board.geometry && q.board.geometry.dispose(); } const k = new Kit('gangboard'); for (const s of [-1, 0, 1]) k.box(.2, .045, L, ['#85603f', '#946a45', '#755236'][s + 1], { x: s * .205, y: -.045, r: .008 }); for (let i = 1, n = Math.max(2, Math.round(L / .3)); i < n; i++) k.box(.56, .025, .04, '#5d4630', { y: 0, z: -L / 2 + L * i / n }); q.board = V.mesh(k); q.boardL = L; q.g.add(q.board); q.board.rotation.order = 'YXZ'; }
   const m = (g.d0 + g.d1 - .1) / 2, yaw = Math.atan2(g.ux, g.uz) - q.g.rotation.y, s = Math.sin(-q.g.rotation.y), c = Math.cos(-q.g.rotation.y), x = g.ux * m, z = g.uz * m; q.board.visible = true; q.board.position.set(x * c + z * s, (g.h0 + g.h1) / 2 + .045 - q.g.position.y, z * c - x * s); q.board.rotation.set(-Math.atan2(g.h1 - g.h0, g.d1 - g.d0 + .25), yaw, 0); }
-function drop(q) { q.dead = 1; S.actors.remove(q.g); q.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); if (q.pony) q.pony.remove(); if (q.man) q.man.remove ? q.man.remove() : S.actors.remove(q.man.root); }
+function drop(q) { q.dead = 1; S.actors.remove(q.g); q.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); if (q.pony) q.pony.remove(); if (q.man) V.bodyRest(q.man); }
 function step(key, kind, x, y, dt, t) {
   let q = RD.get(key); if (q && q.kind !== kind) { drop(q); RD.delete(key); q = null; } if (!q) RD.set(key, q = make(kind, x, y * ZS)); const z = y * ZS, dx = q.x == null ? 0 : x - q.x, dz = q.x == null ? 0 : z - q.z, d = Math.hypot(dx, dz), sp = d / Math.max(dt, .001); q.sp = q.sp == null ? 0 : lerp(q.sp, Math.min(sp, 12), 1 - Math.exp(-dt * 8)); q.x = x; q.z = z;
   if (d > .004) { const w = Math.atan2(dx, dz); if (q.yaw == null) q.yaw = w; let e = w - q.yaw;  e = Math.atan2(Math.sin(e), Math.cos(e)); q.yaw += e * (1 - Math.exp(-dt * 7)); } const yaw = q.yaw == null ? 0 : q.yaw, s = Math.sin(yaw), c = Math.cos(yaw), at = (f) => [x + s * f, z + c * f]; q.g.visible = true;
