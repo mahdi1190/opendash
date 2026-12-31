@@ -8,9 +8,16 @@
   const MK = V.MK, C = MK.C, M = MK.M, HP = Math.PI / 2, A = { surf: 'ashlar' }, IR = { surf: 'iron' }, nz = { vary: 0, shade: 0 }, ST = '#a59a89', PALE = '#c0b5a3', DK = '#8a8073', ROCK = '#77705f', SL = '#4a545e', LD = '#6c747a', COP = '#6b9784', OAK = '#5b4231', now = () => V.rideTime();
 
   /* floors of a landmark, wherever they are written down */
-  V.markFloor = (id, x, z, y) => {
-    const s = V.MARKS[id]; if (!s || !s.tops) return null; let best = null; const see = (h) => { if (h <= (y == null ? 1e9 : y) + .45 && (best == null || h > best)) best = h; };
-    for (const t of s.tops) { if (t.box) { const [a, b, c, d] = t.box; if (Math.abs(x - a) <= c && Math.abs(z - b) <= d) see(t.h); } else if (t.strip) { let bd = t.half, bh = null; for (let i = 1; i < t.strip.length; i++) { const p = t.strip[i - 1], q = t.strip[i], X = q[0] - p[0], Z = q[2] - p[2], f = clamp(((x - p[0]) * X + (z - p[2]) * Z) / (X * X + Z * Z || 1), 0, 1), d = Math.hypot(x - p[0] - X * f, z - p[2] - Z * f), h = lerp(p[1], q[1], f); if (d <= bd && (y == null || h <= y + .45)) { bd = d; bh = h; } } if (bh != null) see(bh); } else if (t.oval) { const [a, b, c, d] = t.oval; if (((x - a) / c) ** 2 + ((z - b) / d) ** 2 <= 1) see(t.h); } else if (t.ring && t.round) { const d = Math.hypot(x, z); if (d >= t.ring[0] && d <= t.ring[1]) see(t.h); } else if (t.r) { if (Math.hypot(x - (t.x || 0), z - (t.z || 0)) <= t.r) see(t.h); } else if (t.outer) { const o = t.outer, i = t.inner; if (Math.abs(x - o[0]) <= o[2] && Math.abs(z - o[1]) <= o[3] && !(i && Math.abs(x - i[0]) < i[2] && Math.abs(z - i[1]) < i[3])) see(t.h); } } return best; };
+  /* (asked hundreds of times a picture: nothing is made here that has to be cleared away again) */
+  const FLOOR = (t, x, z, top) => {
+    if (t.box) return Math.abs(x - t.box[0]) <= t.box[2] && Math.abs(z - t.box[1]) <= t.box[3] ? t.h : null;
+    if (t.strip) { const L = t.strip; let bd = t.half, bh = null; for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], X = q[0] - p[0], Z = q[2] - p[2], u = x - p[0], v = z - p[2], f = clamp((u * X + v * Z) / (X * X + Z * Z || 1), 0, 1), a = u - X * f, b = v - Z * f, d = Math.sqrt(a * a + b * b), h = lerp(p[1], q[1], f); if (d <= bd && h <= top) { bd = d; bh = h; } } return bh; }
+    if (t.oval) { const o = t.oval, a = (x - o[0]) / o[2], b = (z - o[1]) / o[3]; return a * a + b * b <= 1 ? t.h : null; }
+    if (t.ring && t.round) { const d = Math.sqrt(x * x + z * z); return d >= t.ring[0] && d <= t.ring[1] ? t.h : null; }
+    if (t.r) { const a = x - (t.x || 0), b = z - (t.z || 0); return Math.sqrt(a * a + b * b) <= t.r ? t.h : null; }
+    if (t.outer) { const o = t.outer, i = t.inner; return Math.abs(x - o[0]) <= o[2] && Math.abs(z - o[1]) <= o[3] && !(i && Math.abs(x - i[0]) < i[2] && Math.abs(z - i[1]) < i[3]) ? t.h : null; } return null;
+  };
+  V.markFloor = (id, x, z, y) => { const s = V.MARKS[id]; if (!s || !s.tops) return null; const T = s.tops, top = (y == null ? 1e9 : y) + .45; let best = null; for (let i = 0; i < T.length; i++) { const h = FLOOR(T[i], x, z, top); if (h != null && h <= top && (best == null || h > best)) best = h; } return best; };
 
   /* ---------- the lighthouse ---------- */
   const LP = [[1.62, .5], [1.42, 2.2], [1.26, 4.4], [1.14, 6.8], [1.06, 9], [1.02, 10.5]], LR = (y) => { for (let i = 1; i < LP.length; i++) if (y <= LP[i][1]) return lerp(LP[i - 1][0], LP[i][0], clamp((y - LP[i - 1][1]) / (LP[i][1] - LP[i - 1][1]), 0, 1)); return LP[5][0]; }, BAND = [5.0, 7.3];
