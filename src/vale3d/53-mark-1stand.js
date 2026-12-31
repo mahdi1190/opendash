@@ -61,7 +61,7 @@
     if (!JOBS.length) return 0; const near = () => JOBS.sort((a, b) => rank(a) - rank(b));
     /* two helpers beside the page do the cutting (09-work.js); what they have ready is taken in, and the next nearest is given to them */
     if (V.cutBeside() || JOBS.some(q => q.by)) { for (let i = JOBS.length - 1; i >= 0; i--) { const q = JOBS[i]; if (!q.by) continue; const r = V.cutCame('mark:' + q.key, q.by); if (r === undefined) continue; q.by = null; if (!r) { q.ask = null; continue; } r.g.userData.shared = true; JOBS.splice(i, 1); STORE.set(q.key, { geo: r.g, lights: r.lights, green: r.green, smoke: r.smoke, tri: r.tri, at: V.t, ms: 0, big: 0, where: 'beside' }); }
-      near(); for (const q of JOBS) { if (!q.ask || q.by || q.ms) continue; const w = V.cutAsk('mark', q.key, { id: q.id, of: q.ask, o: q.o, l: q.l }); if (w) q.by = w; else if (w === false) q.ask = null; else break; } }
+      near(); for (const q of JOBS) { if (!q.ask || q.by || q.ms) continue; const w = V.cutAsk('mark', q.key, { id: q.id, of: q.ask, o: q.o, l: q.l }, q.first || q.d < V.NEAR ? 1 : 0); if (w) q.by = w; else if (w === false) q.ask = null; else break; } }
     /* the rest is done here, a slice at a time: what only this side knows (a wall along this very ground), and everything while the way in is covered or nobody else is there */
     const alone = !V.cutBeside() || V.covered || !V.playing, mine = () => JOBS.findIndex(q => !q.by && (alone || !q.ask || q.ms > 0)); if (mine() < 0) return JOBS.length;
     ms = V.mayTake('marks', ms); if (!ms) return JOBS.length; const t0 = performance.now(); near(); for (let i; performance.now() - t0 < ms && (i = mine()) >= 0;) { const q = JOBS[i], t = performance.now(); let r; try { r = q.job.next(); } catch (e) { console.warn('[vale3d] mark ' + q.key, e); JOBS.splice(i, 1); STORE.set(q.key, { geo: null, dead: 1 }); continue; } const e = performance.now() - t; q.ms += e; if (e > q.big) { q.big = e; q.where = part; } if (r.done) { JOBS.splice(i, 1); r.value.ms = q.ms; r.value.big = q.big; r.value.where = q.where; STORE.set(q.key, r.value); } } V.took(t0); return JOBS.length; };
@@ -132,6 +132,7 @@
   V.markReady = (ms) => !V.markWork(ms);
   /** Whoever stands within reach looks how near they are, now and not at their next turn: so what they want is known before the picture. */
   V.markLook = (far) => { const c = S.camera.position, f = U.uFocus.value; for (const s of [...STANDS]) { const e = s.node.matrixWorld.elements; if (Math.hypot(e[12] - f.x, e[14] - f.z) > far) continue; s.next = 0; s.see(c, V.t || 0); } };
+  V.markWants = () => JOBS.some(q => q.d < V.NEAR);
   /** The same for what stands within reach; whole: only as far as something stands there, its closest form may follow. */
   V.markNear = (ms, far, whole) => { const left = () => JOBS.some(q => q.d < far && (!whole || q.l > 0)); if (left()) V.markWork(ms); return !left(); };
 }
