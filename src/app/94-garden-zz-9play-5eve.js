@@ -115,7 +115,7 @@ playRows((px, py) => {
 /** Is your picture turned up to the sky? Then nothing lies over it, and once you have looked away you are asked again. */
 const _evUp = () => { const V = window.Vale3D, C = V && V.stage && V.stage.cam; return !!(C && _eve.look && C.pitch < -.12); };
 /** Turn round and look up at them: only your own picture turns. */
-function _evLook() { const B = eveBase(), V = window.Vale3D; if (!B || !V || !V.camSet) return; const b = B[1] || B[0], dx = B[0].x - _gw.px, dz = (B[0].y - _gw.py) * .8, d = Math.hypot(dx, dz), up = Math.atan2(36, d); void b; _eve.look = 1; V.camSet({ yaw: Math.atan2(-dx, -dz), pitch: Math.max(-1.02, Math.min(.06, .36 - up)), dist: 8 }); }
+function _evLook() { const B = eveBase(), V = window.Vale3D; if (!B || !V || !V.camSet) return; const dx = B[0].x - _gw.px, dz = (B[0].y - _gw.py) * .8, d = Math.hypot(dx, dz), up = Math.atan2(36, d), yaw = Math.atan2(-dx, -dz), pitch = Math.max(-1.02, Math.min(.06, .36 - up)); _eve.look = 1; V.camSet({ yaw: V.skyYaw ? V.skyYaw(yaw, pitch, up) : yaw, pitch, dist: 8 }); }   /* (the nearer they are, the higher they stand, and the further you may turn and still have them) */
 /* ---------- every frame ---------- */
 playEach(() => {
   const E = eveNow(), T = _evIn(E), was = _eve.last; if (!E) { _eve.last = null; _eve.sing = _eve.dance = false; if (_eve.hud) { _eve.hud.remove(); _eve.hud = null; } return; } const u = E.u, p = was && was.key === E.key ? was.u : u; _eve.last = { key: E.key, u };
