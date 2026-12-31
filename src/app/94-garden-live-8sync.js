@@ -198,6 +198,7 @@ function _glyPaint(force) {
 function _glyTick() {
   const now = Date.now();   // clock-ok: spacing
   if (typeof _gll === 'undefined' || typeof _gw === 'undefined' || !_gw.on) return;
+  _glvPendTick(now);   // (what I asked for here and have no answer to, and what I show ahead of the answer)
   if (!document.hidden) { if (_gly.tickAt && now - _gly.tickAt > GL_SYNC.stoodMs) gardenLookOver('stood', now - _gly.tickAt); _gly.tickAt = now; }   // (this page stood still, or this computer slept)
   if (typeof gardenDropTick === 'function') gardenDropTick();   // (build phase 1: where carried things lie, drawn, and told to friends: alone too)
   if (now - _gly.relayAt > GL_SYNC.relayMs) { _gly.relayAt = now; _gllApi('/api/relay').then((st) => { _gly.stale = !!(st && st.mine && st.stale); _glyPaint(true); }).catch(() => {}); }

@@ -97,7 +97,7 @@ function gardenGrowPatches(m) {
     const mown = new Set(), mw = rec.mw;
     if (Array.isArray(mw) && typeof mw[0] === 'string' && mw[0] >= _gdAddDays(m.today, -GROW_MEADOW.mowDays) && Array.isArray(mw[1])) { const codes = new Set(mw[1]); for (const c of all) if (codes.has(c.code)) mown.add(c.x + ',' + c.y); }
     if (Number.isInteger(rec.mb)) for (const c of all) if (c.i < 16 && (rec.mb >> c.i) & 1) mown.add(c.x + ',' + c.y);
-    if (rec.friend && _gwm.vm && _gwm.vm.has(rec.u)) for (const k of _gwm.vm.get(rec.u)) mown.add(k);   // (what you mowed on this visit, before their copy says so)
+    if (rec.friend && _gwm.vm && _gwm.vm.has(rec.u)) for (const o of _gwm.vm.get(rec.u)) if (o.G.on) for (const k of o.cells) mown.add(k);   // (what you mowed on this visit, before their copy says so)
     const by = Array.isArray(rec.by) ? rec.by : [];
     out.push({ u: rec.u, cx, cy, R, k: kinds, st: S.st, look: S.look, cells, all, mown, by, self: by.includes('vale'), rec: rec.friend ? null : rec, friend: !!rec.friend });
   }
@@ -287,8 +287,7 @@ function _gwmMowEnd() {
   const codes = P.all.filter(c => W.cells.has(c.x + ',' + c.y)).map(c => c.code); if (!codes.length) return;
   if (m.visit) {
     const bits = P.all.filter(c => c.i < 16 && W.cells.has(c.x + ',' + c.y)).reduce((b, c) => b | (1 << c.i), 0);
-    if (!_gwm.vm) _gwm.vm = new Map(); const vm = _gwm.vm.get(P.u) || new Set(); for (const k of W.cells) vm.add(k); _gwm.vm.set(P.u, vm); _gwm.cache.clear();
-    if (bits && typeof _gdvDo === 'function' && m.visit.live && m.visit.snap && m.visit.snap.gw && (m.visit.snap.gw.v || 1) >= 2) _gdvDo('mow', { u: P.u, item: 'c' + bits.toString(36) }, '');
+    if (bits && typeof _gdvDo === 'function' && m.visit.live && m.visit.snap && m.visit.snap.gw && (m.visit.snap.gw.v || 1) >= 2) { const r = _gdvDo('mow', { u: P.u, item: 'c' + bits.toString(36) }, ''); if (!_gwm.vm) _gwm.vm = new Map(); if (r && r.i) _gwm.vm.set(P.u, (_gwm.vm.get(P.u) || []).filter(o => o.G.on).concat({ G: gardenGuess(r.i, 'gw'), cells: W.cells })); _gwm.cache.clear(); }
     return;
   }
   gardenGrowMowWrite(P.u, codes, m.today);
