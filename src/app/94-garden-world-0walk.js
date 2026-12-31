@@ -2026,7 +2026,7 @@ function _gwSpriteAt(pt) {
 }
 /* ---------- start, stop, paint ---------- */
 function gardenWorldStart(root, m) {
-  gardenWorldStop(true); { const mm = m || gardenHere(); if (typeof gardenIceSet === 'function' && mm && mm.season) gardenIceSet(mm.season === 'winter'); }   // (the ice first: the walking grid is made once, with it)
+  gardenWorldStop(true); { const mm = m || gardenHere(); if (typeof gardenIceSet === 'function' && mm && mm.season) gardenIceSet(gardenIceLies(mm)); }   // (the ice first, by the season's own rule: the waters and the walking grid are made once, with it. By 'winter' alone they were made again in the first pictures you saw, whenever no snow lay)
   _gw.on = true; _gw.root = root; _gw.box = root.querySelector('.gd-stagebox'); _gw.cam.init = false; _gw.cam.dirty = true; _gw.t = 0; _gw.sizeOk = false;
   // where you stood: this page's own position if the garden is drawn again (another tab wrote, the state was replaced), else the last one on this device
   const again = !!_gw.placed && (GARDEN_WORLD.v < 3 || _gw.positionLayout === _gwPositionKey());

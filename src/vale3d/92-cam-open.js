@@ -107,6 +107,15 @@ V.camSideRoom = (T, D, m, dt) => { const l = m > .01 && C.low ? cast(T.x, T.y, T
 /** Is a house between the lens and (x, y, z), units? */
 V.wallBetween = (x, y, z) => { const P = S.camera.position, dx = P.x - x, dy = P.y - y, dz = P.z - z, l = Math.hypot(dx, dy, dz) || 1; let hit = false; V.camBoxes.about(Math.min(P.x, x), Math.min(P.z, z), Math.max(P.x, x), Math.max(P.z, z), B => { if (hit || !B.big) return; for (const r of B.rows) { if (inPoly(r.p, x, z)) continue; if (meet(r.p, r.y0, r.y1, x, y, z, dx / l, dy / l, dz / l, l) >= 0) { hit = true; return; } } }); return hit; };
 
+/** Turn up to something in the sky (yaw, pitch; reach: how far aside it may still be seen). The lens looks up from low behind you (91-cam.js stand()): among people, under a stall's cloth or beside a house that showed everything but the sky. So it rises over heads and stalls (C.loft), and turns to the freest side; the way asked for wins unless another is clearly freer. Asked once, when you begin to look; it comes down again when you look down. */
+V.camSky = (o) => {
+  const pitch = o.pitch, e = .08 + (pitch - .08) * .35, ce = Math.cos(e), x = C.x, y = C.y + .95, z = C.z, free = (w, up) => {
+    const s = Math.sin(w), k = Math.cos(w), l = Math.max(.35, Math.min(2.4, cast(x, y, z, s * ce, Math.sin(e), k * ce, 2.4))), ox = x + s * ce * l, oz = z + k * ce * l, oy = Math.max(V.height(ox, oz / ZS) + .3, y + Math.sin(e) * l) + up; if (V.camInside(ox, oy, oz, .1)) return 0; let n = 0;
+    for (const [a, b] of [[0, 0], [0, -.22], [0, .22], [-.4, 0], [.4, 0], [-.3, -.2], [.3, -.2]]) { const c = Math.cos(pitch + b), dx = -Math.sin(w + a) * c, dy = -Math.sin(pitch + b), dz = -Math.cos(w + a) * c; let hit = false; V.camBoxes.about(Math.min(ox, ox + dx * 30), Math.min(oz, oz + dz * 30), Math.max(ox, ox + dx * 30), Math.max(oz, oz + dz * 30), B => { if (hit) return; for (const r of B.rows) if (meet(r.p, r.y0, r.y1, ox, oy, oz, dx, dy, dz, 30) >= 0) { hit = true; return; } }); if (!hit) n++; } return n / 7; };
+  let best = o.yaw, loft = 2.7, bk = free(best, loft) + .05; for (const up of [2.7, 0]) for (const a of [0, .35, -.35, .7, -.7, 1.05, -1.05]) { if (bk > .8 || Math.abs(a) > (o.reach || 0)) continue; const k = free(o.yaw + a, up); if (k > bk + .2) { bk = k; best = o.yaw + a; loft = up; } }
+  C.loft = loft; V.camSet({ yaw: best, pitch, dist: o.dist }); return [best - o.yaw, loft, bk];
+};
+
 let meHid = false, hidLong = 0;
 V.parts.push({ name: 'walls', build() { V.camStandsClear(); own.clear(); for (const k of [...BX.keys()]) if (k.startsWith('it:')) drop(k); hold = 0; meHid = false; }, frame() {
   if (V.t > scanT || V.t < scanT - 2) { scanT = V.t + .4; scan(); V.camStands(); } const t0 = performance.now(); while (todo.length && performance.now() - t0 < 1) { const k = todo.pop(), it = W3.items.get(k); if (!it) continue; own.set(k, it); if (it._cam === undefined || it._camN !== it.node || it._camS !== it.sig) { it._camN = it.node; it._camS = it.sig; measure(it); } if (it._cam) { it._cam.gone = false; put(it._cam); } }

@@ -184,8 +184,9 @@ function* _m6Prepare(g) {
   const W = GARDEN_WORLD, C = W.cols, L = _m6Data(), off = g.sheet === 2 ? [.5, .25, .75, .08, .92, .37, .63] : [.5, .25, .75, .08, .92], edge = g.shoreCells = new Uint8Array(g.length); g.shoreEdgeClear = new Uint8Array(g.length * 8);
   const may = g.sheet || g.liquid ? null : _m6PropCells(), ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && (g.sheet || g.liquid || !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y));
   if (!g.sheet && !g.liquid && _gw.solids) for (const k of _gw.solids.at.keys()) { const q = k.indexOf(','), x = +k.slice(0, q), y = +k.slice(q + 1); if (x >= 0 && y >= 0 && x < C && y < W.rows) edge[y * C + x] = 1; }
-  for (let y = 0; y < W.rows; y++) { if (y) yield; for (let x = 0; x < C; x++) {
+  let dear = 0; for (let y = 0; y < W.rows; y++) { if (y) yield; for (let x = 0; x < C; x++) {
     const i = y * C + x, d = g.liquid ? 0 : _m6In(L, g.sheet, x + .5, y + .5); g[i] = 1; if (d < -.9 && (g.sheet || may && !may[i] || !gardenPropWalk(x, y))) continue; if (d < 1 || L.at[g.sheet][i]) edge[i] = 1; else if (!edge[i]) { if (!g.hard[i]) g[i] = 0; continue; }   // (well inside, nothing standing on it: the long question below has only one answer)
+    if (!(++dear & 15)) yield;   // (a row through a town is as dear as fifty through a meadow)
     if (ok(x + .5, y + .5)) { g[i] = 0; continue; } if (g.hard[i] || g.liquid) continue;
     s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }
   } }
