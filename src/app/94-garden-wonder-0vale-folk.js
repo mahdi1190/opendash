@@ -814,6 +814,8 @@ function _vfrPoseWord(V) {
   { const w = _vfrWorkWord(e); if (w) return w; }
   return e.clip === 'sit' ? (V.rubbing ? 'rub' : 'sit') : e.clip === 'fish' ? 'fish' : e.clip === 'read' ? 'read' : (typeof VF3_POSE_CLS !== 'undefined' && VF3_POSE_CLS[e.clip] ? e.clip : 'idle');   // (folk3: stall, warm, browse)
 }
+/** How fast a friend's copy of one of the folk goes, px a second: as the host says (v), else the usual walk or run. */
+function _vfgPace(row, a, v) { return v > 0 ? Math.min(400, v) : (a === 'run' && typeof VF3_RUN === 'number' ? VF3_RUN : VALE_FOLK_SPEED) * (row.speed || 1); }
 function _vfrHostSend(now) {
   if (typeof _gll === 'undefined' || _gll.role !== 'host' || typeof _glh === 'undefined' || !_glh.on || !_glhAnyone() || !_glhLooking()) return;
   if (now - _vfl.at < (typeof gardenGameBusy === 'function' && gardenGameBusy() ? 400 : 800)) return; _vfl.at = now;   // (folk3: twice as often while a game runs: a runner covers four cells in 0.8 s)
@@ -828,6 +830,7 @@ function _vfrHostSend(now) {
     const r = { i: V.id, x: n10(V.x, W.cols), y: n10(V.y, W.rows), tx: n10(p.x, W.cols), ty: n10(p.y, W.rows), a: V.offWalk ? 'walk' : _vfrPoseWord(V), f: V.face < 0 ? 1 : 0 };
     if (ahead) { r.p = []; for (const q of ahead.slice(0, 6)) r.p.push(n10(q.x, W.cols), n10(q.y, W.rows)); }
     if (V.hold && V.hold.by != null) r.h = Math.max(0, Math.min(9, Number(V.hold.by) || 0));
+    { const D = V.drive, usual = _vfgPace(V.row, r.a, 0); if (D && (r.a === 'walk' || r.a === 'run') && Number.isFinite(D.speed) && Math.abs(D.speed - usual) > usual * .05) r.v = Math.max(1, Math.min(400, Math.round(D.speed))); }   // (someone inching after a beetle, or hurrying in a game: a friend's copy goes at that pace, not at the usual one)
     if (V.nod && performance.now() < V.nod.until) r.w = 1;   // (a wave in passing: friends see it too)
     l.push(r); if (l.length >= 16) break;
   }
@@ -862,7 +865,7 @@ function gardenFolkGuestIn(l) {
     if (!V) { V = { id: r.i, row: VALE_FOLK_ROW.get(r.i), x: r.x / 10, y: r.y / 10, face: 1, S: null, drawn: '', path: null }; _vfg.V.set(r.i, V); }
     const to = { x: r.x / 10, y: r.y / 10 }, ahead = [];
     if (Array.isArray(r.p)) for (let k = 0; k + 1 < r.p.length && ahead.length < 8; k += 2) if (Number.isFinite(r.p[k]) && Number.isFinite(r.p[k + 1])) ahead.push({ x: r.p[k] / 10, y: r.p[k + 1] / 10 });
-    { const G = GARDEN_WORLD; V.need = Math.hypot((V.x - to.x) * G.cellW, (V.y - to.y) * G.cellH) + (r.a === 'walk' ? 0.8 * VALE_FOLK_SPEED * (VALE_FOLK_ROW.get(r.i).speed || 1) : r.a === 'run' && typeof VF3_RUN === 'number' ? 0.4 * VF3_RUN : 0); V.done = 0; }   // (0.8 s: about how old a message is when it comes, measured on a local relay: sent every 0.8 s, then carried)
+    { const G = GARDEN_WORLD; V.need = Math.hypot((V.x - to.x) * G.cellW, (V.y - to.y) * G.cellH) + (r.a === 'walk' ? 0.8 * _vfgPace(V.row, r.a, r.v) : r.a === 'run' ? 0.4 * _vfgPace(V.row, r.a, r.v) : 0); V.done = 0; V.v = r.v || 0; }   // (0.8 s: about how old a message is when it comes, measured on a local relay: sent every 0.8 s, then carried)
     V.goal = { x: r.tx / 10, y: r.ty / 10 }; V.a = String(r.a || 'idle'); V.f = r.f ? -1 : 1; V.heldBy = r.h; V.wave = r.w ? performance.now() + 1600 : 0; V.at = performance.now();
     // the way the host's villager walks: first to where the host saw them (straight only where that is clear; else on along the way
     // they were already going, which leads there), then on along the host's own path. Nothing is ever walked straight through a wall.
@@ -882,10 +885,10 @@ function _vfgFrame(dt) {
     // along the host's own path, at their own pace (a little quicker while catching up)
     // (the host's villager has walked on since that message came: how far behind theirs this copy is, in px; quicker in proportion, up to
     // half as fast again, so the two screens stay within a cell)
-    const run = V.a === 'run' && typeof VF3_RUN === 'number', v0 = run ? VF3_RUN * (V.row.speed || 1) : VALE_FOLK_SPEED * (V.row.speed || 1);   // (folk3: a villager running a race runs on a friend's screen too)
+    const run = V.a === 'run' && typeof VF3_RUN === 'number', v0 = _vfgPace(V.row, V.a, V.v);   // (folk3: a villager running a race runs on a friend's screen too)
     if ((V.a === 'walk' || run) && V.route && V.route.length) V.need = (V.need || 0) + v0 * dt;
     const lag = Math.max(0, (V.need || 0) - (V.done || 0)) / G.cellW;
-    let st = v0 * dt * (1 + Math.min(0.5, lag * 0.4)), moved = false, hdx = 0, hdy = 0;
+    let st = dt * (v0 + Math.min(0.5, lag * 0.4) * Math.max(v0, VALE_FOLK_SPEED)), moved = false, hdx = 0, hdy = 0;
     const st0 = st;
     while (st > 0 && V.route && V.route.length) {
       const p = V.route[0], dx = (p.x - V.x) * G.cellW, dy = (p.y - V.y) * G.cellH, d = Math.hypot(dx, dy);
