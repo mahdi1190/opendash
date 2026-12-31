@@ -102,7 +102,7 @@ V.parts.push({ name: 'passing', build() { for (const [n, r] of PASS) { let o = n
     if (!n.parent) { if (r.had) { for (const o of r.all) V.melt.veil(o, 0); PASS.delete(n); } continue; } r.had = true; const p = n.position, near = on && n.visible && Math.min(Math.hypot(p.x - me.x, p.z - me.z), Math.hypot(p.x - c.x, p.z - c.z)) < 22; let hit = false;
     if (near) { if (V.t > r.t + 3 || V.t < r.t) boxOf(n, r); const h = Math.min(.1, dt) || .016; if (r.x != null) { const q = 1 - Math.exp(-h * 8); r.vx += (clamp((p.x - r.x) / h, -20, 20) - r.vx) * q; r.vz += (clamp((p.z - r.z) / h, -20, 20) - r.vz) * q; } r.x = p.x; r.z = p.z;
       if (r.box && Math.max(r.box.max.x - r.box.min.x, r.box.max.z - r.box.min.z) > 1.6) { n.updateWorldMatrix(true, false); pI.copy(n.matrixWorld).invert(); po.set(me.x, me.y + .7, me.z).applyMatrix4(pI); const B = r.box, mine = po.x > B.min.x - .1 && po.x < B.max.x + .1 && po.z > B.min.z - .1 && po.z < B.max.z + .1 && po.y > B.min.y; if (!mine) for (const t of [0, .2]) { pa.set(c.x - r.vx * t, c.y, c.z - r.vz * t).applyMatrix4(pI); for (const u of [.35, 1.15]) { pb.set(me.x - r.vx * t, me.y + u, me.z - r.vz * t).applyMatrix4(pI); if (cuts(B, pa, pb, .12)) { hit = true; break; } } if (hit) break; } } }
-    else { r.x = null; r.vx = r.vz = 0; } const k = clamp(r.k + (hit ? dt / .2 : -dt / .35), 0, 1); if (k !== r.k || k) { r.k = k; for (const o of r.all) V.melt.veil(o, k * .88); }
+    else { r.x = null; r.vx = r.vz = 0; } const k = clamp(r.k + (hit ? dt / .2 : -dt / .35), 0, 1); if (k !== r.k || k) { r.k = k; for (const o of r.all) V.melt.veil(o, k * .625); }
   }
 } });
 }
