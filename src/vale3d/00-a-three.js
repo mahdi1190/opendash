@@ -24,9 +24,9 @@ if (!THREE.Object3D.prototype._still) {
 /* What stands in a block of the world (70-world.js) is written down once as a flat list (92c-lean.js) and read from there picture after picture. The list is thrown away (_flat) when something in it
    is shown or hidden, comes or goes, or changes the layer it lies on: each thing knows the block it was written down in (_root). */
 if (!THREE.Object3D.prototype._told) {
-  const O = THREE.Object3D.prototype, Y = THREE.Layers.prototype, add = O.add, remove = O.remove, again = (o) => { const q = o.isCell === true ? o : o._root; if (q) q._flat = null; }; O._told = true;
-  Object.defineProperty(O, 'visible', { configurable: true, get() { return this._vis; }, set(v) { if (this._vis === v) return; this._vis = v; if (this._root) this._root._flat = null; } });
-  Object.defineProperty(Y, 'mask', { configurable: true, get() { return this._msk; }, set(v) { if (this._msk === v) return; this._msk = v; if (this._root) this._root._flat = null; } });
+  const O = THREE.Object3D.prototype, Y = THREE.Layers.prototype, add = O.add, remove = O.remove, again = (o) => { const q = o.isCell === true ? o : o._root; if (q) q._flat = null; }, told = (o) => { const q = o._root; if (q._flat) { if (q._off.length < 200) q._off.push(o); else q._flat = null; } }; O._told = true;   // (_off: who was shown or hidden since. Many are hidden and shown again before the next picture, and then nothing has changed)
+  Object.defineProperty(O, 'visible', { configurable: true, get() { return this._vis; }, set(v) { if (this._vis === v) return; this._vis = v; if (this._root) told(this); } });
+  Object.defineProperty(Y, 'mask', { configurable: true, get() { return this._msk; }, set(v) { if (this._msk === v) return; this._msk = v; if (this._own && this._own._root) told(this._own); } });
   THREE.Mesh.prototype.intersectsFrustum = function (f) { const v = O._vale; return v && v.pre > 0 && this._pre === v.pre || f.intersectsObject(this); };   // (asked once already for this very picture)
   O.add = function (...a) { const r = add.apply(this, a); again(this); return r; }; O.remove = function (...a) { const r = remove.apply(this, a); again(this); return r; };
 }
