@@ -227,8 +227,9 @@ function _glvIntent(t, f, debit, extra) {
    1. a deed with no answer is asked again under its own id (it can only happen once), and given up in the end: then their garden is shown as it is.
       Only time with a working line counts. (What you carry has its own, shorter wait: 94-garden-build-1do.js.)
    2. a picture of a deed beyond the plants and decorations (hoed soil, mown grass) is a gardenGuess: shown while the deed waits, gone when it is
-      refused; after a yes it stays only until their garden next speaks of that part, or GL_GUESS.yesMs when nothing changed for them. */
-const GL_GUESS = Object.freeze({ again: Object.freeze([4000, 6000, 10000]), endMs: 10000, carryMs: 10000, yesMs: 5000 });
+      refused; after a yes it stays only until their garden next speaks of that part, or GL_GUESS.yesMs when nothing changed for them. What arrives
+      within lateMs of the yes may have been written before the deed: the picture stays that long, or it would go and come back. */
+const GL_GUESS = Object.freeze({ again: Object.freeze([4000, 6000, 10000]), endMs: 10000, carryMs: 10000, yesMs: 5000, lateMs: 2500 });
 const _glvG = { list: [], at: 0 };
 /** i: the deed's id (_gdvDo gives it). part: the row of the garden that will say the same ('gw'). Look at .on. */
 function gardenGuess(i, part) { const P = i ? _glv.pending.get(i) : null, G = { i, P, part, on: !!P, src: null, at: 0 }; if (P) _glvG.list.push(G); return G; }
@@ -239,7 +240,7 @@ function _glvGuessLook() {
     if (_glv.pending.get(G.i) === G.P) return true;
     const src = (_glv.snap || {})[G.part];
     if (G.P.yes && !G.at) { G.at = now; G.src = src; return true; }
-    if (G.P.yes && G.src === src && now - G.at < GL_GUESS.yesMs) return true;
+    if (G.P.yes && now - G.at < (G.src === src ? GL_GUESS.yesMs : GL_GUESS.lateMs)) return true;
     G.on = false; ended = true; return false;
   });
   if (ended && typeof _gdvTouch === 'function') _gdvTouch();
