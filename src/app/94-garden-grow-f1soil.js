@@ -30,6 +30,7 @@ function _gsoCell(x, y, r, now, rain, cold) {
 }
 function gardenSoil(mArg) {
   const m = mArg || gardenHere(), visit = !!m.visit, now = _gsoMin();
+  for (const [k, o] of _gso.over) if (!visit || !o.G.on) { _gso.over.delete(k); _gso.key = ''; }
   const src = visit ? (m.visit.snap && m.visit.snap.gw && m.visit.snap.gw.fm) || null : _gdG().wd, rain = m.rain && m.rain.now ? now : m.rain && m.rain.last ? Math.floor(m.rain.last / 60000) : 0;
   const key = (visit ? 'v' : 'o' + _gso.rev) + '|' + Math.floor(now / 10) + '|' + (rain && now - rain < GSOIL.dampH * 60 ? Math.floor(rain / 10) : 0) + '|' + m.season + '|' + _gso.over.size;
   if (_gso.memo && _gso.key === key && _gso.snap === src) return _gso.memo;
@@ -40,8 +41,8 @@ function gardenSoil(mArg) {
     const q = k.split('.'), bx = +q[1] * 8, by = +q[2] * 8; if (!Number.isInteger(bx) || !Number.isInteger(by)) continue;
     for (const i in src[k]) { const r = src[k][i], n = +i; if (Array.isArray(r) && n >= 0 && n < 64) { const x = bx + (n & 7), y = by + (n >> 3); cells.set(x + ',' + y, _gsoCell(x, y, r, now, rain, cold)); } }
   }
-  // what you just did in a friend's garden shows at once, until their page says the same
-  if (_gso.over.size) { const t = performance.now(); for (const [k, o] of _gso.over) { if (!visit || t > o.till) { _gso.over.delete(k); continue; } if (o.c) cells.set(k, Object.assign({}, cells.get(k) || o.c, o.c)); else cells.delete(k); } }
+  // what you just did in a friend's garden shows at once, until their page has spoken (gardenGuess, 94-garden-live-2visit.js)
+  if (_gso.over.size) { for (const [k, o] of _gso.over) { if (o.c) cells.set(k, Object.assign({}, cells.get(k) || o.c, o.c)); else cells.delete(k); } }
   _gso.key = key; _gso.snap = src; _gso.memo = { cells, rev: (_gso.memo ? _gso.memo.rev : 0) + 1 };
   return _gso.memo;
 }
@@ -134,18 +135,17 @@ function gardenSoilHarvest(m, p, rnd) {
 /** On a visit: the same strokes, asked of your friend's page five by five cells at a time; you see them at once. */
 function _gsoVisit(kind, list, m, out) {
   const S = gardenSoil(m), snap = m.visit.snap; if (!m.visit.live || !snap || !snap.gw || (snap.gw.v || 1) < 4) { out.why = m.visit.live ? 'Their Freeflo needs an update before you can work the soil together' : 'Come when they are in, and work it together'; return out; }
-  const blocks = new Map();
+  const blocks = new Map(), show = [];
   for (const [x, y] of list) {
     const k = x + ',' + y, c = S.cells.get(k), oc = m.occ.get(k); let next = null;
     if (kind === 'till') { if (c) { out.why = out.why || 'Hoed already'; continue; } const why = gardenSoilWhy(m, x, y); if (why) { out.why = why; continue; } next = { x, y, wet: 0, weeds: 0, rich: 0 }; }
     else if (kind === 'smooth') { if (!c || (oc && oc.plant)) continue; }
-    else if (kind === 'water') { if (!c && !(oc && oc.plant)) continue; next = c ? { x, y, wet: 2 } : null; }
-    else if (kind === 'weed') { if (!c || !c.weeds) continue; next = { x, y, weeds: 0 }; }
-    else if (kind === 'feed') { if (!c || c.rich >= GSOIL.richMax) { out.why = c ? 'As rich as it gets' : 'Hoe it first'; continue; } if (gardenHas('fertiliser') < out.n + 1) { out.why = 'No compost left'; break; } next = { x, y, rich: c.rich + 1 }; }
-    if (next || kind === 'smooth') _gso.over.set(k, { till: performance.now() + 9000, c: next });
-    const bx = Math.floor(x / 5) * 5, by = Math.floor(y / 5) * 5, bk = bx + ',' + by; blocks.set(bk, (blocks.get(bk) || 0) + 2 ** ((y - by) * 5 + x - bx)); out.n++; out.done.push([x, y]);
+    else if (kind === 'water') { if (!c && !(oc && oc.plant)) continue; next = c ? { ...c, wet: 2 } : null; }
+    else if (kind === 'weed') { if (!c || !c.weeds) continue; next = { ...c, weeds: 0 }; }
+    else if (kind === 'feed') { if (!c || c.rich >= GSOIL.richMax) { out.why = c ? 'As rich as it gets' : 'Hoe it first'; continue; } if (gardenHas('fertiliser') < out.n + 1) { out.why = 'No compost left'; break; } next = { ...c, rich: c.rich + 1 }; }
+    const bx = Math.floor(x / 5) * 5, by = Math.floor(y / 5) * 5, bk = bx + ',' + by; if (next || kind === 'smooth') show.push([k, bk, next]); blocks.set(bk, (blocks.get(bk) || 0) + 2 ** ((y - by) * 5 + x - bx)); out.n++; out.done.push([x, y]);
   }
-  for (const [bk, bits] of blocks) { const [x, y] = bk.split(',').map(Number); let n = 0; for (let i = 0; i < 25; i++) if (Math.floor(bits / 2 ** i) % 2) n++; const r = _gdvDo('farm', { p: kind, x, y, item: 'c' + bits.toString(36) }, '', null); if (r && r.ok === false) { out.why = r.msg || 'Not just now'; out.n = 0; return out; } if (kind === 'feed') _gsoLed('fs.f', { i: { fertiliser: -n }, n: 0 }); }
+  for (const [bk, bits] of blocks) { const [x, y] = bk.split(',').map(Number); let n = 0; for (let i = 0; i < 25; i++) if (Math.floor(bits / 2 ** i) % 2) n++; const r = _gdvDo('farm', { p: kind, x, y, item: 'c' + bits.toString(36) }, '', null); if (r && r.ok === false) { out.why = r.msg || 'Not just now'; out.n = 0; return out; } if (r) { const G = gardenGuess(r.i, 'gw'); for (const [k, b, c] of show) if (b === bk) _gso.over.set(k, { G, c }); } if (kind === 'feed') _gsoLed('fs.f', { i: { fertiliser: -n }, n: 0 }); }
   if (out.n) { _gso.key = ''; if (kind === 'feed') _gdSaveQuiet(); }
   return out;
 }

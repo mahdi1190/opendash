@@ -202,7 +202,7 @@ function gardenVisitClickNo(p, tool) { return _gdvDeny(_gdvActOf(p, tool), _ghNo
 function _gdvDo(t, f, debit, target) {
   const how = _gdvHow(t);
   if (!how) return _gdvDeny(t, target);
-  if (how === 'live') { _glvIntent(t, f, debit); return { ok: true, msg: '' }; }
+  if (how === 'live') { const i = _glvIntent(t, f, debit); return { ok: true, msg: '', i }; }
   if (how === 'queue') return _gdvQueue(t, f, debit, target);
   return _gdvSmallWater(f, target);
 }
