@@ -38,6 +38,6 @@ function ready(m) {
   N[n++] = N.end; N.length = n;
 }
 V.thriftFor = (cam, m) => { if (cam !== cam0) { cam0 = cam; due = true; mat0 = null; } if (m !== mat0) { mat0 = m; ready(m); } };
-V.parts.push({ name: 'thrift', build(S) { const r = S.r, draw = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, g, m, o, part) { V.thriftFor(cam, m); draw.call(r, cam, sc, g, m, o, part); }; } });
+V.parts.push({ name: 'thrift', build(S) { const r = S.r, draw = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, g, m, o, part) { if (S.r !== r) return; /* (this picture has been let go) */ V.thriftFor(cam, m); draw.call(r, cam, sc, g, m, o, part); }; } });
 { const now = V.stillNow; V.stillNow = () => { cam0 = null; now(); }; }
 }
