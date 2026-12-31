@@ -6,7 +6,7 @@
      V.GROWDO basketdown, basketup, baskethand, baskettip
    ============================================================ */
 {
-const { sin, cos, PI, hypot } = Math, SIZE = 1.5, BK = new Map(), W = new THREE.Vector3(), Q = new THREE.Quaternion();
+const { sin, cos, PI, hypot } = Math, SIZE = 1.5, BK = new Map(), BK9 = { f: 0, L: [] } /* (whose they are, looked up every ninth picture) */, W = new THREE.Vector3(), Q = new THREE.Quaternion();
 const basket = () => { const m = V.tool('basket'); m.scale.setScalar(SIZE); return m; };
 /** What lies in it: up to eleven pieces, of each thing as many as its share, heaped towards the middle. */
 function heap(t) {
@@ -34,6 +34,6 @@ Object.assign(V.GROWDO, {
   baskettip: (c) => { c.pose('laydown', .9); if (!c.id) return []; return [0, 1, 2, 3, 4].map(i => V.fly(V.goodOne(c.id), () => { const h = c.hand('L'); h.y -= .1; return h; }, [c.x + (i - 2) * .22, c.g + .66, c.z - .5], { at: .2 + i * .07, d: .34, arc: .16, spin: 2 })); },
 });
 V.parts.push({ name: 'baskets', build() { for (const q of BK.values()) { letGo(q); q.root.removeFromParent(); } BK.clear(); },
-  frame(dt, t) { if (typeof gcoBaskets !== 'function') return; try { const on = !V.underground, F = U.uHead.value; if (on) for (const b of gcoBaskets()) if (b.h !== '' || hypot(b.x - F.x, b.y * ZS - F.z) < 34) set(b, t); } catch (e) { if (!V.basketErr) { V.basketErr = 1; console.error('[garden baskets]', e); } }
+  frame(dt, t) { if (typeof gcoBaskets !== 'function') return; try { const on = !V.underground, F = U.uHead.value; if (on) for (const b of !V.lean ? gcoBaskets() : BK9.f <= V.frame || BK9.f > V.frame + 9 ? (BK9.f = V.frame + 9, BK9.L = gcoBaskets()) : BK9.L) if (b.h !== '' || hypot(b.x - F.x, b.y * ZS - F.z) < 34) set(b, t); } catch (e) { if (!V.basketErr) { V.basketErr = 1; console.error('[garden baskets]', e); } }
     for (const [k, q] of BK) if (V.frame - q.seen > 2) { letGo(q); q.root.removeFromParent(); BK.delete(k); } } });
 }

@@ -51,7 +51,7 @@ function go(a, dt) {
 Actor.prototype.frame = function (dt, t) {
   if (this.building) { this._still = true; return; } this._still = false;
   /* (in the picture but some way off, a body is posed every second or third picture, as the street's people are (67c-city-streets.js); it walks on in every one. Not you, not a friend) */
-  if (!this._out && !drawing && V.rest && V.playing && !this.rdM && !this._drive && !this._turnTo && !V.cine && this.root.visible && this._yaw9 !== undefined && dt < V.dt * 1.5 && !kin.has(this)) { const p = this.root.position, c = S.camera.position, q = (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2, n = q > 400 ? 3 : q > 169 ? 2 : 1; if (n > 1 && (V.frame + this._no9) % n) { this._still = true; this._owe += dt; go(this, dt); return; } dt = Math.min(.1, dt + this._owe); this._owe = 0; }
+  if (!this._out && !drawing && V.rest && V.playing && !this.rdM && !this._drive && !this._turnTo && !V.cine && this.root.visible && this._yaw9 !== undefined && dt < V.dt * 1.5 && !kin.has(this)) { const p = this.root.position, c = S.camera.position, q = (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2, n = V.lean ? V.often(Math.sqrt(q)) : q > 400 ? 3 : q > 169 ? 2 : 1; if (n > 1 && (V.frame + this._no9) % n) { this._still = true; this._owe += dt; go(this, dt); return; } dt = Math.min(.1, dt + this._owe); this._owe = 0; }
   if (this._yaw9 === undefined) { this._yaw9 = 0; this._owe = 0; this._no9 = count9++; }
   if (!this._out || this.rdM || this._drive || this._turnTo || V.cine || !this.root.visible) return frame0.call(this, dt, t); this._still = true; this._miss += dt; go(this, dt);
 };

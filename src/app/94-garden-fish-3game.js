@@ -618,9 +618,9 @@ function _gwBugsFrame(dt) {
   if (!_gw.bugs || !_gw.bugs.size) { _gwNetFrame(dt); return; }
   const W = GARDEN_WORLD, pxx = _gw.px, pyy = _gw.py, motion = gardenMotionOn();
   const moving = _gw.moving, sneaking = _gw.sneak || !!_gw.netting;
-  let busy = false;
+  let busy = false, k = 0; const V = gardenLean();
   for (const b of _gw.bugs.values()) {
-    if (b.wild && motion) { if (gardenBugLive(b, dt)) busy = true; _gwBugDraw(b, b.state !== 'rest'); continue; }   // (4.0) 94-garden-grow-f3bugs.js
+    if (b.wild && motion) { const e = V && !b.fresh ? gardenLeft(V, b, dt, ++k) : dt; if (!e) continue; if (gardenBugLive(b, e)) busy = true; _gwBugDraw(b, b.state !== 'rest'); continue; }   // (4.0) 94-garden-grow-f3bugs.js
     // with motion off a bug stays where it is: you can still creep up and net it
     if (!motion) { if (b.state !== 'rest') b.state = 'rest'; _gwBugDraw(b, false); continue; }
     const d = Math.hypot((b.x - pxx) * W.cellW, (b.y - pyy) * W.cellH) / 40;   // in "cell-ish" units
@@ -659,6 +659,7 @@ function _gwBugsFrame(dt) {
 }
 /** Put a bug on the stage: only what changed, and nothing at all while it is out of view (a frame that writes is a frame the stage paints). True when it is in view. */
 function _gwBugDraw(b, flying) {
+  if (b.zk != null && b.node.parentNode && (b.turn9 = (b.turn9 || 0) + 1) % 8 && gardenLean()) return !!b.cls;   // (under the 3D picture nobody sees the painted ones)
   gardenCull(b, b.node, b.x, b.y);
   if (!_gwInView(b.x, b.y, 1) && b.node.parentNode && b.zk != null) { if (b.cls && b.cls.includes(' is-seen')) { b.cls = ''; b.node.classList.remove('is-seen'); } return false; }
   const [x, y] = _gwPx(b.x, b.y), tf = `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
