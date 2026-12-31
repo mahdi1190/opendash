@@ -6,17 +6,17 @@
      gardenKeyPx()    [ux, uy, both]: the same as a unit vector of the painted map's pixels, which is what the walker counts in
      gardenPace(ux, uy)   what a step that way is worth, so you walk equally fast whichever way you go
    ============================================================ */
-const _gcam = { drag: null, done: 0, keys: new Set(), two: null, yaw: 0, held: '', save: 0 };
+const _gcam = { drag: null, done: 0, keys: new Set(), two: null, yaw: 0, held: '', keep: false, save: 0 };
 const GCAM = Object.freeze({ mouse: 0.0045, touch: 0.006, key: 1.8, tilt: 1.1, slack: 6, rise: 12 });
 function _gcamV() { return window.GardenVale3D && GardenVale3D.on() ? GardenVale3D.cam() : null; }
 function _gcamOn() { return !!_gcamV(); }
 function _gcamHeld() { const k = _gw.keys; return [(k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0), (k.has('down') ? 1 : 0) - (k.has('up') ? 1 : 0)]; }
 function gardenKeyVec() {
-  const [kx, ky] = _gcamHeld(); if (!kx && !ky) { _gcam.held = ''; return null; }
+  const [kx, ky] = _gcamHeld(); if (!kx && !ky) { _gcam.held = ''; _gcam.keep = false; return null; }
   // (when the picture turns by itself behind you, a key keeps meaning the way it meant when you pressed it; your own hand on the camera steers you)
   const C = _gcamV(), held = kx + ',' + ky, a = C ? (C.selfTurn && _gcam.held === held ? _gcam.yaw : (_gcam.yaw = C.yaw)) : 0; _gcam.held = held;
   const c = Math.cos(a), s = Math.sin(a), gx = kx * c + ky * s, gz = ky * c - kx * s, l = Math.hypot(gx, gz) || 1, rz = C ? 1 : 0.8, m = Math.hypot(gx, gz * rz) || 1;
-  void l; return [gx / m, gz * rz / m, !!(kx && ky)];
+  if (C && !C.selfTurn) _gcam.keep = false; void l; return [gx / m, gz * rz / m, !!(kx && ky)];
 }
 function gardenKeyPx() { const g = gardenKeyVec(); if (!g) return null; const W = GARDEN_WORLD, x = g[0] * W.cellW, y = g[1] * W.cellH / 0.8, l = Math.hypot(x, y) || 1; return [x / l, y / l, g[2]]; }
 /** The painted map counts a step north as shorter than one east. On the ground in 3D they are the same. */

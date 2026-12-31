@@ -47,13 +47,14 @@ const onSkip = (e) => { if (e.repeat || !VB.plays.length) return; const now = pe
 window.addEventListener('keydown', onSkip, { capture: true, signal: V.ends.signal }); window.addEventListener('pointerdown', onSkip, { capture: true, signal: V.ends.signal });
 
 /* ---------- the camera: shots over the game's own following camera, and shakes ---------- */
-const CM = VB.cm = { k: 0, want: 0, rate: 2, q: null, from: null, to: null, u: 1, d: .6 }, sp = new THREE.Vector3(), sl = new THREE.Vector3(), bl = new THREE.Vector3(), SK = { a: 0, t: 0, d: .3 };
+const gq = new THREE.Quaternion(); const CM = VB.cm = { k: 0, want: 0, rate: 2, q: null, from: null, to: null, u: 1, d: .6 }, sp = new THREE.Vector3(), sl = new THREE.Vector3(), bl = new THREE.Vector3(), SK = { a: 0, t: 0, d: .3 };
 function cine(dt) {
   const f = V.followAt(); V.aim(f.x, f.y, dt, false, f.at); const s = CM.want; CM.k = clamp(CM.k + (s ? 1 : -1) * dt * CM.rate, 0, 1); if (CM.u < 1) { CM.u = Math.min(1, CM.u + dt / CM.d); const e = E.io(CM.u); for (const n in CM.to) CM.q[n] = lerp(CM.from[n], CM.to[n], e); }
   if (!s && CM.k <= 0) { V.cine = null; CM.q = null; return; } const q = CM.q, k = E.io(CM.k), b = V.camNow(); sl.set(q.x, q.h, q.z);
   /* (round you, the short way, never straight through you: the point looked at, the angles and the distance each go over by themselves) */
   const turn = Math.atan2(Math.sin(q.yaw - b.yaw), Math.cos(q.yaw - b.yaw)), yw = b.yaw + turn * k, pt = lerp(b.pitch, q.pitch, k), ds = lerp(b.dist, q.dist, k), cp = Math.cos(pt); bl.set(b.x, b.h, b.z).lerp(sl, k); sp.set(bl.x + Math.sin(yw) * cp * ds, bl.y + Math.sin(pt) * ds, bl.z + Math.cos(yw) * cp * ds);
-  if (!Number.isFinite(sp.x + sp.y + sp.z + CM.k)) { V.cine = null; CM.q = null; CM.k = CM.want = 0; S.cam.init = false; return; } const ground = V.height(sp.x, sp.z / ZS) + .35; if (sp.y < ground) sp.y = lerp(sp.y, ground, Math.min(1, k * 4)); S.camera.position.copy(sp); S.camera.lookAt(bl); V.lens(lerp(b.fov, 32, k), Math.min(.5, lerp(b.near, .5, k))); S.camera.updateMatrixWorld();
+  if (!Number.isFinite(sp.x + sp.y + sp.z + CM.k)) { V.cine = null; CM.q = null; CM.k = CM.want = 0; S.cam.init = false; return; } const ground = V.height(sp.x, sp.z / ZS) + .35; if (sp.y < ground) sp.y = lerp(sp.y, ground, Math.min(1, k * 4)); S.camera.position.copy(sp); S.camera.lookAt(bl); V.lens(lerp(b.fov, 32, k), Math.min(.5, lerp(b.near, .5, k)));
+  /* (from where the lens really was: near a wall, or gliding, that is not where a shot begins, and it went there in one jump) */ const g = CM.go; if (g) { const w = E.io(Math.min(1, (g.t += dt) / g.d)); if (w >= 1) CM.go = null; else { sp.set(f.x, 0, f.y * ZS); const c = S.camera; bl.copy(g.p).add(sp).sub(g.at); c.position.lerpVectors(bl, c.position, w); gq.copy(c.quaternion); c.quaternion.copy(g.q).slerp(gq, w); V.lens(lerp(g.f, c.fov, w), Math.min(c.near, lerp(g.n, c.near, w))); } } S.camera.updateMatrixWorld();
 }
 VB.cine = cine;
 /** How far back the camera can stand along (yaw, pitch) before a building is in the way. */
@@ -62,7 +63,7 @@ function roomFor(q) { if (q.dist < 2) return q; const p0 = q.pitch, y0 = q.yaw; 
 /** Look at (x, h, z) from yaw (0 = from the south), pitch and dist, getting there in d seconds. */
 V.shot = (o, d, sure) => { // sure: already known to be clear
   if (V.cine && V.cine !== cine) return; d = Number.isFinite(+d) ? +d : .6; for (const n of ['x', 'z', 'h', 'yaw', 'pitch', 'dist']) if (o && n in o && !Number.isFinite(o[n])) { console.warn('[garden 3D] a shot of nowhere: ' + n); return; } /* (never a picture from a place that is none) */ const c = S.cam, now = CM.q && V.cine === cine ? CM.q : null, base = { x: c.x, z: c.z, h: c.y + .75, yaw: c.yaw, pitch: Math.max(.2, c.wantPitch == null ? V.viewPitch(c.dist) : c.pitch), dist: c.dist }, to = Object.assign({}, now || base, o); if (!sure) roomFor(to); { const w = Math.round((to.yaw - (now || base).yaw) / (Math.PI * 2)); to.yaw -= w * Math.PI * 2; }
-  if (!now) { CM.k = d ? 0 : 1; CM.q = Object.assign({}, to); CM.to = to; CM.u = 1; } else { CM.from = Object.assign({}, now); CM.to = to; CM.u = d ? 0 : 1; CM.d = d || .01; if (!d) CM.q = Object.assign({}, to); } CM.want = 1; CM.rate = 1 / Math.max(.05, d || .05); V.cine = cine;
+  if (!now) { { const l = S.camera, a = V.followAt(); CM.go = d && c.init && Math.hypot(l.position.x - a.x, l.position.z - a.y * ZS) < 34 ? { p: l.position.clone(), q: l.quaternion.clone(), f: l.fov, n: l.near, at: new THREE.Vector3(a.x, 0, a.y * ZS), t: 0, d: Math.max(.6, d) } : null; } CM.k = d ? 0 : 1; CM.q = Object.assign({}, to); CM.to = to; CM.u = 1; } else { CM.from = Object.assign({}, now); CM.to = to; CM.u = d ? 0 : 1; CM.d = d || .01; if (!d) { CM.q = Object.assign({}, to); CM.go = null; } } CM.want = 1; CM.rate = 1 / Math.max(.05, d || .05); V.cine = cine;
 };
 V.shotEnd = (d) => { CM.want = 0; CM.rate = 1 / Math.max(.05, d || .7); };
 /** You turn or zoom the lens yourself: it is yours at once, whatever picture was being shown. Only a told scene keeps its own. */
