@@ -205,6 +205,7 @@ function _glyTick() {
   if (guestLive && !_gly.liveAt) { _gly.liveAt = now; _gly.asks = 0; _gly.bad = 0; _gly.heard = 0; _gly.oldTold = false; }
   if (!guestLive) _gly.liveAt = 0;
   if (guestLive && !_glv.snap && now - _gly.liveAt > 2500) _glyNoSnap();
+  if (!guestLive || _gll.actors.has(0)) _gly.whoAt = _gly.whoN = 0; else if (!_gly.whoAt) _gly.whoAt = now + 3000; else if (now >= _gly.whoAt) { _gly.whoAt = now + Math.min(60000, 6000 * 2 ** _gly.whoN++); _glvSend('me', _glvLook()); }   // (you are in their garden and they are not in it, whatever the reason: ask who is here, a little later each time. A friend must never stay unseen)
   // the pages' beats go by this clock too: a hidden tab's own timers can be a minute late
   if (_gll.role === 'visit' && _glv.fid && now - (_glv.beatAt || 0) >= GL_SYNC.beatMs && typeof _glvBeat === 'function') _glvBeat();
   if (_gll.role === 'host' && _glh.on && now - (_glh.beatAt || 0) >= GL_SYNC.beatMs && typeof _glhBeat === 'function') _glhBeat();

@@ -625,7 +625,7 @@ if (typeof gardenWorldStop === 'function') {
 /* ---------- "Fog tomorrow": the angler sniffs the air of an evening; with the whole log, you know it yourself ---------- */
 function _gsiFogWord() {
   try {
-    const m = gardenHere(); if (m.visit) return;
+    const m = gardenHere(), E = typeof eveNow === 'function' ? eveNow() : null; if (m.visit || E && E.u > -60 && E.u < 60) return;   /* (not over the last seconds of an evening and its word) */
     if (m.tod !== 'dusk' && m.tod !== 'night') return;
     if (!gardenSeaFogTomorrow(m) || gpGet('sea.fogsaid', '') === m.today) return;
     try { gpSet('sea.fogsaid', m.today); } catch (e) { /* later */ }
