@@ -85,7 +85,7 @@ function gardenFairRoutes(g, was, now) {
   if (!cells.size) return;
   const ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y);
   for (const i of cells) {
-    const x = i % C, y = (i - x) / C; g.anchors.delete(i); g[i] = 1; g.shoreCells[i] = 1; if (g.shoreEdgeClear) g.shoreEdgeClear.fill(0, i * 8, i * 8 + 8);
+    const x = i % C, y = (i - x) / C; g.anchors.delete(i); g[i] = 1; g.shoreCells[i] = 1; gardenEdgesAgain(g, i);
     if (_m6Sdf(F, x + 0.5, y + 0.5) < -0.9 && !gardenPropWalk(x, y)) continue;
     if (ok(x + 0.5, y + 0.5)) { g[i] = 0; continue; } if (g.hard[i]) continue;
     s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }

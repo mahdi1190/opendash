@@ -422,6 +422,8 @@ function _gwRouteEdgeClear(a, b, grid, forceFine) {
   if (memo) memo[key] = 1;
   return true;
 }
+/** Cell i of the grid has changed: whether one can step out of it, into it from the cells round it, or past its corner, is asked again. (Only the way out was forgotten: a way in, tried while a thing already stood there but its cells were not done yet, stayed shut after the thing was gone.) */
+function gardenEdgesAgain(g, i) { const M = g.shoreEdgeClear, C = GARDEN_WORLD.cols, x = i % C; if (M) for (let j = i - C; j <= i + C; j += C) if (j >= 0 && j < g.length) M.fill(0, (j - (x > 0 ? 1 : 0)) * 8, (j + (x < C - 1 ? 2 : 1)) * 8); }
 /** The grid, without working out the garden for every point tested (a walk tests hundreds a frame; this was a tenth of a core): the same one until the garden saves, the designer moves something, or a moment has passed. */
 function _gwGridNow(groundOnly) {
   // A walk, a route and every creature share the same collision snapshot for a
