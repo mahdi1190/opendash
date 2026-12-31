@@ -22,7 +22,7 @@ V.unseen = (n) => { if (!V.lean || !stamp || n._pre === stamp) return false; con
 /** What n and all it holds put into the picture. (way: 0 places and lists, 1 the lists only, 2 the places only) */
 function down(n, force, way) {
   if (way === 0 && !force && (n.isCell === true || V.calm && n.isGroup === true && level(n))) return cell(n);
-  if (way !== 1) { if (n.updateMatrixWorld !== plain && n.isCell !== true) { n.updateMatrixWorld(force); if (way === 2 || n.actor && n.actor._out && V.rest) return; way = 1; } else force = place(n, force); }
+  if (way !== 1) { if (n.updateMatrixWorld !== plain && n.isCell !== true) { n.updateMatrixWorld(force); if (way === 2 || n.actor && n.actor._out && V.rest) return; if (n.actor && V.calm && often(n)) return body(n); way = 1; } else force = place(n, force); }
   const L = n.children, k = L.length;
   if (way !== 2) {
     if (whole(n)) { seen.push(n); if (due) sun.push(n); if (way === 1) return; way = 2; }
@@ -33,12 +33,12 @@ function down(n, force, way) {
 }
 /* a block's list: all it shows, those with a way of their own of keeping their place, what is drawn, what is handed over whole */
 function write(q, F, n, way) {
-  n._root = q; n.layers._root = q; if (!n.visible) return; if (n.updateMatrixWorld !== plain) F.odd.push(n); else F.all.push(n);
+  n._root = q; n.layers._root = q; n._flat = null; if (!n.visible) { F.hid.push(n); return; } if (n.updateMatrixWorld !== plain) F.odd.push(n); else F.all.push(n);
   if (way) { if (whole(n)) { F.whole.push(n); way = 0; } else if (draws(n)) { if (n.layers.mask & mask) F.draw.push(n); } else if (n.isLight === true) F.whole.push(n); }
   for (const c of n.children) write(q, F, c, way);
 }
 /* Any other group is written down in the same way, unless it is one that people and things come to and go from, somebody's body, or one that keeps changing (_busy: it is gone down as ever for a while). */
-const level = (n) => { if (n._level === undefined) { n._level = n !== S.things && n !== S.actors && n.actor === undefined && n.children.length > 0; n._made = 0; n._madeAt = stamp; n._busy = 0; } return n._level && n._busy < stamp && n.renderOrder === 0 && n.updateMatrixWorld === plain && n.actor === undefined; };
+const level = (n) => { if (n._level === undefined) { n._level = n !== S.things && n !== S.actors && n.actor === undefined && n.children.length > 0; } return n._level && often(n) && n.renderOrder === 0 && n.updateMatrixWorld === plain && n.actor === undefined; };
 /* where the drawn ones of a list are, each a ball: as long as nothing in the list moves the balls stay, and who is out of the picture is passed by with one look at them (NaN: it is asked itself) */
 function balls(F) {
   const D = F.draw; if (!F.at) { F.at = new Float64Array(D.length * 4); F.g = new Array(D.length); } F.ok = true; F.age = stamp + 60 + D.length % 8;
@@ -46,14 +46,18 @@ function balls(F) {
 }
 const PL = new Float64Array(24), planes = () => { for (let i = 0; i < 6; i++) { const p = _f.planes[i]; PL[i * 4] = p.normal.x; PL[i * 4 + 1] = p.normal.y; PL[i * 4 + 2] = p.normal.z; PL[i * 4 + 3] = p.constant; } }, out = (x, y, z, r) => { for (let i = 0; i < 24; i += 4) if (PL[i] * x + PL[i + 1] * y + PL[i + 2] * z + PL[i + 3] < -r) return true; return false; };
 let lists = 0;
+/* (one whose list is thrown away again and again is gone down as ever for a while) */
+const often = (q) => { if (q._made === undefined) { q._made = 0; q._madeAt = stamp; q._busy = 0; } return q._busy < stamp; }, made = (q) => { if (++q._made > 20) { if (stamp - q._madeAt < 300) q._busy = stamp + 900; q._made = 0; q._madeAt = stamp; } };
+const list = (q) => { const F = { mask, all: [], odd: [], draw: [], whole: [], hid: [], at: null, g: null, ok: false, age: 0, calm: 0, no: lists++ }; for (const c of q.children) write(q, F, c, 1); q._root = q; return q._flat = F; };
+const show = (F) => { for (const n of F.draw) { into(n); if (due && n.castShadow) sun.push(n); } for (const n of F.whole) { seen.push(n); if (due) sun.push(n); } };
+/** Somebody's body, its joints already in their places: what is drawn of it is known as long as nothing on it is put on, off or away. */
+function body(q) { let F = q._flat; if (!F || F.mask !== mask) { F = list(q); made(q); } show(F); }
 function cell(q) {
-  if (place(q, false)) { if (q._flat) { q._flat.ok = false; q._flat.calm = 0; } down(q, true, 0); return; } let F = q._flat;
-  if (!F || F.mask !== mask) {
-    F = { mask, all: [], odd: [], draw: [], whole: [], at: null, g: null, ok: false, age: 0, calm: 0, no: lists++ }; for (const c of q.children) write(q, F, c, 1); q._flat = F;
-    if (q.isCell !== true) { q._root = q; if (++q._made > 20) { if (stamp - q._madeAt < 300) q._busy = stamp + 900; q._made = 0; q._madeAt = stamp; } } else if (q.box.isEmpty()) V.sunStale(); else { q.box.getBoundingSphere(_c); V.sunStaleAt(_c.center.x, _c.center.y, _c.center.z, _c.radius); }
-  }
+  const gone = place(q, false); let F = q._flat; if (gone && q.isCell === true) { if (F) { F.ok = false; F.calm = 0; } down(q, true, 0); return; }
+  if (!F || F.mask !== mask) { F = list(q); if (q.isCell !== true) made(q); else if (q.box.isEmpty()) V.sunStale(); else { q.box.getBoundingSphere(_c); V.sunStaleAt(_c.center.x, _c.center.y, _c.center.z, _c.radius); } }
+  if (gone) { for (const n of F.all) place(n, true); for (const n of F.odd) n.updateMatrixWorld(true); for (const n of F.hid) n.matrixWorldNeedsUpdate = true; F.ok = false; F.calm = 0; show(F); return; }   // (it goes somewhere with all it holds)
   /* (where nothing has moved for a second or more, it is asked in every other picture only) */
-  const A = F.all, D = F.draw; if (F.calm < 90 || (stamp + F.no) % 2 === 0) { let moved = false; for (let i = 0; i < A.length; i++) { const n = A[i]; if (n.matrixAutoUpdate) n.updateMatrix(); if (n.matrixWorldNeedsUpdate) { down(n, false, 2); moved = true; } } for (const n of F.odd) { n.updateMatrixWorld(false); moved = true; } if (moved) { F.ok = false; F.calm = 0; } else F.calm++; }
+  const A = F.all, D = F.draw; if (F.calm < 90 || (stamp + F.no) % (F.calm < 240 ? 2 : 3) === 0) { let moved = false; for (let i = 0; i < A.length; i++) { const n = A[i]; if (n.matrixAutoUpdate) n.updateMatrix(); if (n.matrixWorldNeedsUpdate) { down(n, false, 2); moved = true; } } for (const n of F.odd) { n.updateMatrixWorld(false); moved = true; } if (moved) { F.ok = false; F.calm = 0; } else F.calm++; }
   const near = q.isCell !== true || q.box.isEmpty() || _f.intersectsBox(_b.copy(q.box).expandByScalar(2.5));
   if (near && F.calm > 2) { if (!F.ok || F.age < stamp) balls(F); const B = F.at, G = F.g; for (let i = 0, k = 0; i < D.length; i++, k += 4) { const n = D[i], w = B[k + 3]; if (w !== w || n.geometry !== G[i]) into(n); else if (!out(B[k], B[k + 1], B[k + 2], w)) put(n); if (due && n.castShadow) sun.push(n); } }
   else for (let i = 0; i < D.length; i++) { const n = D[i]; if (near) into(n); if (due && n.castShadow) sun.push(n); } for (const n of F.whole) { seen.push(n); if (due) sun.push(n); }

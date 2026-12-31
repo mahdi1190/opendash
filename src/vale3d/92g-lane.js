@@ -8,70 +8,94 @@
    Read by 92c-lean.js, which has the lists: laneOf(n), laneSun(n), laneGo(), laneOver().
    ============================================================ */
 {
-V.lane = true; V.laneN = { lens: 0, sun: 0, slow: 0 };
+V.lane = true; V.laneN = { lens: 0, sun: 0, next: 0, joint: 0, slow: 0 };
 const P0 = THREE.Object3D.prototype, plain = P0.onBeforeRender, plainA = P0.onAfterRender, plainS = P0.onBeforeShadow, plainE = P0.onAfterShadow, SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
-const LIST = [], SUN = [], leads = [], _c = new THREE.Vector3(), N = V.laneN; let r = null, gl = null, draw = null, tex = null, firstS = null, inside = false, frame = 0;
+let KEY = new Float64Array(1024), KEYS = KEY; const RO = [], PUT = [], NO = new WeakMap(); const LIST = [], SUN = [], leads = [], N = V.laneN; let joint = false; let r = null, gl = null, draw = null, tex = null, firstS = null, inside = false, frame = 0, era = 0;
 const gone = function () { this._dead = (this._dead || 0) + 1; };
 /** What a shape is made of just now: its lists and their versions. */
 function lists(L, o, g) {
-  const A = g.attributes, at = []; for (const k in A) { const a = A[k]; if (a.isGLBufferAttribute) return false; const d = a.isInterleavedBufferAttribute ? a.data : a; at.push(k, a, d, d.version); } if (g._dead === undefined) { g._dead = 0; g.addEventListener('dispose', gone); }
+  const A = g.attributes, at = []; L.vs = 0; L.era = era; for (const k in A) { const a = A[k]; if (a.isGLBufferAttribute) return false; const d = a.isInterleavedBufferAttribute ? a.data : a; at.push(k, a, d, d.version); L.vs += d.version; } if (g._dead === undefined) { g._dead = 0; g.addEventListener('dispose', gone); }
   L.g = g; L.at = at; L.ix = g.index; L.iv = g.index ? g.index.version : 0; L.dead = g._dead; L.ty = g.index ? (g.index.array instanceof Uint32Array ? 5125 : g.index.array instanceof Uint8Array ? 5121 : 5123) : 0; L.by = L.ty === 5125 ? 4 : L.ty === 5121 ? 1 : 2; L.im = L.ic = null; L.imv = L.icv = 0;
   if (o.isInstancedMesh === true) { L.im = o.instanceMatrix; L.imv = L.im.version; L.ic = o.instanceColor; L.icv = L.ic ? L.ic.version : 0; } return true;
 }
 /** Is it still as it was noted? */
 function same(L, o) {
-  const g = o.geometry; if (g !== L.g || L.dead !== g._dead || g.index !== L.ix || L.ix !== null && L.ix.version !== L.iv) return false; const A = g.attributes, at = L.at; for (let i = 0; i < at.length; i += 4) if (A[at[i]] !== at[i + 1] || at[i + 2].version !== at[i + 3]) return false;
+  const g = o.geometry; if (g !== L.g || L.era !== era || L.dead !== g._dead || g.index !== L.ix || L.ix !== null && L.ix.version !== L.iv) return false; const A = g.attributes, at = L.at; for (let i = 0; i < at.length; i += 4) if (A[at[i]] !== at[i + 1] || at[i + 2].version !== at[i + 3]) return false;
   if (L.im !== null && (o.instanceMatrix !== L.im || L.im.version !== L.imv || o.instanceColor !== L.ic || L.ic !== null && L.ic.version !== L.icv)) return false; return true;
 }
 /** Only a list's numbers are new: three.js has sent them in this very picture. */
-function again(L, o) { const g = o.geometry; if (g !== L.g || L.dead !== g._dead || g.index !== L.ix) return false; const A = g.attributes, at = L.at; for (let i = 0; i < at.length; i += 4) if (A[at[i]] !== at[i + 1] || at[i + 1].isInterleavedBufferAttribute && at[i + 1].data !== at[i + 2]) return false; if (L.im !== null && (o.instanceMatrix !== L.im || o.instanceColor !== L.ic)) return false; for (let i = 0; i < at.length; i += 4) at[i + 3] = at[i + 2].version; if (L.ix) L.iv = L.ix.version; if (L.im) L.imv = L.im.version; if (L.ic) L.icv = L.ic.version; return true; }
+function again(L, o) { const g = o.geometry; if (g !== L.g || L.era !== era || L.dead !== g._dead || g.index !== L.ix) return false; const A = g.attributes, at = L.at; for (let i = 0; i < at.length; i += 4) if (A[at[i]] !== at[i + 1] || at[i + 1].isInterleavedBufferAttribute && at[i + 1].data !== at[i + 2]) return false; if (L.im !== null && (o.instanceMatrix !== L.im || o.instanceColor !== L.ic)) return false; for (let i = 0; i < at.length; i += 4) { L.vs += at[i + 2].version - at[i + 3]; at[i + 3] = at[i + 2].version; } if (L.ix) { if (L.iv !== L.ix.version) L.vs += .5; L.iv = L.ix.version; } if (L.im) L.imv = L.im.version; if (L.ic) L.icv = L.ic.version; return true; }
 const fit = (o) => o.isMesh === true && o.isBatchedMesh !== true && o.morphTexture == null && !o.geometry.morphAttributes.position;
+/* (another of the same surface right after it may follow by the short way too, whatever that surface is; .once: a hook that does its work at the first one of a picture alone) */
+const fitC = (o, m) => m.wireframe !== true && m.isShaderMaterial !== true && !(m.transparent === true && m.side === THREE.DoubleSide && m.forceSinglePass === false) && (o.onBeforeRender === plain || o.onBeforeRender.once === true) && o.onAfterRender === plainA;
 const fitM = (o, m) => m.transparent !== true && m.depthTest === true && m.depthWrite === true && m.depthFunc === 3 && m.wireframe !== true && m.isShaderMaterial !== true && o.onBeforeRender === plain && o.onAfterRender === plainA;
 /** three.js has just drawn it: with what? */
 function note(o, m, sun) {
   if (o._lnNo === o.geometry) return null; const p = r.properties.get(m).currentProgram; let L = sun ? o._ls : o._ln; if (L && L.m === m && L.src === o.material && L.mv === m.version && L.prog === p && L.rs === o.receiveShadow && again(L, o)) return L; if (sun) o._ls = null; else o._ln = null; if (!p || gl.getParameter(gl.CURRENT_PROGRAM) !== p.program) return null;   // (it was left out, or drawn in bare stone: 89-ready.js)
-  L = { m, src: o.material, sv: o.material.version, mv: m.version, own: o.customDepthMaterial, prog: p, rs: o.receiveShadow, vao: gl.getParameter(gl.VERTEX_ARRAY_BINDING), u: names(p), at: null, g: null }; if (!lists(L, o, o.geometry)) { o._lnNo = o.geometry; return null; } if (sun) o._ls = L; else o._ln = L; return L;
+  L = { m, src: o.material, sv: o.material.version, mv: m.version, own: o.customDepthMaterial, ok: sun || fitM(o, m), no: numb(m, p, o.receiveShadow), b: o.boundingSphere || o.geometry.boundingSphere || null, prog: p, rs: o.receiveShadow, vao: gl.getParameter(gl.VERTEX_ARRAY_BINDING), u: names(p), at: null, g: null }; if (!lists(L, o, o.geometry)) { o._lnNo = o.geometry; return null; } if (sun) o._ls = L; else o._ln = L; return L;
 }
+/* (the surfaces in three's own order: what lies in one and the same plane is drawn in the same order as ever) */
+const numb = (m, p, rs) => { let L = NO.get(m); if (!L) NO.set(m, L = []); let i = L.indexOf(p); if (i < 0) i = L.push(p) - 1; return (m.id % 1048576) * 8 + (i & 3) * 2 + (rs ? 1 : 0); };
 const NAMES = new WeakMap(), names = (p) => { let u = NAMES.get(p); if (!u) { const M = p.getUniforms().map; NAMES.set(p, u = { mv: M.modelViewMatrix || null, nm: M.normalMatrix || null, mm: M.modelMatrix || null, bm: M.bindMatrix || null, bi: M.bindMatrixInverse || null, bt: M.boneTexture || null }); } return u; };
 /** May it go the short way in this picture? Then it is on the list. */
-V.laneOf = (n) => { const L = n._ln; if (L === undefined || L === null || L.src !== n.material || L.mv !== L.m.version || !L.m.visible || L.rs !== n.receiveShadow || n.isSkinnedMesh === true && tex === null || !same(L, n)) return false; LIST.push(n); return true; };
-V.laneSun = (n) => { const L = n._ls, m = n.material; if (L === undefined || L === null || L.src !== m || L.sv !== m.version || !m.visible || L.own !== n.customDepthMaterial || n.receiveShadow !== L.rs || n.isSkinnedMesh === true && tex === null || !same(L, n)) return false; SUN.push(n); return true; };
+V.laneOf = (n) => { const L = n._ln; if (L === undefined || L === null || !L.ok || L.src !== n.material || L.mv !== L.m.version || !L.m.visible || L.rs !== n.receiveShadow || n.isSkinnedMesh === true && tex === null || !same(L, n)) return false; LIST.push(n); n._jp = joint && L.im === null && n.isSkinnedMesh !== true ? V.jointOf(n, L, frame) : null; return true; };
+V.laneSun = (n) => { const L = n._ls, m = n.material; if (L === undefined || L === null || L.src !== m || L.sv !== m.version || !m.visible || L.own !== n.customDepthMaterial || n.receiveShadow !== L.rs || n.isSkinnedMesh === true && tex === null || !same(L, n)) return false; SUN.push(n); n._jp = joint && L.im === null && n.isSkinnedMesh !== true ? V.jointOf(n, L, frame, true) : null; return true; };
 /** The lists are whole: in the order of their surfaces, and of each the nearest first. The first one of each renderOrder goes to three.js as ever, and the rest come with it. */
 V.laneGo = (cam) => {
-  frame++; leads.length = 0; if (!LIST.length) return leads; const e = cam.matrixWorldInverse.elements; for (const n of LIST) { const L = n._ln, b = n.boundingSphere || L.g.boundingSphere, w = n.matrixWorld.elements; if (b) _c.copy(b.center).applyMatrix4(n.matrixWorld); else _c.set(w[12], w[13], w[14]); n._lk = L.m.id * 8192 + L.prog.id % 2048 * 4 + (L.rs ? 2 : 0) + Math.max(0, Math.min(.999, -(e[2] * _c.x + e[6] * _c.y + e[10] * _c.z + e[14]) / 2000)); if (n.isSkinnedMesh === true) bones(n); }
-  LIST.sort((a, b) => a.renderOrder - b.renderOrder || a._lk - b._lk); for (let i = 0; i < LIST.length; i++) if (!i || LIST[i].renderOrder !== LIST[i - 1].renderOrder) { const n = LIST[i]; n._lead = i; leads.push(n); } return leads;
+  frame++; leads.length = 0; const k = LIST.length; if (!k) return leads; const e = cam.matrixWorldInverse.elements; if (KEY.length < k) KEY = new Float64Array(k * 2); if (KEYS.length !== k) KEYS = KEY.subarray(0, k); const A = KEYS; RO.length = 0;
+  for (let i = 0; i < k; i++) {
+    const n = LIST[i], L = n._ln, b = L.b, w = n.matrixWorld.elements; let x = w[12], y = w[13], z = w[14]; if (b !== null) { const c = b.center; x += w[0] * c.x + w[4] * c.y + w[8] * c.z; y += w[1] * c.x + w[5] * c.y + w[9] * c.z; z += w[2] * c.x + w[6] * c.y + w[10] * c.z; }
+    let o = RO.indexOf(n.renderOrder); if (o < 0) o = RO.push(n.renderOrder) - 1; const d = -(e[2] * x + e[6] * y + e[10] * z + e[14]); A[i] = ((o * 8388608 + L.no) * 4096 + (d <= 0 ? 0 : d >= 2047 ? 4095 : d * 2 | 0)) * 8192 + i; if (n.isSkinnedMesh === true) bones(n);
+  }
+  A.sort(); for (let i = 0; i < k; i++) PUT[i] = LIST[A[i] % 8192]; let was = -1; for (let i = 0; i < k; i++) { const n = LIST[i] = PUT[i]; if (i === 0 || n.renderOrder !== was) { was = n.renderOrder; n._lead = i; leads.push(n); } } PUT.length = 0; return leads;
 };
-V.laneSunBegin = () => { SUN.length = 0; firstS = null; };
+V.laneSunBegin = () => { SUN.length = 0; firstS = last.L = null; };
 /** (what the sun does not see of it is left out first: the one that brings the others must be drawn) */
 V.laneSunGo = (f) => { let k = 0; for (const n of SUN) if (n.frustumCulled === false || n.intersectsFrustum(f)) { SUN[k++] = n; if (n.isSkinnedMesh === true) bones(n); } SUN.length = k; return firstS = k ? SUN[0] : null; };
-V.laneOver = () => { for (const n of leads) n._lead = -1; LIST.length = SUN.length = leads.length = 0; firstS = null; };
+V.laneOver = () => { joint = V.joint && !!V.jointOf; for (const n of leads) n._lead = -1; LIST.length = SUN.length = leads.length = 0; firstS = last.L = null; };
 const bones = (n) => { const s = n.skeleton; if (s && s._lf !== frame) { s._lf = frame; s.update(); } };
 /** What three.js gives its shadow surface before each thing (the same as its own choice). */
 function dress(w, m) { w.visible = m.visible; w.wireframe = m.wireframe; w.side = m.shadowSide !== null ? m.shadowSide : SIDE[m.side]; w.alphaMap = m.alphaMap; w.alphaTest = m.alphaToCoverage === true ? .5 : m.alphaTest; w.map = m.map; w.clipShadows = m.clipShadows; w.clippingPlanes = m.clippingPlanes; w.clipIntersection = m.clipIntersection; w.displacementMap = m.displacementMap; w.displacementScale = m.displacementScale; w.displacementBias = m.displacementBias; w.wireframeLinewidth = m.wireframeLinewidth; w.linewidth = m.linewidth; }
 const alike = (a, b) => a === b || a.side === b.side && a.shadowSide === b.shadowSide && a.map === b.map && a.alphaMap === b.alphaMap && a.alphaTest === b.alphaTest && a.alphaToCoverage === b.alphaToCoverage && !a.displacementMap && !b.displacementMap;
 const back = (n) => { const e = n.matrixWorld.elements; return e[0] * (e[5] * e[10] - e[6] * e[9]) - e[4] * (e[1] * e[10] - e[2] * e[9]) + e[8] * (e[1] * e[6] - e[2] * e[5]) < 0; };
+/** Where it stands, its corners, draw. (Everything else is as it was for the one before.) Returns the list of corners now bound. */
+function quick(n, L, u, unit, at, info) {
+  const g = L.g; if (u.mv !== null) u.mv.setValue(gl, n.modelViewMatrix); if (u.nm !== null) u.nm.setValue(gl, n.normalMatrix); if (u.mm !== null) u.mm.setValue(gl, n.matrixWorld);
+  if (n.isSkinnedMesh === true) { if (u.bm !== null) u.bm.setValue(gl, n.bindMatrix); if (u.bi !== null) u.bi.setValue(gl, n.bindMatrixInverse); if (u.bt !== null) tex.setTexture2D(n.skeleton.boneTexture, unit); }
+  if (at !== L.vao) gl.bindVertexArray(at = L.vao); const d = g.drawRange, ix = L.ix, a = d.start > 0 ? d.start : 0, k = Math.min(d.start + d.count, ix !== null ? ix.count : g.attributes.position.count) - a;
+  if (k > 0) { if (L.im !== null || g.isInstancedBufferGeometry === true) { const q = L.im !== null ? n.count : Math.min(g.instanceCount, g._maxInstanceCount === undefined ? Infinity : g._maxInstanceCount); if (q > 0) { if (ix !== null) gl.drawElementsInstanced(4, k, L.ty, a * L.by, q); else gl.drawArraysInstanced(4, a, k, q); info.calls++; info.triangles += k / 3 * q; } } else { if (ix !== null) gl.drawElements(4, k, L.ty, a * L.by); else gl.drawArrays(4, a, k); info.calls++; info.triangles += k / 3; } } return at;
+}
+const HEAP = [], ONE = new THREE.Matrix4(), _nm = new THREE.Matrix3();
+/* what three.js drew last, by itself, if the next one may follow it */
+const last = { L: null, cam: null, cw: false, vao: null };
+function follows(o, g, m, cam, sun) {
+  const A = last.L; if (A === null || cam !== last.cam || m !== A.m || g !== o.geometry) return false; const L = sun ? o._ls : o._ln; if (L === undefined || L === null || L.m !== m || L.prog !== A.prog || L.mv !== m.version || A.mv !== m.version || L.rs !== o.receiveShadow || L.rs !== A.rs || L.src !== o.material || L.sv !== o.material.version || L.g !== g || sun && !alike(o.material, A.src) || !fit(o) || !sun && !fitC(o, m) || back(o) !== last.cw || !same(L, o) && !again(L, o)) return false;
+  let unit = -1; if (o.isSkinnedMesh === true) { if (tex === null || L.u.bt === null || !L.u.bt.cache.length) return false; unit = L.u.bt.cache[0]; }
+  if (quick(o, L, L.u, unit, last.vao, r.info.render) !== last.vao) gl.bindVertexArray(last.vao); N.next++; return true;
+}
 function run(L9, from, order, cam, sc, sun) {
   const view = cam.matrixWorldInverse, info = r.info.render; let m = null, src = null, prog = null, rs = false, cw = false, hold = null, at = null, u = null, unit = -1; inside = true;
+  const flush = () => { if (at !== hold) at = hold; if (u.mv !== null) u.mv.setValue(gl, view); if (u.nm !== null) u.nm.setValue(gl, _nm.getNormalMatrix(view)); if (u.mm !== null) u.mm.setValue(gl, ONE); for (const p of HEAP) { gl.bindVertexArray(V.jointFor(p, prog)); V.jointDraw(p, info); } gl.bindVertexArray(hold); HEAP.length = 0; };   // (what lies in the depot, all at once: 92h-joint.js)
   try { for (let i = from; i < L9.length; i++) {
     const n = L9[i]; if (order !== null && n.renderOrder !== order) break; let L = sun ? n._ls : n._ln; const g = L.g, c = back(n); if (sun && n.onBeforeShadow !== plainS) n.onBeforeShadow(r, n, sc, cam, g, L.m, null);
     n.modelViewMatrix.multiplyMatrices(view, n.matrixWorld);
     if (L.m !== m || L.prog !== prog || L.rs !== rs || c !== cw || sun && !alike(L.src, src) || unit < 0 && n.isSkinnedMesh === true) {
-      if (at !== hold) { gl.bindVertexArray(hold); at = hold; } n.normalMatrix.getNormalMatrix(n.modelViewMatrix); if (sun) dress(L.m, L.src); N.slow++; draw.call(r, cam, sun ? null : sc, g, L.m, n, null); const was = L.m; src = L.src; L = note(n, was, sun);
+      if (HEAP.length) flush(); if (at !== hold) { gl.bindVertexArray(hold); at = hold; } n.normalMatrix.getNormalMatrix(n.modelViewMatrix); if (sun) dress(L.m, L.src); N.slow++; draw.call(r, cam, sun ? null : sc, g, L.m, n, null); const was = L.m; src = L.src; L = note(n, was, sun);
       if (L) { m = L.m; prog = L.prog; rs = L.rs; cw = c; hold = at = L.vao; u = L.u; unit = u.bt !== null && u.bt.cache.length ? u.bt.cache[0] : -1; } else { m = null; hold = at = gl.getParameter(gl.VERTEX_ARRAY_BINDING); }
+    } else if (n._jp !== null && u !== null && V.jointFor(n._jp.page, prog) !== null) {
+      const p = n._jp.page; if (p.n === 0) HEAP.push(p); V.jointPut(n._jp); N.joint++;
     } else {
-      if (u.mv !== null) u.mv.setValue(gl, n.modelViewMatrix); if (u.nm !== null) { n.normalMatrix.getNormalMatrix(n.modelViewMatrix); u.nm.setValue(gl, n.normalMatrix); } if (u.mm !== null) u.mm.setValue(gl, n.matrixWorld);
-      if (n.isSkinnedMesh === true) { if (u.bm !== null) u.bm.setValue(gl, n.bindMatrix); if (u.bi !== null) u.bi.setValue(gl, n.bindMatrixInverse); if (u.bt !== null) tex.setTexture2D(n.skeleton.boneTexture, unit); }
-      if (at !== L.vao) gl.bindVertexArray(at = L.vao); const d = g.drawRange, ix = L.ix, a = d.start > 0 ? d.start : 0, k = Math.min(d.start + d.count, ix !== null ? ix.count : g.attributes.position.count) - a;
-      if (k > 0) { if (L.im !== null || g.isInstancedBufferGeometry === true) { const q = L.im !== null ? n.count : Math.min(g.instanceCount, g._maxInstanceCount === undefined ? Infinity : g._maxInstanceCount); if (q > 0) { if (ix !== null) gl.drawElementsInstanced(4, k, L.ty, a * L.by, q); else gl.drawArraysInstanced(4, a, k, q); info.calls++; info.triangles += k / 3 * q; } } else { if (ix !== null) gl.drawElements(4, k, L.ty, a * L.by); else gl.drawArrays(4, a, k); info.calls++; info.triangles += k / 3; } if (sun) N.sun++; else N.lens++; }
+      if (u.nm !== null) n.normalMatrix.getNormalMatrix(n.modelViewMatrix); at = quick(n, L, u, unit, at, info); if (sun) N.sun++; else N.lens++;
     }
     if (sun && n.onAfterShadow !== plainE) n.onAfterShadow(r, n, sc, cam, g, L ? L.m : null, null);
-  } } finally { if (at !== hold) gl.bindVertexArray(hold); inside = false; }   // (three.js finds bound what it bound last)
+  } if (HEAP.length) flush(); } finally { for (const p of HEAP) p.n = 0; HEAP.length = 0; if (at !== hold) gl.bindVertexArray(hold); inside = false; }   // (three.js finds bound what it bound last)
 }
 V.parts.push({ name: 'lane', build(S) {
-  r = S.r; gl = r.getContext(); draw = r.renderBufferDirect; tex = null; V.laneOver();
+  r = S.r; gl = r.getContext(); draw = r.renderBufferDirect; tex = null; era++; V.laneOver();
   r.renderBufferDirect = function (cam, sc, g, m, o, part) {
-    if (o._lead >= 0 && cam === S.camera) { const i = o._lead, w = o.renderOrder; o._lead = -1; run(LIST, i, w, cam, sc, false); return; } if (firstS !== null && o === firstS && cam === S.sun.shadow.camera) { firstS = null; run(SUN, 0, null, cam, S.scene, true); return; }
-    draw.call(r, cam, sc, g, m, o, part); if (!V.lane || part !== null || inside || !fit(o) || g !== o.geometry) return; if (cam === S.camera) { if (sc === S.scene && fitM(o, m) && m === o.material) note(o, m, false); } else if (cam === S.sun.shadow.camera && sc === null) note(o, m, true);
+    if (o._lead >= 0 && cam === S.camera) { const i = o._lead, w = o.renderOrder; o._lead = -1; last.L = null; run(LIST, i, w, cam, sc, false); return; } if (firstS !== null && o === firstS && cam === S.sun.shadow.camera) { firstS = null; last.L = null; run(SUN, 0, null, cam, S.scene, true); return; }
+    const sun = cam === S.sun.shadow.camera && sc === null, ours = V.lane && !inside && part === null && (sun || cam === S.camera && sc === S.scene); if (ours && follows(o, g, m, cam, sun)) return;
+    last.L = null; draw.call(r, cam, sc, g, m, o, part); if (!ours || !fit(o) || g !== o.geometry || !sun && (m !== o.material || !fitC(o, m))) return; const L = note(o, m, sun); if (L) { last.L = L; last.cam = cam; last.cw = back(o); last.vao = L.vao; }
   };
 } });
 V.laneTex = (t) => { tex = t; };
