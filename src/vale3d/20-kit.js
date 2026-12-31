@@ -98,7 +98,7 @@ V.Kit = Kit;
 /** It is built, and nothing more will be: what it wrote down goes (somebody may hold on to the kit itself for as long as the thing stands). */
 V.spent = (k) => { for (const n in k) if (Array.isArray(k[n]) && k[n].length > 99) k[n] = []; };
 /** The sun's shadows leave out what is too small to be seen in them: the picture of this mesh for the sun ends its list of triangles at g.userData.cast. */
-{ let all = 0; const less = function () { const g = this.geometry, d = g.drawRange; all = d.count; if (g.userData.cast < all) d.count = g.userData.cast; }, full = function () { this.geometry.drawRange.count = all; }; V.noDust = (m) => { if (m.geometry.userData.cast != null) { m.onBeforeShadow = less; m.onAfterShadow = full; } return m; }; }
+{ let all = 0; const less = function () { const g = this.geometry, d = g.drawRange; all = d.count; if (g.userData.cast < all) d.count = g.userData.cast; }, full = function () { this.geometry.drawRange.count = all; }; less.still = true; V.noDust = (m) => { if (m.geometry.userData.cast != null) { m.onBeforeShadow = less; m.onAfterShadow = full; } return m; }; }
 
 /* ---------- the shared materials ---------- */
 /* Things between you and the camera melt away round you: a soft, dithered hole that follows your head on the screen. */
@@ -151,4 +151,4 @@ class Scatter {
 V.Scatter = Scatter; const _sf = { x: 1e9, z: 1e9, a: null };
 V.parts.push({ frame() { U.uNearCut.value = !V.playing || V.underground || V.inside && V.inside.on ? 0 : V.cine ? V.photo && V.photo.on ? 2 : 4 : S.cam.arm;   // (in a scene: only what is nearer than an arm's length)
    U.uShy.value = V.cine ? V.photo && V.photo.on ? .5 : 1 : ((c, b) => clamp(Math.min(S.cam.arm, Math.hypot(c.x - b.x, c.y - b.y - .8, c.z - b.z)) * .5, .3, 3))(S.camera.position, U.uHead.value);   // (from where the lens really is: a step aside or over your head brings it nearer than its arm, and your own head was glass)
-   const f = U.uFocus.value, turn = V.turnedBy(_sf.a), moved = Math.abs(f.x - _sf.x) + Math.abs(f.z - _sf.z) > 2.5 || turn !== _sf.a; if (moved) { _sf.x = f.x; _sf.z = f.z; _sf.a = turn; } const far = Math.max(1, V.span(.55) / 18); for (const s of scatters) if (moved || s.dirty || s._far !== Math.round(far * 4)) { const r = s.reach; s.reach = r * far; s.refresh(f.x, f.z); s.reach = r; s._far = Math.round(far * 4); } } });
+   const f = U.uFocus.value, turn = V.turnedBy(_sf.a), moved = Math.abs(f.x - _sf.x) + Math.abs(f.z - _sf.z) > 2.5 || turn !== _sf.a; if (moved) { _sf.x = f.x; _sf.z = f.z; _sf.a = turn; } if (V.lean && !moved && !V.covered && V.frame % 4) return; const far = Math.max(1, V.span(.55) / 18); for (const s of scatters) if (moved || s.dirty || s._far !== Math.round(far * 4)) { const r = s.reach; s.reach = r * far; s.refresh(f.x, f.z); s.reach = r; s._far = Math.round(far * 4); } } });

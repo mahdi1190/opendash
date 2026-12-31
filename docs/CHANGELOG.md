@@ -10,6 +10,16 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.8] - 2026-12-31
+
+### Changed
+- **The garden's towns run faster.** What stands still is drawn together, and people, trams, animals and flags far away are worked out less often. On the computer it was measured on, a picture in town took about a seventh less time.
+
+### Fixed
+- **Short freezes while you walk through a town** are far fewer and shorter. New places are made ready in smaller steps, so the finest paving can come a few seconds after you arrive.
+- **A rare crash of the garden's page** when shapes were read back from the graphics card can no longer be set off that way.
+- **The small map's lower corners** stay square while the buttons are faded.
+
 ## [4.11.7] - 2026-12-31
 
 **Both of you need this version for New Year's Eve in the garden tonight.** Be on a town square before midnight.
