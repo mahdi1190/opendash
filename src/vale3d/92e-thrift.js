@@ -29,7 +29,7 @@ function refOf(id, h, mp) {
 /** What a surface sends, laid out anew: its own numbers and pictures, then the shared ones that are due, then a last one that says it was sent. */
 function lay(mp) {
   const V9 = mp.uniforms, N = [], own = [], sh = []; for (const u of mp.uniformsList) { if (u.id === '_told') continue; const h = V9[u.id], q = h ? refOf(u.id, h, mp) : null; if (q) sh.push({ u, h, q, v: q.light ? h.value : null }); else { own.push(u); u._own = true; } }
-  N.of = V9; N.own = own; N.sh = sh; N.due = []; N.end = { id: '_told', setValue() { const D = N.due; for (let i = 0; i < D.length; i++) { const e = D[i]; if (!e.q.light || e.h.needsUpdate !== false) e.u._mark = e.q.mark; } D.length = 0; } }; V9._told = { value: 0 }; return mp.uniformsList = N;
+  N.of = V9; N.own = own; N.sh = sh; N.due = []; N.end = { id: '_told', setValue(_g, _v, t) { if (V.laneTex) V.laneTex(t); const D = N.due; for (let i = 0; i < D.length; i++) { const e = D[i]; if (!e.q.light || e.h.needsUpdate !== false) e.u._mark = e.q.mark; } D.length = 0; } }; V9._told = { value: 0 }; return mp.uniformsList = N;
 }
 function ready(m) {
   if (m.isShaderMaterial === true) return; const mp = S.r.properties.get(m); let N = mp.uniformsList; if (!N) return; if (N.of !== mp.uniforms) { if (!mp.uniforms) return; N = lay(mp); } if (due) look();
@@ -37,6 +37,7 @@ function ready(m) {
   for (let i = 0; i < sh.length; i++) { const e = sh[i], q = e.q, u = e.u; if (q.light && e.h.value !== e.v) { mp.uniformsList = own.concat(sh.map(z => z.u)); return; } if (!q.on) { q.on = true; q.used = no; LIST.push(q); see(q); } q.used = no; if (u._mark !== q.mark || u._own === true || !V.thrift) { N[n++] = u; D.push(e); } }
   N[n++] = N.end; N.length = n;
 }
-V.parts.push({ name: 'thrift', build(S) { const r = S.r, draw = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, g, m, o, part) { if (cam !== cam0) { cam0 = cam; due = true; mat0 = null; } if (m !== mat0) { mat0 = m; ready(m); } draw.call(r, cam, sc, g, m, o, part); }; } });
+V.thriftFor = (cam, m) => { if (cam !== cam0) { cam0 = cam; due = true; mat0 = null; } if (m !== mat0) { mat0 = m; ready(m); } };
+V.parts.push({ name: 'thrift', build(S) { const r = S.r, draw = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, g, m, o, part) { V.thriftFor(cam, m); draw.call(r, cam, sc, g, m, o, part); }; } });
 { const now = V.stillNow; V.stillNow = () => { cam0 = null; now(); }; }
 }

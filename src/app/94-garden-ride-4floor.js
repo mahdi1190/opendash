@@ -132,7 +132,7 @@ function gardenFloorCarry(dt) { _fl.n = (_fl.n || 0) + 1;
     const M = _ride.me, x = M.x, z = M.z, y = M.y, R = _ride.on.R; if (_ride.rides.get(R.id) === R && gardenRideSeat(R, _ride.on.car, _ride.on.seat, M)) { dx = M.x - x; dz = M.z - z; dh = M.y - y; if (Math.hypot(dx, dz) < 6) { any = true; _gw.px = M.x; _gw.py = M.z / RIDE_ZS; } }
   }
   // the ones close enough to step on to
-  const N = _fl.near; let n = 0; if (typeof _gw !== 'undefined' && _gw.on && _gw.px < GARDEN_ROOM_X) for (const R of _ride.rides.values()) { if (!R.floor || (R.layer || 0) !== L || gardenRests(R)) continue; for (let c = 0; c < R.cars; c++) for (let p = 0; p < R.floor.length; p++) { const F = R.floor[p]; if (!F) continue; const q = N[n] || (N[n] = { g: {} }); _flPose(R, c, p, q.g); if (Math.hypot(q.g.x - _gw.px, q.g.z - _gw.py * RIDE_ZS) > F.hull[1] + 3) continue; q.R = R; q.car = c; q.part = p; n++; } } N.length = n;
+  const N = _fl.near; let n = 0; gardenRideLeapt(_gw.px, _gw.py * RIDE_ZS); if (typeof _gw !== 'undefined' && _gw.on && _gw.px < GARDEN_ROOM_X) for (const R of _ride.rides.values()) { if (!R.floor || (R.layer || 0) !== L || gardenRests(R)) continue; for (let c = 0; c < R.cars; c++) for (let p = 0; p < R.floor.length; p++) { const F = R.floor[p]; if (!F || gardenRideYet(R.w9, c * 8 + p)) continue; const q = N[n] || (N[n] = { g: {} }); _flPose(R, c, p, q.g); const far = Math.hypot(q.g.x - _gw.px, q.g.z - _gw.py * RIDE_ZS) - F.hull[1] - 3; gardenRideGap(R, 'w9', c * 8 + p, far); if (far > 0) continue; q.R = R; q.car = c; q.part = p; n++; } } N.length = n;
   if (any) for (const f of _fl.tell) f(dx, dz, dh, turn);
 }
 /** Friends on theirs, each by themselves. */
