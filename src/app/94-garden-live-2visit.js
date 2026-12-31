@@ -117,6 +117,7 @@ function _glvTake(d) {
   const back = _glv.offAt && !_glvOff() ? Date.now() - _glv.offAt : 0; if (!_glvOff()) _glv.offAt = 0;   // clock-ok: as above
   if (_glv.here && _glv.state !== 'live' && !hold) { _glv.here = false; if (typeof _gltLost === 'function') _gltLost(); _glvPeopleOut(); _glv.snap = null; _gll.by.clear(); _glv.pending.clear(); _glv.doQ.length = 0; if (typeof _gsvPaint === 'function') _gsvPaint(); }
   if (_glv.state === 'live') _glv.here = true;
+  if (_glv.state === 'live' && was !== 'live') _glvWhoAgain(3000);
   if (was !== 'live' && _glv.state === 'live') { _glv.lookSig = _glvLookSig(_glvLook()); _glvResend(); _glvWatchStart(); if (!_glv.snap) { _glvSend('me', _glvLook()); _glvTellMe(0); } if (typeof _gltResume === 'function') _gltResume(); }   // (this page may be new to a visit the server already has: tell me who is here, and the garden as it is)
   else if (was === 'live' && _glv.state === 'live' && wasWhy === 'resume' && !_glv.why) { _glvResend(); if (typeof _gltResume === 'function') _gltResume(); }   // (back: what I asked for and never heard about, with the same ids)
   if (wasGen != null && wasGen !== _glv.gen && _glv.state === 'live') _glvRosterAgain();
@@ -125,6 +126,8 @@ function _glvTake(d) {
   if (_glv.state === 'knocking') _glvKnockWatch();
   _glvHud();
 }
+/** You are in their garden and nobody has said that the host is here: ask who is, a little later each time. (A page opened anew whose person looks a little different from before was taken for one that had only changed clothes, and was told of nobody: it never saw its friend.) */
+function _glvWhoAgain(ms) { clearTimeout(_glv.whoT); _glv.whoT = setTimeout(() => { if (_gll.role !== 'visit' || !_glvLive() || _gll.actors.has(0) || ms > 60000) return; _glvSend('me', _glvLook()); _glvWhoAgain(ms * 2); }, ms); }
 /** (coop2) While knocking, ask this computer's server how it is going every few seconds. Its "you are in" comes by the page's live stream,
  *  and a page that has just loaded (a reload in the middle of a visit) or whose stream was still connecting missed it: it stood at the gate,
  *  showing the saved copy, for up to half a minute (the next heartbeat) while the friend already saw them in their garden. */
