@@ -422,8 +422,6 @@ function _gwRouteEdgeClear(a, b, grid, forceFine) {
   if (memo) memo[key] = 1;
   return true;
 }
-/** Cell i of the grid has changed: whether one can step out of it, into it from the cells round it, or past its corner, is asked again. (Only the way out was forgotten: a way in, tried while a thing already stood there but its cells were not done yet, stayed shut after the thing was gone.) */
-function gardenEdgesAgain(g, i) { const M = g.shoreEdgeClear, C = GARDEN_WORLD.cols, x = i % C; if (M) for (let j = i - C; j <= i + C; j += C) if (j >= 0 && j < g.length) M.fill(0, (j - (x > 0 ? 1 : 0)) * 8, (j + (x < C - 1 ? 2 : 1)) * 8); }
 /** The grid, without working out the garden for every point tested (a walk tests hundreds a frame; this was a tenth of a core): the same one until the garden saves, the designer moves something, or a moment has passed. */
 function _gwGridNow(groundOnly) {
   // A walk, a route and every creature share the same collision snapshot for a
@@ -457,7 +455,7 @@ function _gwReach() {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows, grid = _gwGrid(gardenHere());
   const sx = Math.max(0, Math.min(C - 1, Math.floor(_gw.px))), sy = Math.max(0, Math.min(R - 1, Math.floor(_gw.py)));
   if (_gw.reach && _gw.reachGrid === grid && _gw.reach[sy * C + sx]) return _gw.reach;
-  if (gardenReachableFromArrival(sx, sy)) { if (_gw.reachAGrid !== grid || _gw.reachOld) return _gw.reachA; _gw.reach = _gw.reachA; _gw.reachGrid = grid; return _gw.reach; }   // (you can walk where you stand from the gate: then all that can be walked from the gate can be walked from here, and it is known already)
+  if (gardenReachableFromArrival(sx, sy)) { if (_gw.reachAGrid !== grid) return _gw.reachA; _gw.reach = _gw.reachA; _gw.reachGrid = grid; return _gw.reach; }   // (you can walk where you stand from the gate: then all that can be walked from the gate can be walked from here, and it is known already)
   const seen = new Uint8Array(C * R), stack = [sy * C + sx];
   seen[stack[0]] = 1;
   while (stack.length) {
@@ -481,7 +479,7 @@ function gardenReachable(x, y) {
 function gardenReachableFromArrival(x, y) {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows; if (x < 0 || y < 0 || x >= C || y >= R) return false;
   const grid = _gwGrid(gardenHere());
-  if (!_gw.reachA || _gw.reachAGrid !== grid || _gw.reachOld) {
+  if (!_gw.reachA || _gw.reachAGrid !== grid) {
     // (the walking grid was made again: what could be reached a moment ago answers until the new answer is there, worked out a little at a time)
     const o = _gw.reachA && _gw.reachAGrid; if (o && o.length === grid.length && !!o.liquid === !!grid.liquid && (o.sheet || 0) === (grid.sheet || 0) && (o.model && o.model.visit ? o.model.visit.fid : '') === (grid.model && grid.model.visit ? grid.model.visit.fid : '')) { if (!_gw.reachT) _gw.reachT = setTimeout(_gwReachStep, 0); return !!_gw.reachA[y * C + x]; }
     gardenReachReady(1e9);
@@ -491,14 +489,10 @@ function gardenReachableFromArrival(x, y) {
 function _gwReachStep() { _gw.reachT = 0; if (_gw.on && !gardenReachReady(1.5)) _gw.reachT = setTimeout(_gwReachStep, 14); }   // (the answer of a moment ago serves meanwhile, so it takes its time: 4 ms at every turn of the page was a sixth of each picture)
 /** Work for ms milliseconds on what can be reached from the gate. true: it is known. */
 function gardenReachReady(ms) {
-  const grid = _gwGrid(gardenHere()); if (_gw.reachA && _gw.reachAGrid === grid && !_gw.reachOld) return true;
+  const grid = _gwGrid(gardenHere()); if (_gw.reachA && _gw.reachAGrid === grid) return true;
   if (!_gw.reachJob || _gw.reachJob.grid !== grid) _gw.reachJob = { grid, it: _gwReachRows(grid) }; const J = _gw.reachJob, t0 = performance.now(); let q; do q = J.it.next(); while (!q.done && performance.now() - t0 < ms); if (!q.done) return false;
-  _gw.reachA = q.value; _gw.reachAGrid = grid; _gw.reachJob = null; _gw.reachOld = false; return true;
+  _gw.reachA = q.value; _gw.reachAGrid = grid; _gw.reachJob = null; return true;
 }
-/** A few cells of the ground have changed (a thing put down or taken away): what can be walked to is worked out again a little at a time, and the answer of a moment ago serves until then. Thrown away, the next question worked it all out in one picture (about 80 ms). */
-function gardenReachAgain() { _gw.reach = null; _gw.reachJob = null; _gw.reachOld = true; }
-/** Is the true answer there? If not, it is on its way: for whoever asks only once and has to be right. */
-function gardenReachKnown() { if (gardenReachReady(0)) return true; if (!_gw.reachT) _gw.reachT = setTimeout(_gwReachStep, 0); return false; }
 function* _gwReachRows(grid) {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows; let turns = 0;
     let D = null; try { D = gardenIslandData(); } catch (e) { D = null; }

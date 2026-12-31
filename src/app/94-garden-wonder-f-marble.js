@@ -309,7 +309,7 @@ function _gmarRemove() {
 }
 function _gmarCheckSpot() {
   if (_gmarVisit()) return;
-  const p = _gmar.spot, layout = _gmarLayout(false); if (p && (_gmar.layout.checked === layout.key || !gardenReachKnown())) return;   // (looked at once for each layout, so by the true answer)
+  const p = _gmar.spot, layout = _gmarLayout(false); if (p && _gmar.layout.checked === layout.key) return;
   const scenery = layout.scenery, blocker = p && _gmarClearSite(p.x, p.y, scenery), invalid = p && (blocker || !_gmarFree(p.x, p.y) || GMAR_HANDLES.some((h, i) => !_gmarMountDry(p.x + h.dx, p.y + h.dy) || !_gmar.approaches[i] || !_gmarFree(_gmar.approaches[i].x, _gmar.approaches[i].y)));
   if (p) { _gmar.placement = { source: scenery.source, clear: !invalid, tried: _gmar.placement && _gmar.placement.tried || 1, scenery: scenery.rows.length, blocker: blocker || '', reasons: _gmar.placement && _gmar.placement.reasons, searches: _gmar.layout.searches }; _gmar.layout.checked = layout.key; }
   if (invalid) { _gmar.spot = null; _gmar.approaches = []; _gmar.probeAt = 0; _gmarReset(true); _gmarRemove(); _gmar.suspended = !_gmarPrepare(); _gmarChanged(); }

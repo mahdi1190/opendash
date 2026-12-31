@@ -85,12 +85,12 @@ function gardenFairRoutes(g, was, now) {
   if (!cells.size) return;
   const ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y);
   for (const i of cells) {
-    const x = i % C, y = (i - x) / C; g.anchors.delete(i); g[i] = 1; g.shoreCells[i] = 1; gardenEdgesAgain(g, i);
+    const x = i % C, y = (i - x) / C; g.anchors.delete(i); g[i] = 1; g.shoreCells[i] = 1; if (g.shoreEdgeClear) g.shoreEdgeClear.fill(0, i * 8, i * 8 + 8);
     if (_m6Sdf(F, x + 0.5, y + 0.5) < -0.9 && !gardenPropWalk(x, y)) continue;
     if (ok(x + 0.5, y + 0.5)) { g[i] = 0; continue; } if (g.hard[i]) continue;
     s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }
   }
-  g.probe = {}; g.contact = {}; if (g.fieldSteer) g.fieldSteer.clear(); gardenReachAgain();
+  g.probe = {}; g.contact = {}; if (g.fieldSteer) g.fieldSteer.clear(); _gw.reach = _gw.reachA = _gw.reachJob = null;
 }
 /** On the new map: is this bit of ground open, clear of every wall, trunk and thing the map itself stands there? */
 function _gfaOpen6(x, y) { if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6) return true; const L = _m6Data(); return _m6Sdf(L.sdf[0], x, y) >= 0.25 && !_m6Hit(L, 0, x, y, 0.3, 0.3); }
