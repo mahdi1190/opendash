@@ -1989,8 +1989,10 @@ const _gwSprites = new Set();
 function _gwSpritesFrame(dt) {
   if (typeof gardenTravellersFrame === 'function') gardenTravellersFrame(dt);
   if (!_gwSprites.size || !_gw.svg) return;
-  const W = GARDEN_WORLD, unseen = !!(window.GardenVale3D && GardenVale3D.on && GardenVale3D.on()); let drawing = 0;
+  const W = GARDEN_WORLD, unseen = !!(window.GardenVale3D && GardenVale3D.on && GardenVale3D.on()), V = unseen ? gardenLean() : null; let drawing = 0, k = 0;
   for (const S of _gwSprites) {
+    // (under the 3D picture nobody sees the painted ones: they are laid every eighth picture. And who is some way off and out of the picture lives on every fifth, with all the seconds since)
+    const turn = V ? V.frame + ++k : 0, go = V && S.node ? gardenLeft(V, S, dt, k) : dt; if (!go) continue;
     if (S.simulationOnly) { if (typeof S.update === 'function' && !gardenRests(S)) { try { S.update(dt, S); } catch (e) { if (gardenStumbles(S, e, 'sprite') > 6 && !S.keep) S.remove(); } } continue; }
     if (!S.node || !S.node.isConnected) {
       // (in the 3D garden nobody sees the painted ones, yet they are made: a few at a time, a whole street of them took 80 ms)
@@ -2005,12 +2007,12 @@ function _gwSpritesFrame(dt) {
       drawing += performance.now() - began;
       S.node = g; S.zk = null; S.tf = null;   // (a new node has no place yet: without this, someone standing still after a redraw sat at the world's top-left corner until they next moved)
     }
-    if (typeof S.update === 'function' && !gardenRests(S)) { try { S.update(dt, S); } catch (e) { if (gardenStumbles(S, e, 'sprite') > 6 && !S.keep) { S.remove(); continue; } } }   // (it used to be taken away at its first error, and a friend stood frozen for good: 94-garden-live-0guard.js)
-    if (!S.node) continue;
+    if (typeof S.update === 'function' && !gardenRests(S)) { try { S.update(go, S); } catch (e) { if (gardenStumbles(S, e, 'sprite') > 6 && !S.keep) { S.remove(); continue; } } }   // (it used to be taken away at its first error, and a friend stood frozen for good: 94-garden-live-0guard.js)
+    if (!S.node || V && turn % 8 && S.node.parentNode) continue;
     const culled = gardenCull(S, S.node, S.x, S.y);
     if (culled && S.node.parentNode) continue;   // out of the view: it goes on living (update above), and nothing is drawn or moved on the page
     const tf = `translate(${(S.x * W.cellW).toFixed(1)} ${(W.sky + S.y * W.cellH - S.lift).toFixed(1)})`;
-    if (S.tf !== tf) { S.tf = tf; S.quiet = 0; S.node.setAttribute('transform', tf); } else S.quiet = (S.quiet || 0) + dt;
+    if (S.tf !== tf) { S.tf = tf; S.quiet = 0; S.node.setAttribute('transform', tf); } else S.quiet = (S.quiet || 0) + (V ? dt * 8 : dt);
     const z = S.z != null ? S.z : S.y, zk = S.z != null ? 'z' + S.z.toFixed(3) : Math.floor(z * 3);   // (a depth of its own, a friend up on a floor behind a lamp room: to the hundredth)
     if (S.zk !== zk || !S.node.parentNode) { S.zk = zk; S.node.setAttribute('data-z', z.toFixed(2)); _gwPlace(S.node, z); }
   }

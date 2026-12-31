@@ -289,7 +289,7 @@ function gartActFrame() {
   if (!_ga.carry) _gaCarriedSweep(false);
   try { const B = typeof _gh !== 'undefined' && _gh.bubble; if (B) { if (!B._gaP) B._gaP = { x: _gw.px, y: _gw.py }; else if (Math.hypot(_gw.px - B._gaP.x, _gw.py - B._gaP.y) > 2.5) gardenBubbleClose(); } } catch (e) { /* no bubble */ }   // (round 6: a place's bubble closes when you walk off, not at the far side of the vale)
   gardenTouchFrame();
-  if (now - _ga.t < 200) return;
+  { const px = _gw.px, py = _gw.py; if (now - _ga.t < (px === _ga.x9 && py === _ga.y9 && _ga.t && gardenLean() ? 330 : 200)) return; _ga.x9 = px; _ga.y9 = py; }   // (five times a second as you go, three while you stand)
   _ga.t = now;
   if (typeof gardenPairTick === 'function') { try { gardenPairTick(); } catch (e) { console.error('[pair]', e); } }
   const busy = (_ga.cur && _ga.cur.doing) || !!_bo.on || (typeof _wd !== 'undefined' && !!_wd.talk) || !!_gw.boat || (typeof _gwFishBusy === 'function' && _gwFishBusy()) || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) || (typeof gardenWorldCovered === 'function' && gardenWorldCovered());   // (a panel over the world: no prompt on top of it)
