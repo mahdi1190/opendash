@@ -52,7 +52,7 @@ function relayRoad({ listen, real, opt, make }) {
     c.on('data', (d) => L.up.put(() => { if (!s.destroyed) s.write(d); })); s.on('data', (d) => L.down.put(() => { if (!c.destroyed) c.write(d); }));
     c.on('error', end); s.on('error', end); c.on('close', () => L.up.put(end)); s.on('close', () => L.down.put(end));
   });
-  return { ready: new Promise((ok, no) => { server.once('error', no); server.listen(listen, '127.0.0.1', ok); }), all, lines: () => [...all].flatMap(L => [L.up, L.down]), reset: () => { for (const L of all) { L.half(L.up); L.half(L.down); } }, drop: () => { for (const L of all) { L.c.destroy(); L.s.destroy(); } }, close: () => { server.close(); for (const L of all) { L.c.destroy(); L.s.destroy(); } } };
+  return { ready: new Promise((ok, no) => { server.once('error', no); server.listen(listen, '127.0.0.1', ok); }), all, cuts, lines: () => [...all].flatMap(L => [L.up, L.down]), reset: () => { for (const L of all) { L.half(L.up); L.half(L.down); } }, drop: () => { for (const L of all) { L.c.destroy(); L.s.destroy(); } }, close: () => { server.close(); for (const L of all) { L.c.destroy(); L.s.destroy(); } } };
 }
 
 const LAN = () => Object.values(os.networkInterfaces()).flat().filter(q => q && q.family === 'IPv4' && !q.internal && !q.address.startsWith('169.254.')).map(q => q.address);
@@ -125,7 +125,7 @@ export async function badLine({ relay = null, pages = null, control = 0, delay =
     stop(q) { const p = page(q), ms = Math.min(120000, num(q.ms, 4000)); p.send('Runtime.evaluate', { expression: `{const t=performance.now();while(performance.now()-t<${ms});}` }); return { stopped: ms }; },
     drop() { if (R) R.drop(); return { dropped: !!R }; },
     move() { let n = 0; if (R) for (const L of R.all) { L.up.dead = L.down.dead = true; n++; } return { relay: n, doors: D ? D.move() : 0 }; },
-    stats() { const s = (l) => ({ passed: l.n, late: l.late, lost: l.lost }); return { opt, relay: R ? { sockets: R.all.size, ...s(R.lines().reduce((a, l) => ({ n: a.n + l.n, late: a.late + l.late, lost: a.lost + l.lost }), { n: 0, late: 0, lost: 0 })) } : null, direct: D ? { doors: D.doors.length, a: s(two[0]), b: s(two[1]) } : null }; },
+    stats() { const s = (l) => ({ passed: l.n, late: l.late, lost: l.lost }); return { opt, relay: R ? { sockets: R.all.size, cut: R.cuts.n, ...s(R.lines().reduce((a, l) => ({ n: a.n + l.n, late: a.late + l.late, lost: a.lost + l.lost }), { n: 0, late: 0, lost: 0 })) } : null, direct: D ? { doors: D.doors.length, a: s(two[0]), b: s(two[1]) } : null }; },
   };
   const say = async (what, q = {}) => { if (!Object.hasOwn(act, what)) throw Error('say one of: ' + Object.keys(act).join(', ')); const r = await act[what](q); if (what !== 'stats') log(new Date().toTimeString().slice(0, 8), what, JSON.stringify(q), JSON.stringify(r)); return r; };
   let web = null;
