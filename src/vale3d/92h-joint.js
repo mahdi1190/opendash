@@ -47,7 +47,7 @@ V.jointDraw = (p, info) => { mdr.multiDrawElementsWEBGL(4, p.counts, 0, 5125, p.
 /* ---------- writing down ---------- */
 /** How its lists lie on the card. */
 function read(L) {
-  const T = L.prog.getAttributes(), A = [], P = (i, q) => gl.getVertexAttrib(i, q); gl.bindVertexArray(L.vao); for (const k in T) { const i = T[k].location; if (i < 0) continue; if (V.jointWhy && !KNOWN.has(k) && V.jointWhy(k, L) || !KNOWN.has(k) || T[k].locationSize !== 1 || !P(i, gl.VERTEX_ATTRIB_ARRAY_ENABLED) || P(i, gl.VERTEX_ATTRIB_ARRAY_INTEGER)) return null;
+  const T = L.prog.getAttributes(), A = [], P = (i, q) => gl.getVertexAttrib(i, q); gl.bindVertexArray(L.vao); for (const k in T) { const i = T[k].location; if (i < 0) continue; if (!KNOWN.has(k) || T[k].locationSize !== 1 || !P(i, gl.VERTEX_ATTRIB_ARRAY_ENABLED) || P(i, gl.VERTEX_ATTRIB_ARRAY_INTEGER)) return null;
     const size = P(i, gl.VERTEX_ATTRIB_ARRAY_SIZE), type = P(i, gl.VERTEX_ATTRIB_ARRAY_TYPE), norm = P(i, gl.VERTEX_ATTRIB_ARRAY_NORMALIZED), by = size * SIZE[type], st = P(i, gl.VERTEX_ATTRIB_ARRAY_STRIDE); if (st && st !== by || gl.getVertexAttribOffset(i, gl.VERTEX_ATTRIB_ARRAY_POINTER) || P(i, gl.VERTEX_ATTRIB_ARRAY_DIVISOR)) return null; A.push({ k, size, type, norm, by, to: by, out: type, src: P(i, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING) }); }
   return A.sort((a, b) => a.k < b.k ? -1 : 1);
 }

@@ -11,8 +11,8 @@ const O = THREE.Object3D.prototype, plain = O.updateMatrixWorld, _f = new THREE.
 const draws = (n) => n.isMesh === true || n.isLine === true || n.isPoints === true || n.isSprite === true, whole = (n) => n.isLOD === true || n.isGroup === true && n.renderOrder !== 0;   // (whole: three.js goes down it by itself)
 /** Its own place, when it or what it hangs on has moved. */
 function place(n, force) { if (n.matrixAutoUpdate) n.updateMatrix(); if (!n.matrixWorldNeedsUpdate && !force) return false; if (n.matrixWorldAutoUpdate) { if (n.parent) n.matrixWorld.multiplyMatrices(n.parent.matrixWorld, n.matrix); else n.matrixWorld.copy(n.matrix); } n.matrixWorldNeedsUpdate = false; return true; }
-/** Is it in the picture? (three.js, asked again, takes the answer from here) */
-const put = (n) => { n._pre = stamp; if (!lane || !V.laneOf(n, sure)) seen.push(n); }, into = (n) => { if (n.frustumCulled === false ? !V.few || !empty(n) : n.intersectsFrustum(_f)) put(n); };
+/** Is it in the picture? (three.js, asked again, takes the answer from here; a surface that is not to be seen is what is left of things drawn elsewhere) */
+const put = (n) => { n._pre = stamp; if (n.material.visible === false && V.flats) return; if (!lane || !V.laneOf(n, sure)) seen.push(n); }, into = (n) => { if (n.frustumCulled === false ? !V.few || !empty(n) : n.intersectsFrustum(_f)) put(n); };
 /* What is drawn many at once and says of itself that it is always in the picture, is it? None of it is there, or it is a handful and each stands well outside (a few steps to spare: wings, cloth). Once drawn, that is: its
    first picture gets the card ready for it. */
 V.few = true; const empty = (n) => {
