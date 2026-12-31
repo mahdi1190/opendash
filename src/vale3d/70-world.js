@@ -33,7 +33,7 @@ const QUEUE = W3.queue = new Map(); V.WAIT = { wait: 1 };   // (thrown by a make
 /* lead: this many units sooner than it lies away (a building before the lamps and tubs round it) */
 function wantItem(key, sig, x, y, make, lead) { const it = W3.items.get(key); if (it && it.sig === sig) { QUEUE.delete(key); return; } const q = QUEUE.get(key); if (q && q.sig === sig) return; QUEUE.set(key, { key, sig, x, y, make, lead: lead || 0 }); }
 /** While the way in is still covered: make what stands near you. True when there is nothing left close by. */
-V.NEAR = 25; V.nearWanted = () => { const f = U.uFocus.value; for (const q of QUEUE.values()) if (!(q.wait > V.frame) && Math.hypot(q.x - f.x, q.y * ZS - f.z) < V.NEAR) return true; return false; };
+V.NEAR = 25; V.nearWanted = (far) => { const f = U.uFocus.value; for (const q of QUEUE.values()) if (!(q.wait > V.frame) && Math.hypot(q.x - f.x, q.y * ZS - f.z) < (far || V.NEAR)) return true; return false; };
 /** Whose turn it is: what is near you before anything further off, there the big before the small and what is in the picture before what is behind you; further off by distance, a landmark sooner. (smallest first) */
 function turnOf(q, f, e) { const l = Math.hypot(q.x - f.x, q.y * ZS - f.z); if (l > V.NEAR) return l - q.lead; const dx = q.x - e[12], dz = q.y * ZS - e[14], n = Math.hypot(e[8], e[10]) * Math.hypot(dx, dz) || 1; return l - q.lead + (-(dx * e[8] + dz * e[10]) / n < .6 && l > 4 ? 8 : 0) - 100; }
 V.buildNear = (ms, far) => { runQueue(ms); const f = U.uFocus.value; for (const q of QUEUE.values()) if (Math.hypot(q.x - f.x, q.y * ZS - f.z) < far) return false; return true; };
