@@ -87,7 +87,7 @@ function bodySay(a, own, tool, t) {
 }
 coOn('bd', { ok: (k, q, w) => k === String(w) });
 /** The word of a friend's body: { p, l, t } or null. */
-const saidOf = (F) => { const r = coGet('bd.' + F.w); if (!r) return null; if (r.bd === undefined) { const m = /^([a-z0-9-]{0,20}),(\d{1,3}),([a-z]{0,14})$/.exec(r.v || ''); r.bd = m && (!m[1] || gardenPoseKnown(m[1])) ? { p: m[1], l: Math.min(300, +m[2]) / 100, t: m[3] } : null; } return r.bd; };
+const saidOf = (F) => { const r = coGet('bd.' + F.w); if (!r) return null; if (r.bd === undefined) { const m = /^([A-Za-z0-9-]{0,20}),(\d{1,3}),([a-z]{0,14})$/.exec(r.v || ''); r.bd = m && (!m[1] || gardenPoseKnown(m[1])) ? { p: m[1], l: Math.min(300, +m[2]) / 100, t: m[3] } : null; } return r.bd; };
 /** The body does something for a moment (the tools, a greeting): V.act('water', .9) */
 V.act = (pose, secs) => { LV.busy = { pose, until: V.t + (secs || 1) }; gardenHandsTell(pose, (secs || 1) * 1000); }; V.actEnd = (pose) => { if (LV.busy && (!pose || LV.busy.pose === pose)) LV.busy.until = V.t; };
 /** Whoever is no longer there goes dot by dot where they stood (at once if nobody sees it, or you are not in the garden yourself). Who comes back meanwhile: stays(r). */
