@@ -253,6 +253,6 @@ function gardenSkyBeside(px, py) {
 { const near0 = gartActNearby; gartActNearby = function () { const rows = near0.apply(this, arguments); if (_sk.ui) return rows; try { if (!gartActBusy() && _skV()) { const b = gardenSkyBeside(_gw.px, _gw.py); if (b.length) rows.unshift(...b); } } catch (e) { /* as it was */ } return rows; }; }   // eslint-disable-line no-func-assign
 /** When the free camera is already pointing at the stars: a small button to stay there and draw. */
 function _skButton() {
-  const K = _skV(), box = _wdBox(), want = !!(K && box && !_sk.ui && !K.gazing && _skNight() && !Vale3D.cine && K.seen && K.top && K.top() > .5 && K.wet < .5); if (!want) { if (_sk.btn) _sk.btn.hidden = true; return; }
+  const K = _skV(), box = _wdBox(), want = !!(K && box && !_sk.ui && !K.gazing && _skNight() && !Vale3D.cine && !(typeof _evUp === 'function' && _evUp()) && K.seen && K.top && K.top() > .5 && K.wet < .5); if (!want) { if (_sk.btn) _sk.btn.hidden = true; return; }
   if (!_sk.btn || _sk.btn.parentNode !== box) { if (_sk.btn) _sk.btn.remove(); _sk.btn = _skBtn('star', 'Look at the stars', () => { const V = Vale3D, d = new V.THREE.Vector3(); V.stage.camera.getWorldDirection(d); gardenSkyOpen('stand', { az: Math.atan2(d.x, -d.z) * 180 / Math.PI, alt: Math.max(18, Math.asin(d.y) * 180 / Math.PI) }); }); _sk.btn.classList.add('sky-float'); box.appendChild(_sk.btn); } _sk.btn.hidden = false;
 }

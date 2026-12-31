@@ -594,3 +594,13 @@ app supplies adapters: file or app storage, the cloud folder or a cloud API,
 the secret store (an OS keychain), the sign-in redirect (custom scheme), and
 `fetch`. `tests/sync-portable.test.mjs` and `tests/accounts-core.test.mjs`
 keep them pure. What is stored where, for users: [../PRIVACY.md](../PRIVACY.md).
+
+## One computer updated first (the garden's layout)
+
+A garden change names the layout it was made on (`gw`). When one computer is on a newer layout than the other, garden changes wait on both sides (`gardenHeld`, state `waiting`); tasks and all the rest go on as usual, and the sync rests in between (`heldLook`). Once the second computer is updated and its garden has moved:
+
+- What it has that the other lacks fills the gaps there.
+- What it changed meanwhile and the other had not seen (`gardenPlayedOn`) is told as a new change: values, and plants and things taken away. If the other changed the same value later, that one stays. Places (`@xy`, a turn, what lies in the bag) are of the old layout and are never told on.
+- What waited of the earlier layout from a computer that has moved since is settled (`settleHeld`): a plant or a thing taken away goes here too, the rest is known by now, and the waiting ends.
+
+Up to 4.11.6 a thing removed or a plant harvested on the older computer stayed on the newer one, a changed value was lost, and the newer one said `waiting` for good.
