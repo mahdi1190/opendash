@@ -185,7 +185,7 @@ window.GardenNative = (function () {
     s.wake = () => { if (s.dead) return; if (document.hidden) { cancelAnimationFrame(asked); asked = 0; if (s.letGo) s.letGo(); } else { last = 0; ask(); } };
     s.rest = () => { cancelAnimationFrame(asked); asked = 0; gardenEveryEnd(s.goOnT); }; document.addEventListener('visibilitychange', s.wake); ask();
     /* (a page long out of sight has its timers woken once a minute; what a friend sends still arrives, so that wakes it too: _glhEvent) */
-    let was = 0; const on = _gw.goOnHeard = () => { gardenBeat(); const now = performance.now(), gone = (now - was) / 1000; was = now; if (s.dead) { gardenEveryEnd(s.goOnT); if (_gw.goOnHeard === on) _gw.goOnHeard = null; return; } if (document.hidden && s.ready || s.away) { try { goOn(s, gone); } catch (e) { if (!s.away) console.error('[garden] going on for a friend:', e); } } }; s.goOnT = gardenEvery(on, 200);
+    let was = 0; const on = _gw.goOnHeard = () => { gardenBeat(); const now = performance.now(), gone = (now - was) / 1000; was = now; if (s.dead) { gardenEveryEnd(s.goOnT); if (_gw.goOnHeard === on) _gw.goOnHeard = null; return; } if (document.hidden && s.ready || s.away && !s.ready) { try { goOn(s, gone); } catch (e) { if (!s.away) console.error('[garden] going on for a friend:', e); } } }; s.goOnT = gardenEvery(on, 200);
   }
 
   /* ---------- the garden changed ---------- */
@@ -275,6 +275,10 @@ window.GardenNative = (function () {
       setTimeout(next, 0);
     }; setTimeout(next, 0);
   }
+  /** The first turns of play ask everything for the first time, all at once: a sixth of a second in one picture. They are played behind the card, and it goes when a turn is as long as any other, or after not quite half a second. */
+  function settled(s, mine, then) {
+    s.ready = true; clearTimeout(s.slowTimer); let n = 0, last = performance.now(); const t0 = last, look = () => { if (!mine()) return; const now = performance.now(), d = now - last; last = now; if (++n > 2 && (d < 60 || now - t0 > 400)) then(); else requestAnimationFrame(look); }; requestAnimationFrame(look);
+  }
   /** The card in the middle while it opens, or when it cannot: a few plain words, and what to do. */
   function card(s, text, buttons) {
     const el = s.card || (s.card = document.createElement('div')); if (!el.isConnected) { el.className = 'gd-renderer-preparing'; el.setAttribute('role', 'status'); el.style.cssText = 'display:block !important;visibility:visible !important;opacity:1 !important;pointer-events:auto !important;z-index:70'; s.box.appendChild(el); }   // (over whatever a room, the cinema or the photo mode hides)
@@ -300,8 +304,8 @@ window.GardenNative = (function () {
       if (!cardThere()) { if (performance.now() - asked > 150000) { if (typeof gardenPlayNote === 'function') gardenPlayNote('gl', { is: 'none', ms: Math.round(performance.now() - t0) }); trouble(why); } else s.againT = setTimeout(go, 4000); return; }
       s.presentationKey = null; GardenVale3D.load().catch(() => {}); sync(s.model);
       GardenVale3D.attach(s).then(shown => {
-        if (!mine() || !shown) return; clearTimeout(s.slowTimer); s.away = false; s.box.classList.remove('gd-away'); s.ready = s.played = true; s.host.style.visibility = ''; if (s.card) s.card.remove(); if (!s.hands) { bindInput(s); _gwBuildCamUi(s.box); } if (!document.activeElement || document.activeElement === document.body) s.box.focus({ preventScroll: true });
-        if (typeof gardenPlayNote === 'function') gardenPlayNote('gl', { is: 'back', ms: Math.round(performance.now() - t0) });
+        if (!mine() || !shown) return; settled(s, mine, () => { s.away = false; s.box.classList.remove('gd-away'); s.played = true; s.host.style.visibility = ''; if (s.card) s.card.remove(); if (!s.hands) { bindInput(s); _gwBuildCamUi(s.box); } if (!document.activeElement || document.activeElement === document.body) s.box.focus({ preventScroll: true });
+        if (typeof gardenPlayNote === 'function') gardenPlayNote('gl', { is: 'back', ms: Math.round(performance.now() - t0) }); });
       });
     }; s.againT = setTimeout(go, 1500);
   }
@@ -330,7 +334,7 @@ window.GardenNative = (function () {
         s.resize = new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (!s.dead && w && h && !inRoom()) s.world.resize(w, h); }); s.resize.observe(box);
         warm(s, () => GardenVale3D.attach(s).then(shown => {
           if (s.dead || !shown) return;   // (what went wrong is on the card already: trouble)
-          bindInput(s); _gwBuildCamUi(box); s.ready = s.played = true; clearTimeout(s.slowTimer); s.loadMs = performance.now() - s.started; host.style.visibility = ''; s.card.remove(); box.focus({ preventScroll: true });
+          settled(s, () => !s.dead && live === s && !s.away, () => { bindInput(s); _gwBuildCamUi(box); s.played = true; s.loadMs = performance.now() - s.started; host.style.visibility = ''; s.card.remove(); box.focus({ preventScroll: true }); });
         }));
       } catch (error) { console.error('[garden]', error); trouble(error && error.message || error); }
     }, 0);
