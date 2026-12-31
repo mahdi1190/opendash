@@ -10,6 +10,18 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.10] - 2027-01-01
+
+### Fixed
+- **The camera beside tall houses and in narrow lanes** stays up and shows you through the round window. It no longer drops down behind your head.
+- **The camera at rest stays at rest** while you stand still, also when you have tilted it low.
+- **Going down a stair, a well or the lift**: the screen is dark for a moment only, not up to two seconds, and no longer stops.
+- **The camera under an arch or a gateway** no longer looks at you through the stone.
+- **An error in the background** when somebody left a garden while it was still opening is gone.
+- **Coming and going as often as you like**: after about twelve visits in an hour nobody could get in for a quarter of an hour. The host now keeps the way in open for a few minutes. If the limit is reached all the same, both of you are told, and the friend walks in without doing anything.
+- **Joining a friend on a bad line**: a knock that is lost on the way is sent again at once, and the page says it is still connecting.
+- **Whoever leads you in a street scene** walks at the same pace on both screens.
+
 ## [4.11.9] - 2026-12-31
 
 ### Fixed
