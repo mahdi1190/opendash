@@ -10,6 +10,7 @@
    The lens goes out of the way first (92-cam-open.js, 92-cam-pick.js). It is so in a scene at a door too (V.shot): an awning over the way does not lie across your face.
      V.hidden(p)   over 0: the window is wanted (a room of a story says 0)      V.holeAt()   lays the window, once a picture, after the lens
      V.holeOver(x, y, z)   0 to 1: how much of a floor over your head, at that place, the window has taken away. Who stands or sits on it goes with it (the upper deck of a ship), nobody hangs in the air
+     V.passes(node, ...parts)   a thing that drives: it goes thin while it is between the lens and you
      V.seen  { on, hid, cov, open, k }   on: false leaves everything to the old ways;  hid / cov: how many of the six are out of sight / have something before them
    ============================================================ */
 {
@@ -89,4 +90,19 @@ V.holeAt = () => {
   roof += ((typeof gardenBuildOn === 'function' && gardenBuildOn() ? 2.4 : under ? 1 : 0) /* (building: the ground all round you, not only yourself) */ - roof) * (1 - Math.exp(-dt * 3)); const go = V.hidden(me) > 0 && !earthOnly(me); walls(me, dt, go || K.value > 0); K.value = clamp(K.value + (go ? dt / .22 : -dt / .6), 0, 1);
   const px = S.r.getPixelRatio() * (S.quality || 1), P = S.camera.projectionMatrix.elements; HP.set(me.x, me.y + .72, me.z).applyMatrix4(S.camera.matrixWorldInverse); const d = Math.max(.3, -HP.z); H.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, Math.min(S.h * px * (.46 + .34 * roof), WIDE * (1 + .9 * roof) * P[5] * S.h * px / 2 / d));
 };
+/* WHAT DRIVES BETWEEN THE LENS AND YOU (a tram, a train, a cart, a boat) is as long as the picture is wide: the round window would leave you a hole in a wall that rushes by. So all of it goes thin while it is
+   between you, a fifth of a second before it comes and until it has passed. Never what you are in or on yourself. V.passes(node, ...): said once by whoever makes a thing that drives; the first leads, the others are parts of it that keep its pace. */
+const PASS = new Map(), pI = new THREE.Matrix4(), pM = new THREE.Matrix4(), pB = new THREE.Box3(), pa = new THREE.Vector3(), pb = new THREE.Vector3(), po = new THREE.Vector3();
+V.passes = (n, ...more) => { if (n) PASS.set(n, { all: [n, ...more.filter(Boolean)], k: 0, box: null, t: -9, x: null, z: 0, vx: 0, vz: 0 }); };
+const boxOf = (n, r) => { r.t = V.t; n.updateWorldMatrix(true, true); pI.copy(n.matrixWorld).invert(); const B = new THREE.Box3(), go = (o) => { if (!o.visible || o.isSkinnedMesh) return; if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); B.union(pB.copy(o.geometry.boundingBox).applyMatrix4(pM.multiplyMatrices(pI, o.matrixWorld))); } for (const c of o.children) go(c); }; for (const o of r.all) { if (o !== n) o.updateWorldMatrix(true, true); go(o); } r.box = B.isEmpty() ? null : B; };
+const cuts = (b, p, q, m) => { let a = 0, z = 1; for (const n of ['x', 'y', 'z']) { const d = q[n] - p[n], lo = b.min[n] - m - p[n], hi = b.max[n] + m - p[n]; if (Math.abs(d) < 1e-6) { if (lo > 0 || hi < 0) return false; continue; } const u = Math.min(lo / d, hi / d), v = Math.max(lo / d, hi / d); a = Math.max(a, u); z = Math.min(z, v); if (a > z) return false; } return true; };
+V.parts.push({ name: 'passing', build() { for (const [n, r] of PASS) { let o = n; while (o.parent) o = o.parent; if (r.had && o !== S.scene) PASS.delete(n); } }, frame(dt) {
+  const me = U.uHead.value, c = S.camera.position, on = SN.on && V.playing && !V.underground && !(V.inside && V.inside.on) && (!V.cine || V.cine === VB.cine) && !(V.photo && V.photo.on);
+  for (const [n, r] of PASS) {
+    if (!n.parent) { if (r.had) { for (const o of r.all) V.melt.veil(o, 0); PASS.delete(n); } continue; } r.had = true; const p = n.position, near = on && n.visible && Math.min(Math.hypot(p.x - me.x, p.z - me.z), Math.hypot(p.x - c.x, p.z - c.z)) < 22; let hit = false;
+    if (near) { if (V.t > r.t + 3 || V.t < r.t) boxOf(n, r); const h = Math.min(.1, dt) || .016; if (r.x != null) { const q = 1 - Math.exp(-h * 8); r.vx += (clamp((p.x - r.x) / h, -20, 20) - r.vx) * q; r.vz += (clamp((p.z - r.z) / h, -20, 20) - r.vz) * q; } r.x = p.x; r.z = p.z;
+      if (r.box && Math.max(r.box.max.x - r.box.min.x, r.box.max.z - r.box.min.z) > 1.6) { n.updateWorldMatrix(true, false); pI.copy(n.matrixWorld).invert(); po.set(me.x, me.y + .7, me.z).applyMatrix4(pI); const B = r.box, mine = po.x > B.min.x - .1 && po.x < B.max.x + .1 && po.z > B.min.z - .1 && po.z < B.max.z + .1 && po.y > B.min.y; if (!mine) for (const t of [0, .2]) { pa.set(c.x - r.vx * t, c.y, c.z - r.vz * t).applyMatrix4(pI); for (const u of [.35, 1.15]) { pb.set(me.x - r.vx * t, me.y + u, me.z - r.vz * t).applyMatrix4(pI); if (cuts(B, pa, pb, .12)) { hit = true; break; } } if (hit) break; } } }
+    else { r.x = null; r.vx = r.vz = 0; } const k = clamp(r.k + (hit ? dt / .2 : -dt / .35), 0, 1); if (k !== r.k || k) { r.k = k; for (const o of r.all) V.melt.veil(o, k * .625); }
+  }
+} });
 }

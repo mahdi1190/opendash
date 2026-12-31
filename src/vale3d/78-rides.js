@@ -27,7 +27,7 @@ function make(kind, x, z) {
   const q = { kind, g: new THREE.Group(), yaw: null, roll: 0, gone: 0 }, bit = (seed, fn) => { const k = new Kit(seed); fn(k); return k; }, put = (k, s) => { const m = V.mesh(k); m.scale.setScalar(s); q.g.add(m); return m; };
   V.rideKit.job(function* () { if (/^ferry/.test(kind)) { const k = bit('ferry', deck); yield; if (q.dead) return; put(k, 1.15).rotation.y = Math.PI / 2; yield; if (!q.dead) q.man = who('ferryman', 'heron'); }
   else { let k = bit('carrier', body); yield; if (q.dead) return; put(k, CS); yield; k = bit('carrierw', wheels); yield; if (q.dead) return; q.w = put(k, CS); q.w.position.set(0, .4 * CS, -.25 * CS); yield; k = bit('collar', harness); if (q.dead) return; q.h = put(k, 1.15); q.h.position.set(0, .5, 1.72 + .2); yield; if (q.dead) return; q.pony = new V.Pet({ species: 'pony', name: 'carrier', size: 1.75 }); q.man = who('carter', 'badger'); } }, x, z);
-  S.actors.add(q.g); return q;
+  S.actors.add(q.g); V.passes(q.g); return q;
 }
 /** The board itself, laid for as long as somebody walks over it. */
 function board(q, at) { const on = at && at.foot && /^ferry/.test(q.kind); if (!on) { if (q.board) q.board.visible = false; return; } const g = gang(at), L = Math.hypot(g.d1 - g.d0 + .25, g.h1 - g.h0); if (!q.board || q.boardL !== L) { if (q.board) { q.g.remove(q.board); q.board.geometry && q.board.geometry.dispose(); } const k = new Kit('gangboard'); for (const s of [-1, 0, 1]) k.box(.2, .045, L, ['#85603f', '#946a45', '#755236'][s + 1], { x: s * .205, y: -.045, r: .008 }); for (let i = 1, n = Math.max(2, Math.round(L / .3)); i < n; i++) k.box(.56, .025, .04, '#5d4630', { y: 0, z: -L / 2 + L * i / n }); q.board = V.mesh(k); q.boardL = L; q.g.add(q.board); q.board.rotation.order = 'YXZ'; }
