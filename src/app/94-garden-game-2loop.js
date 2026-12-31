@@ -275,9 +275,9 @@ window.GardenNative = (function () {
       setTimeout(next, 0);
     }; setTimeout(next, 0);
   }
-  /** The first turns of play ask everything for the first time, all at once: a sixth of a second in one picture. They are played behind the card, and it goes when a turn is as long as any other, after four at the most. */
+  /** The first turns of play ask everything for the first time, all at once: a sixth of a second in one picture. They are played behind the card, and it goes when a turn is as long as any other, or after not quite half a second. */
   function settled(s, mine, then) {
-    s.ready = true; clearTimeout(s.slowTimer); let n = 0, last = performance.now(); const look = () => { if (!mine()) return; const now = performance.now(), d = now - last; last = now; if (++n > 2 && d < 60 || n > 5) then(); else requestAnimationFrame(look); }; requestAnimationFrame(look);
+    s.ready = true; clearTimeout(s.slowTimer); let n = 0, last = performance.now(); const t0 = last, look = () => { if (!mine()) return; const now = performance.now(), d = now - last; last = now; if (++n > 2 && (d < 60 || now - t0 > 400)) then(); else requestAnimationFrame(look); }; requestAnimationFrame(look);
   }
   /** The card in the middle while it opens, or when it cannot: a few plain words, and what to do. */
   function card(s, text, buttons) {
