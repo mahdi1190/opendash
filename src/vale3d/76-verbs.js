@@ -79,7 +79,7 @@ V.pose = (a, pose, secs) => { if (a === 'me' || a === LV.me) { V.act(pose, secs)
 /** Turn to look at a place for a moment (walking on ends it). */
 V.face = (a, x, y, secs) => { if (!isFinite(x + y)) return; a = a === 'me' ? LV.me : a; if (a) a._turnTo = { yaw: Math.atan2(x - a.root.position.x, y * ZS - a.root.position.z), until: V.t + (secs || 1) }; };
 /** A tool in your hand for a moment (what the game gave you comes back after). */
-V.lend = (id, secs) => { const a = LV.me, m = a && VB.tool(id); if (!m) return; LV.lent = { m, until: V.t + secs, a }; a.hold('R', m); };
+V.lend = (id, secs) => { const a = LV.me, m = a && VB.tool(id); if (!m) return; LV.lent = { m, until: V.t + secs, a, id }; a.hold('R', m); };
 /** Walk a body from a to b ([x, y] cells) in a timeline. o.face: the way it ends up facing. */
 V.stepWalk = (who, a, b, d, o) => { o = o || {}; let A0 = null; return { at: o.at, d, ease: 'lin', run: (k) => { if (!A0) A0 = typeof a === 'function' ? a() : a; const dx = b[0] - A0[0], dz = (b[1] - A0[1]) * ZS, l = Math.hypot(dx, dz), go = k < .98 && l > .04; V.drive(who, { x: lerp(A0[0], b[0], k), y: lerp(A0[1], b[1], k), yaw: (go || o.face == null) && l > .04 ? Math.atan2(dx, dz) : o.face, speed: go ? Math.min(3.4, l / d) : 0, pose: o.pose || 'idle' }); } }; };
 /* tools made here hang by their own weight: their tilt is set in the world, whatever the arm does */

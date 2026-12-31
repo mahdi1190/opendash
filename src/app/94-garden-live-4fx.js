@@ -338,9 +338,11 @@ function _gllFxStep(A, dt) {
 function _gllFxAttr(node, name, value) { if (node.getAttribute(name) !== value) node.setAttribute(name, value); }
 /* ---------- hands at work ----------
    What your hands do for a moment (a pick, a pour, a throw) your friend sees too, whether you stand or walk, and whether or not it changes the garden. */
-const _GLH_HANDS = /^(pick|water|dig|scoop|hurl|punt|reach|kneel|setdown|drink|cheer|point|show|argue|dance|evup|evsing)$/, _glHand = { k: '', till: 0 };
+const _glHand = { k: '', till: 0, end: 0 };
+/** Any pose a body has is one your friend can see: the poses say it themselves, nothing is listed here. */
+function gardenPoseKnown(p) { if (!/^[a-z][a-z0-9-]{1,19}$/.test(p) || p === 'idle') return false; const V = typeof window !== 'undefined' && window.Vale3D, n = V && V.POSES && V.poseName ? V.poseName(p) : null; return n == null ? /^(pick|water|dig|scoop|hurl|punt|reach|kneel|setdown)$/.test(p) : n !== 'idle' && Object.prototype.hasOwnProperty.call(V.POSES, n); }
 function gardenHandsTell(pose, ms) {
-  if (!_GLH_HANDS.test(pose) || !coLinked()) return; const now = performance.now(), held = ms < 400; if (held) ms = 1600;   /* (given afresh every picture, a dance or a song: told every second and a bit) */ ms = Math.round(Math.max(200, Math.min(3000, ms)) / 20) * 20; if (_glHand.k === pose && now < _glHand.till) return;   // (one that is asked for again and again is one stroke)
-  _glHand.k = pose; _glHand.till = now + (held ? 1300 : Math.min(ms, 900) * .8); coBoth('hand', (_ow.role === 'guest' ? _glv.w || 0 : 0) + '.' + pose + '.' + ms);
+  if (!coLinked() || ms < 400 || !gardenPoseKnown(pose)) return;   /* (given afresh every picture, a dance or a song: that is a held pose, and the body itself says it, bodySay in 75-live.js) */ const now = performance.now(); ms = Math.round(Math.max(200, Math.min(3000, ms)) / 20) * 20; if (_glHand.k === pose && now < _glHand.till) return;   // (one that is asked for again and again is one stroke)
+  _glHand.k = pose; _glHand.till = now + Math.min(ms, 900) * .8; _glHand.end = now + ms; coBoth('hand', (_ow.role === 'guest' ? _glv.w || 0 : 0) + '.' + pose + '.' + ms);
 }
-coBothOn('hand', (v, row) => { const m = /^(\d)\.([a-z]+)\.(\d{3,4})$/.exec(v), w = m ? Number(m[1]) : -1; if (!m || row.w !== w || !_GLH_HANDS.test(m[2]) || Number(m[3]) > 3000) return; const A = _gll.actors.get(w); if (A && !A.me && !A.away) _gllPose(A, m[2], Number(m[3])); });
+coBothOn('hand', (v, row) => { const m = /^(\d)\.([a-z][a-z0-9-]*)\.(\d{3,4})$/.exec(v), w = m ? Number(m[1]) : -1; if (!m || row.w !== w || !gardenPoseKnown(m[2]) || Number(m[3]) > 3000) return; const A = _gll.actors.get(w); if (A && !A.me && !A.away) _gllPose(A, m[2], Number(m[3])); });
