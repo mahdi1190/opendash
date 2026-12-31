@@ -38,7 +38,7 @@ function sweep(age) {
 /** The list's corners as a program wants them, or null when it asks for something that is not in it. */
 V.jointFor = (p, prog) => {
   if (p.prog === prog) return p.vao; let v = p.vaos.get(prog); if (v === undefined) {
-    const T = prog.getAttributes(); v = null; if (Object.keys(T).every(k => T[k].location < 0 || p.buf[k] && T[k].locationSize === 1)) { const was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), arr = gl.getParameter(gl.ARRAY_BUFFER_BINDING); v = gl.createVertexArray(); gl.bindVertexArray(v); for (const a of p.A) { const t = T[a.k]; if (!t || t.location < 0) continue; gl.bindBuffer(gl.ARRAY_BUFFER, p.buf[a.k]); gl.enableVertexAttribArray(t.location); gl.vertexAttribPointer(t.location, a.size, a.out, a.norm, 0, 0); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ix); gl.bindVertexArray(was); gl.bindBuffer(gl.ARRAY_BUFFER, arr); } p.vaos.set(prog, v);
+    const T = prog.getAttributes(); v = null; if (Object.keys(T).every(k => T[k].location < 0 || p.buf[k] && T[k].locationSize === 1 || p.none.includes(k))) { const was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), arr = gl.getParameter(gl.ARRAY_BUFFER_BINDING); v = gl.createVertexArray(); gl.bindVertexArray(v); for (const a of p.A) { const t = T[a.k]; if (!t || t.location < 0) continue; gl.bindBuffer(gl.ARRAY_BUFFER, p.buf[a.k]); gl.enableVertexAttribArray(t.location); gl.vertexAttribPointer(t.location, a.size, a.out, a.norm, 0, 0); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ix); gl.bindVertexArray(was); gl.bindBuffer(gl.ARRAY_BUFFER, arr); } p.vaos.set(prog, v);
   } p.prog = prog; p.vao = v; return v;
 };
 /** One more for the next draw of this list. */
@@ -47,7 +47,7 @@ V.jointDraw = (p, info) => { mdr.multiDrawElementsWEBGL(4, p.counts, 0, 5125, p.
 /* ---------- writing down ---------- */
 /** How its lists lie on the card. */
 function read(L) {
-  const T = L.prog.getAttributes(), A = [], P = (i, q) => gl.getVertexAttrib(i, q); gl.bindVertexArray(L.vao); for (const k in T) { const i = T[k].location; if (i < 0) continue; if (!KNOWN.has(k) || T[k].locationSize !== 1 || !P(i, gl.VERTEX_ATTRIB_ARRAY_ENABLED) || P(i, gl.VERTEX_ATTRIB_ARRAY_INTEGER)) return null;
+  const T = L.prog.getAttributes(), A = [], none = A.none = [], P = (i, q) => gl.getVertexAttrib(i, q); gl.bindVertexArray(L.vao); for (const k in T) { const i = T[k].location; if (i < 0) continue; if (KNOWN.has(k) && L.g.attributes[k] === undefined && !P(i, gl.VERTEX_ATTRIB_ARRAY_ENABLED)) { none.push(k); continue; } /* (its program asks for a list it has not got: a house does not glow. It has none in the depot either, and the card gives the same nought) */ if (!KNOWN.has(k) || T[k].locationSize !== 1 || !P(i, gl.VERTEX_ATTRIB_ARRAY_ENABLED) || P(i, gl.VERTEX_ATTRIB_ARRAY_INTEGER)) return null;
     const size = P(i, gl.VERTEX_ATTRIB_ARRAY_SIZE), type = P(i, gl.VERTEX_ATTRIB_ARRAY_TYPE), norm = P(i, gl.VERTEX_ATTRIB_ARRAY_NORMALIZED), by = size * SIZE[type], st = P(i, gl.VERTEX_ATTRIB_ARRAY_STRIDE); if (st && st !== by || gl.getVertexAttribOffset(i, gl.VERTEX_ATTRIB_ARRAY_POINTER) || P(i, gl.VERTEX_ATTRIB_ARRAY_DIVISOR)) return null; A.push({ k, size, type, norm, by, to: by, out: type, src: P(i, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING) }); }
   return A.sort((a, b) => a.k < b.k ? -1 : 1);
 }
@@ -59,7 +59,7 @@ function step(q) {   // (true: done with it, one way or the other)
     /* (all of it in one go, from its first byte, and once only. Asked for piece by piece, Chrome gives back a wrong stretch of the memory it shares with the card, and takes somebody else's with it: wrong corners, or the whole page gone) */
     q.raw = new ArrayBuffer(nv * (12 + (q.n ? q.n.by : 0))); gl.bindBuffer(gl.COPY_READ_BUFFER, q.buf); gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, new Uint8Array(q.raw)); gl.deleteBuffer(q.buf); q.buf = null; return false; }
   const ni = L.ix.count, A = q.A, W = gl.COPY_WRITE_BUFFER;
-  if (!q.R) { const had = pages.length; q.R = room((q.here ? 'as ' : '') + A.map(a => a.k + a.size + a.out + (a.norm ? 'n' : '')).join(), A.map(a => ({ k: a.k, size: a.size, out: a.out, norm: a.norm, to: a.to })), nv, ni); if (!q.R) { J.state = 0; J.at = now + 900; N.refused++; drop(q); return true; } q.at = q.here ? nv : 0; q.ia = 0; if (pages.length !== had) return false; }
+  if (!q.R) { const had = pages.length; q.R = room((q.here ? 'as ' : '') + (A.none.length ? 'without ' + A.none.sort().join() + ' ' : '') + A.map(a => a.k + a.size + a.out + (a.norm ? 'n' : '')).join(), A.map(a => ({ k: a.k, size: a.size, out: a.out, norm: a.norm, to: a.to })), nv, ni); if (q.R) q.R[0].none = A.none; if (!q.R) { J.state = 0; J.at = now + 900; N.refused++; drop(q); return true; } q.at = q.here ? nv : 0; q.ia = 0; if (pages.length !== had) return false; }
   const [p, v, i0] = q.R;
   if (q.at < nv) {   // (some thousand corners a turn)
     const e = J.e, a0 = q.at, n = Math.min(PART, nv - a0), P = new Float32Array(q.raw, a0 * 12, n * 3); q.at += n; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; P[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } gl.bindBuffer(W, p.buf.position); gl.bufferSubData(W, (v + a0) * 12, P);
