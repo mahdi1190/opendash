@@ -80,7 +80,7 @@ function _wtOver(r) { if (r.overSaid || r.ph !== 'p' && !r.res) return; const L 
 /** The round's own row. */
 function _wtRound(id, q, mine) {
   const was = _with.R.get(id); if (!q) { if (was && was.in && !was.dead && was.world === _wtWorld()) was.lost = performance.now(); return was; }
-  const m = _WT_ROUND.exec(q.v || ''); if (!m) return null; let r = was;
+  const m = _WT_ROUND.exec(q.v || ''), k = _WT_ID.exec(id); if (!m || !k || !_with.K.has(k[1])) return null; let r = was;   // (a kind this version does not know, from a friend on a newer one: no line, no offer, no error)
   if (r && !r.dead && r.seed === q.n && r.world === _wtWorld()) { r.lost = 0; const ph = r.ph, st = r.start; if (m[1] === 'p' || ph === 'a') { r.ph = m[1]; r.start = Number(m[2]) || 0; } r.by = Number(m[3]); r.place = m[4]; if (r.ph === 'p' && (ph !== 'p' || Math.abs(st - r.start) > 5)) _wtEmit(r, 'go'); return r; }
   r = _wtMake(id, q.n, q.v); if (!r) return null; _with.R.set(id, r); _wtTick.on();
   for (const [t, row] of coAll('wt')) if (t.startsWith(id + '.' + r.tag + '.')) _wtPart(r, t.slice(id.length + r.tag.length + 2), row, (row.w || 0) === _wtMe());
