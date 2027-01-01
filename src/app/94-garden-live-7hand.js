@@ -34,6 +34,15 @@ coBothOn('mend', (v, r) => {
   const a = String(v).split(','), s = gardenDigSet(a[0]), i = Number(a[1]), A = _gll.actors.get(r.w); if (r.w === _gfsSlot() || !s || !A || !gardenFriendHere(A) || Math.hypot(A.x - _gw.px, A.y - _gw.py) > GMH.near || !gardenEnsure()) return; _ghm.from = r.w; _ghm.at = performance.now();
   const got = _gdigGlue(s, i), T = _gdig.table; if (T && T.set === s.id && T.again) T.again(i, `${withName(r.w)} fits a piece. ${s.lines[i] || ''}`); if (got) { gardenSfx(got === 'whole' ? 'digfind' : 'digfit'); if (got === 'whole') gardenToast(`${s.name}: whole again, for both of you`, { icon: 'sparkles' }); else if (!T) gardenToast(`${withName(r.w)} fitted a piece of ${s.name.toLowerCase()} for you both.`, { icon: 'sparkles' }); }
 });
+/* ---------- two brushes on one find, one scoop for both ----------
+   br.<cell>   how clean the find in that pit is (hundredths): each stroke of either of you counts, so two are done in half the time */
+coOn('br', { ok: (t, q) => q.n >= 0 && q.n <= 100, on: (t, r, mine) => { if (mine || !r) return; for (const p of gardenDigPits().values()) if (p.key.replace(',', '.') === t && p.phase === 'brush') { p.brush = Math.max(p.brush, r.n / 100); if (p.brush >= 1) { p.phase = 'lift'; gardenSfx('digclean'); } } } });
+function gardenBrushTwo(p, step) { const k = 'br.' + p.key.replace(',', '.'), v = Math.min(1, Math.max(p.brush, coLinked() ? coNum(k) / 100 : 0) + step); if (coLinked()) coSet(k, Math.round(v * 100), { ttl: 120 }); return v; }
+function gardenScoopShare(id, cm) { if (coLinked() && _gmhWith(_gw.px, _gw.py).length) coBoth('scoop', id + ',' + cm); }
+coBothOn('scoop', (v, r) => {
+  const a = String(v).split(','), d = gardenFishDef(a[0]), cm = Number(a[1]), A = _gll.actors.get(r.w); if (r.w === _gfsSlot() || !d || !(cm >= 0 && cm <= (d.cm ? d.cm[1] : 0)) || !A || Math.hypot(A.x - _gw.px, A.y - _gw.py) > GMH.near || !gardenEnsure()) return;
+  const q = gardenCatchFish({ def: d, cm }, { perfect: true }); if (q && q.ok) gardenToast(`${withName(r.w)} scooped up ${_gdA(d.name.toLowerCase())}. One for you too.`, { icon: 'fish' });
+});
 /* ---------- a fruit tree, shaken by two ----------
    One pair of hands brings down leaves and a windfall to look at. Two at the same tree within a few breaths bring the fruit down, for both, six trees a day. */
 const _ghs = { x: 0, y: 0, t: -1e9, w: -1 };

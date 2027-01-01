@@ -457,7 +457,7 @@ function _gwFishLand(res) {
 function _gwFishFinish() {
   const F = _gw.fishing, plan = F.plan;
   F.state = 'idle'; _gwFishClearFx(); _gwFishFocus(false);
-  if (plan.chest && typeof gardenChestLanded === 'function') { gardenChestLanded(plan); return; }
+  if (plan.chest && typeof gardenChestLanded === 'function') { gardenChestLanded(plan); if (F.res && F.res.mate != null) gardenWin({ game: 'fish-two', round: _gdUid('ft'), good: 1, won: true, with: [F.res.mate], tell: true }); return; }
   if (_gfsLostIt(F.fu)) { _gdpSay({ ok: false, msg: 'It slipped the hook.' }); return; }   // the host says it is not on your line: no catch
   _gfsSay('land', F.fu);
   const r = gardenCatchFish(plan, F.res || {});
