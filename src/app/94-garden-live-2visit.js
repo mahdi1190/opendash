@@ -107,7 +107,7 @@ function _glvTake(d) {
   if (!v || v.f !== _glv.fid || (v.ver || 0) < (_glv.ver || 0)) return;   // (an answer that left before the latest event)
   _glv.ver = v.ver || 0;
   const was = _glv.state, wasWhy = _glv.why, wasGen = _glv.gen, unseen = _glv.state === 'live' && _glv.seen === false;
-  _glv.state = v.state; _glv.why = v.why; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.seen = v.seen !== false; if (_glv.state !== 'live') { _glv.unseenAt = 0; _glv.hadSeen = false; } else if (_glv.seen) { _glv.unseenAt = 0; _glv.hadSeen = true; } else if (!_glv.unseenAt) _glv.unseenAt = _glv.hadSeen ? Date.now() : 1;   /* (never seen by them yet: said at once; a short gap later on is not worth a word) */ _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
+  _glv.state = v.state; _glv.why = v.why; _glv.next = Number(v.next) || 0; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.seen = v.seen !== false; if (_glv.state !== 'live') { _glv.unseenAt = 0; _glv.hadSeen = false; } else if (_glv.seen) { _glv.unseenAt = 0; _glv.hadSeen = true; } else if (!_glv.unseenAt) _glv.unseenAt = _glv.hadSeen ? Date.now() : 1;   /* (never seen by them yet: said at once; a short gap later on is not worth a word) */ _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
   if (wasGen != null && wasGen !== _glv.gen) _glvAmbientClear();
   if ((was === 'live' && _glv.state !== 'live' || wasWhy !== 'resume' && _glv.why === 'resume' || wasGen != null && wasGen !== _glv.gen) && typeof _gllPhotoReset === 'function') _gllPhotoReset();
   if (_glv.state === 'live' && _glv.why === 'resume') { if (wasWhy !== 'resume') _glv.resumeAt = Date.now(); } else _glv.resumeAt = 0;   // clock-ok: a brief drop is not worth a word
@@ -498,7 +498,8 @@ const _GLV_NOTES = Object.freeze({
   lost: 'The connection dropped. Trying again…',
   home: 'They sent you home for now. This is the garden as they last shared it.',
   budget: 'That is all the live play for today. This is the garden as they last shared it.',
-  rest: 'The relay is resting for a little while. This is the garden as they last shared it.',
+  rest: 'The relay is resting for a little while. It is tried again by itself. This is the garden as they last shared it.',
+  gate: 'There was a lot of coming and going, so the relay lets nobody new in for a while, a quarter of an hour at most. You do not have to do anything: you walk in by yourself when it opens. Until then, this is the garden as they last shared it.',
 });
 /** How you are here changed: the tag says so, and what your level reaches is worked out again. */
 function _glvHud() { if (typeof _gdvTouch === 'function') _gdvTouch(); }
