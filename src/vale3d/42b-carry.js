@@ -42,5 +42,7 @@ function thing(id) {
 }
 const tool0 = V.tool; V.tool = (id) => (typeof id === 'string' && id.startsWith('hd-') ? thing(id) : tool0(id));
 V.carryThing = (id) => !!def(id);
+/* What a thing in the hand is drawn with is asked for soon after the garden has opened: the first umbrella, or rod, was in nobody's hand for its first three seconds. */
+let soon = null; V.parts.push({ name: 'carry', build() { soon = null; }, frame() { if (soon === S.r || V.covered || !V.playing || !V.readySoon) return; soon = S.r; const g = new THREE.BoxGeometry(.01, .01, .01), n = g.attributes.position.count; for (const [k, w] of [['color', 3], ['glow', 1], ['aPat', 4], ['aC2', 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(n * w), w)); const m = new THREE.Mesh(g, mats.body); m.castShadow = true; V.readySoon(m); } });
 V.carryOf = (id, night) => { const h = id ? def(id) : null; return night ? (h && ART[h.art].lamp ? id : 'lantern') : h ? id : ''; };
 }
