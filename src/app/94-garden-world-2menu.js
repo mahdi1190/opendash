@@ -16,7 +16,7 @@
    ============================================================ */
 const GH_MENU = Object.freeze([
   ['Make and trade', [['bag', 'Bag', 'package', 'I'], ['shop', 'Shop', 'store'], ['basket', 'Market', 'shopping-basket'], ['craft', 'Crafting', 'hammer'], ['catch', 'Tackle', 'fish'], ['lands', 'Land', 'map-pin'], ['build', 'Build', 'house', 'B'], ['design', 'Plans', 'layers']]],
-  ['Look around', [['map', 'Map', 'map', 'M'], ['now', 'What now', 'compass', 'N'], ['journal', 'Journal', 'book-open', 'J'], ['photo', 'Photo', 'camera', 'P'], ['almanac', 'Notices', 'clipboard-list'], ['unlocks', 'Catalogue', 'award'], ['city', 'City book', 'landmark', 'L']]],
+  ['Look around', [['map', 'Map', 'map', 'M'], ['now', 'What now', 'compass', 'N'], ['journal', 'Journal', 'book-open', 'J'], ['photo', 'Photo', 'camera', 'P'], ['almanac', 'Notices', 'clipboard-list'], ['unlocks', 'Catalogue', 'award'], ['prizes', 'Prizes', 'gift'], ['city', 'City book', 'landmark', 'L']]],
   ['Play together', [['play', 'Games', 'gamepad-2'], ['friends', 'Friends', 'users'], ['tricks', 'Pet tricks', 'wand-sparkles'], ['emote', 'Moves', 'smile', 'Q']]],
 ]);
 /** Start or stop building. */
