@@ -15,7 +15,7 @@ const _shpDot = (t) => { t = String(t || '').trim(); return t && !/[.!?…]$/.te
 function shopPic(key) {
   const [k, id] = _shpId(key), V = window.Vale3D; switch (k) {
     case 'seed': return 'plant:' + id; case 'decor': case 'craft': return V && V.has && !V.has(id) && !(V.street && V.street.K[id]) ? '' : id; case 'crop': return 'crop:' + id; case 'bug': return 'bug:' + id; case 'fish': { const f = gardenFishParse(key); return f ? 'fish:' + f.id : ''; }
-    case 'honey': return 'honey'; case 'jar': return 'jar:jam'; case 'wear': return key;
+    case 'honey': return 'honey'; case 'jar': return 'jar:jam'; case 'wear': { const [r, n] = id.split('.'), e = VFT_RAIL[r] && VFT_RAIL[r].o[n], a = profileGet().avatar || {}; if (!e) return ''; const c = ['outer', 'dress', 'top', 'hat', 'bottom', 'shoes', 'tie', 'scarf'].find(q => q in e[1]); return key + (c && !e[1]._own && a[c + 'Col'] ? '.' + a[c + 'Col'] : ''); }   // (in your own colour, as it will be on you)
     case 'gear': { const d = gardenGearDef(id), t = d && ({ rod: 'rod', net: 'net' })[d.kind]; return t && V && V.tools && V.tools.includes(t) ? 'tool:' + t : ''; }
     case '': return id === 'fertiliser' ? 'sack' : id === 'honey' ? 'honey' : id === 'coin' ? 'coin' : V && V.tools && V.tools.includes(id) ? 'tool:' + id : ''; default: return '';
   }
@@ -40,7 +40,7 @@ const SHOP_WARES = {
   wear(id) {
     const [r, n] = id.split('.').map(Number), R = VFT_RAIL[r], o = R && R.o[n]; if (!o) return null; const e = Object.assign({}, o[1]), part = {}; if (e._own) part.topCol = e._own; if (e._c) { const [a, b] = e._c; Object.assign(part, { topCol: a, outerCol: a, dressCol: a, hatCol: a, bottomCol: b }); } for (const k in e) if (k[0] !== '_') part[k] = e[k]; if (part.top) { part.dress = 'none'; if (!part.pattern) part.pattern = 'none'; }
     const can = profileUnlockCtx(), old = profileGet().avatar, lock = Object.entries(part).map(([k, v]) => (v === 'none' ? '' : profileLockOf(k, v, can))).find(Boolean) || '', on = Object.entries(part).every(([k, v]) => old[k] === v);
-    return { key: 'wear:' + id, name: o[0], line: 'It costs nothing. You keep it on when you leave.', pic: 'wear:' + id, svg: null, price: null, why: lock, mine: false, worn: on, have: 0, most: 1, verb: on ? 'You have it on' : 'Wear it', free: true, wear: part, off: on, run: () => { const was = Object.assign({}, old); profileSet({ avatar: profileOutfitWear(old, Object.assign({}, old, part), (k, v) => !profileLockOf(k, v, can)) }); return { ok: true, msg: '', undo: () => { profileSet({ avatar: was }); return true; } }; } };
+    return { key: 'wear:' + id, name: o[0], line: 'It costs nothing. You keep it on when you leave.', pic: shopPic('wear:' + id), svg: null, price: null, why: lock, mine: false, worn: on, have: 0, most: 1, verb: on ? 'You have it on' : 'Wear it', free: true, wear: part, off: on, run: () => { const was = Object.assign({}, old); profileSet({ avatar: profileOutfitWear(old, Object.assign({}, old, part), (k, v) => !profileLockOf(k, v, can)) }); return { ok: true, msg: '', undo: () => { profileSet({ avatar: was }); return true; } }; } };
   },
 };
 function shopWare(key, mArg) { const [k, id] = _shpId(key), f = SHOP_WARES[k]; try { return f ? f(id, mArg || gardenModel()) : null; } catch (e) { console.error('[shop] ' + key, e); return null; } }

@@ -105,8 +105,8 @@ function shoot(q) {
 const give = (q, u) => { PIC.set(q.key, u); try { q.done(u); } catch (e) { /* that page is closed */ } };
 function pictures() {
   for (let i = want.length - 1; i >= 0; i--) { const q = want[i], p = PIC.get(q.key); if (p == null) continue; want.splice(i, 1); give(q, p); }
-  { const q = shots[0]; if (q && (q.P.every(p => p.isReady()) || performance.now() - q.t > 60000)) { const ms = V.mayTake('found picture', 4); if (ms) { const t9 = performance.now(); if (!V.meetSome || V.meetSome(q.P, ms)) { shots.shift(); try { shoot(q); } catch (e) { console.warn('[found picture]', q.kind, e); give(q, ''); } } V.took(t9); } return; } }
-  if (!picJob && shots.length < 6) { let i = want.findIndex(q => q.looked && q.lot === lot9); if (i < 0) i = want.findIndex(q => q.looked); if (i >= 0) { const q = want.splice(i, 1)[0]; picJob = { q, g: modelSteps(q.kind) }; } } if (!picJob) return; const ms = V.mayTake('found picture', 4); if (!ms) return;
+  { const q = shots[0]; if (q && (q.P.every(p => p.isReady()) || performance.now() - q.t > 60000)) { const ms = V.mayTake('found picture', 4) || (V.table && V.table.on ? 2 : 0); if (ms) { const t9 = performance.now(); if (!V.meetSome || V.meetSome(q.P, ms)) { shots.shift(); try { shoot(q); } catch (e) { console.warn('[found picture]', q.kind, e); give(q, ''); } } V.took(t9); } return; } }
+  if (!picJob && shots.length < 6) { let i = want.findIndex(q => q.looked && q.lot === lot9); if (i < 0) i = want.findIndex(q => q.looked); if (i >= 0) { const q = want.splice(i, 1)[0]; picJob = { q, g: modelSteps(q.kind) }; } } if (!picJob) return; const ms = V.mayTake('found picture', 4) || (V.table && V.table.on ? 2 : 0); if (!ms) return;   /* (somebody stands before a shelf: that comes first) */
   const t9 = performance.now(), J = picJob; try { do { const r = J.g.next(); if (r.done) { picJob = null; if (r.value) pose(J.q, r.value); else give(J.q, ''); break; } } while (performance.now() - t9 < ms); } catch (e) { picJob = null; console.warn('[found picture]', J.q.kind, e); give(J.q, ''); } V.took(t9);
 }
 /** Indoors the garden's parts rest: the page that furnishes a room asks for its pictures itself. */
