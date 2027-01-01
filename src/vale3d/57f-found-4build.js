@@ -95,7 +95,7 @@ function onStage(fn) {
   U.uSnow.value = 0; U.uNight.value = 0; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NoToneMapping; R.setRenderTarget(P9.rt); try { return fn(R); } finally { R.setRenderTarget(was); R.setClearColor(col, al); R.shadowMap.autoUpdate = auto; R.toneMapping = tm; U.uSnow.value = sn; U.uNight.value = nt; }
 }
 /** Its programs are asked for first, and it waits for them to one side: drawn at once, each new surface stopped the garden for a tenth of a second. */
-function pose(q, g) { P9 = P9 || stageP(); q.g = g; q.t = performance.now(); g.updateMatrixWorld(true); q.P = onStage(R => { P9.s.add(g); R.compile(P9.s, P9.c); g.removeFromParent(); return R.info.programs.filter(p => !p.isReady()); }); shots.push(q); }
+function pose(q, g) { P9 = P9 || stageP(); q.g = g; q.t = performance.now(); g.updateMatrixWorld(true); q.P = onStage(R => { P9.s.add(g); R.compile(P9.s, P9.c); g.removeFromParent(); return V.programsOf(R, g); }); shots.push(q); }
 function shoot(q) {
   const g = q.g, N = NP, A9 = g.userData.actor3, sh9 = g.userData.shot, px = new Uint8Array(N * N * 4); P9.s.add(g); { const r0 = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).length() / 2; if (r0 > 0 && r0 < 1.6) { g.scale.multiplyScalar(1.6 / r0); g.updateMatrixWorld(true); } }   /* (what comes close to a lens turns thin and pale: small things are photographed large) */
   const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), r = Math.max(.12, b.getSize(new THREE.Vector3()).length() / 2); P9.c.position.set(c.x + r * 1.9, c.y + r * 1.75, c.z + r * 4.2); P9.c.near = r * .5; P9.c.far = r * 12; P9.c.lookAt(c); P9.c.updateProjectionMatrix(); P9.c.updateMatrixWorld(true);
@@ -114,6 +114,8 @@ function pictures() {
   if (!picJob && shots.length < 12) { const may = (q) => q.looked && !doing.has(q.key); let i = want.findIndex(q => may(q) && q.lot === lot9); if (i < 0) i = want.findIndex(q => may(q) && q.lot >= 0); if (i < 0) i = want.findIndex(may); if (i >= 0) { const q = want.splice(i, 1)[0]; doing.add(q.key); picJob = { q, g: modelSteps(q.kind) }; } } if (!picJob) return; const ms = V.mayTake('found picture', 4) || (V.table && V.table.on ? 2 : 0); if (!ms) return;   /* (somebody stands before a shelf: that comes first) */
   const t9 = performance.now(), J = picJob; try { do { const r = J.g.next(); if (r.done) { picJob = null; if (r.value) pose(J.q, r.value); else give(J.q, ''); break; } } while (performance.now() - t9 < ms); } catch (e) { picJob = null; console.warn('[found picture]', J.q.kind, e); give(J.q, ''); } V.took(t9);
 }
+/** Where the pictures are just now, for whoever looks for a slow one. */
+FOUND.pictureState = () => ({ asked: want.length, notLooked: want.filter(q => !q.looked).length, making: picJob ? picJob.q.key : '', waiting: shots.map(q => [q.key, q.P.filter(p => !p.isReady()).length, Math.round(performance.now() - q.t)]), have: PIC.size });
 /** Indoors the garden's parts rest: the page that furnishes a room asks for its pictures itself. */
 FOUND.pictures = () => { if (V.inside && V.inside.on && (want.length || shots.length || picJob)) pictures(); };
 V.parts.push({ name: 'found build', build() { D9.clear(); stakes.clear(); HID.clear(); WILD.clear(); gone = []; clearJob = turfJob = null; landDue = .5; P9 = null; picJob = null; shots.length = 0; doing.clear(); str9 = null; matOf.clear(); }, frame() {
