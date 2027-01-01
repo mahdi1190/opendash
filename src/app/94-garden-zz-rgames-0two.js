@@ -87,7 +87,5 @@ function _rgtFrame(T, g, now, dt) {
   if (T.state === 'count') _rgtCounting(T, g); if (T.two) { _rgtSay(T, now); _rgtDraw(T, g, dt); } if (now - (T.twoAt || 0) < 220) return; T.twoAt = now; if (T.two) { _rgtStrip(T); _rgtEnd(T); }
   if (T.state === 'card' && !T.two && T.cardKey != null) { const f = withNear(), on = f && withFind('rg', T.row.id); if (T.cardKey !== f + '|' + (on ? on.tag + on.ph : '')) _rgsStart(T); } else if (T.state === 'end' && !T.two) { const b = T.el.querySelector('[data-a="again"]'), q = b && _rgtAgain(T); if (b && b.textContent !== q.label) { b.textContent = q.label; const al = T.el.querySelector('[data-a="alone"]'); if (al) al.hidden = !q.two; } const on = !T.next && withFind('rg', T.row.id); if (on && on.others().some(_rgtBusy)) T.next = on; }
 }
-/** Played with a friend: once a day for each game, on top of the rest, out of the same day's purse. */
-function _rgtPay(T) {
-  if (!T.two || !_rgtOthers(T).length) return 0; let c = 0; try { const key = 'vn.' + _gdToday() + '.rg' + T.row.id.replace(/[^a-z0-9]/g, '') + '.2', led = _gdG().led; if (!led[key]) { c = Math.max(0, Math.min(VN.dayCap - vnCoinsToday(), 4)); led[key] = { d: _gdToday(), k: 'pl', c, x: 0, n: 1, w: 'room game' }; gpPay(T.row.name.toLowerCase() + ', together', { xp: 2 }); _gdSave(); gardenTickSoon(); } } catch (e) { c = 0; } return c;
-}
+/** The slots of the others who really played this round: through with it, or at it with something done. */
+function _rgtWith(T) { return T.two ? _rgtOthers(T).filter(q => q.st === 'done' || q.st === 'in' && q.here && _rgtRead(q.live).n > -1).map(q => q.w) : []; }
