@@ -42,7 +42,7 @@
 :is(.vf-btn, .vf-hit):focus-visible { outline: max(2px, calc(var(--fu) * .17)) solid var(--f-cream); outline-offset: max(2px, calc(var(--fu) * .14)); }
 .vf-key { flex: none; display: inline-grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 .38em; box-sizing: border-box; border-radius: .38em; font: 600 calc(var(--fu) * .8)/1 var(--f-text); color: inherit; box-shadow: inset 0 0 0 max(1px, calc(var(--fu) * .08)) currentColor; opacity: .85; }
 /* ---------- the tag: paper on a string; a price, a name, a number ---------- */
-.vf-tag { position: relative; display: inline-flex; align-items: center; gap: .28em; box-sizing: border-box; min-height: 1.75em; padding: .16em .62em .08em 1.25em; font: 400 calc(var(--fu) * 1.06)/1.1 var(--f-sign); color: var(--f-ink); white-space: nowrap; filter: drop-shadow(0 calc(var(--fu) * .1) calc(var(--fu) * .12) rgba(8, 18, 32, .45)); }
+.vf-tag { position: relative; display: inline-flex; align-items: center; gap: .28em; box-sizing: border-box; min-height: 1.75em; padding: .16em .62em .08em 1.25em; font: 400 calc(var(--fu) * 1.06)/1.1 var(--f-sign); color: var(--f-ink); white-space: nowrap; }
 .vf-tag::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at .68em 50%, rgba(20, 38, 60, .8) 0 .15em, #c3ae80 .2em .28em, var(--f-paper) .34em); clip-path: polygon(.55em 0, 100% 0, 100% 100%, .55em 100%, 0 68%, 0 32%); }
 .vf-tag.is-deal { color: #fff; } .vf-tag.is-deal::before { background: radial-gradient(circle at .68em 50%, rgba(20, 10, 10, .8) 0 .15em, #7d2418 .2em .28em, var(--f-red) .34em); }
 .vf-tag.is-dear { color: var(--f-red); }
@@ -58,5 +58,5 @@
 @media (prefers-reduced-motion: reduce) { .vf-btn { transition: none; } }
 /* ---------- the picture of a thing: it stands on the lower edge; its shape in shadow until it is there ---------- */
 .vf-pic { display: grid; place-items: end center; width: 100%; aspect-ratio: 1; pointer-events: none; } .vf-pic > * { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; } .vf-pic svg { overflow: visible; }
-.vf-pic.is-dark > svg { filter: brightness(0) blur(1px); opacity: .28; } .vf-pic.is-flat { padding: 8%; box-sizing: border-box; }
+.vf-pic.is-dark > svg { filter: brightness(0); opacity: .2; } .vf-pic.is-flat { padding: 8%; box-sizing: border-box; }
 .vf-fly { position: fixed; z-index: 9999; margin: 0; pointer-events: none; aspect-ratio: auto; } .vf-fly.vf-coin { box-shadow: inset 0 0 0 2px var(--f-brass-lo), inset 0 0 0 4px rgba(255, 236, 170, .75), 0 3px 6px rgba(8, 18, 32, .4); }
