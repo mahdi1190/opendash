@@ -1,58 +1,42 @@
-/* TALK (team PEOPLE): what is said stands by whoever says it, your answers by you. Plain for now: its colours and lettering are to be those of the new kit. */
+/* TALK (team PEOPLE): what is said stands by whoever says it, your answers by you. Colours, lettering and measure are the shared kit's (99zz-garden-zzface.css): navy is theirs, verdigris is yours. */
 .gd-stagebox > .wd-talk.tkw.tkw { position: absolute; inset: 0; left: 0; bottom: 0; transform: none; width: auto; max-width: none; padding: 0; margin: 0; display: block !important; background: none; border: 0; border-radius: 0; box-shadow: none; animation: none; pointer-events: none; z-index: 46; }
-.tkw .wd-talk-art, .tkw .wd-talk-n, .tkw .wd-talk-go { display: none !important; }
+.tkw .wd-talk-art, .tkw .wd-talk-in > .wd-talk-n, .tkw .wd-talk-in > .wd-talk-go { display: none !important; }
 .tkw .wd-talk-in { position: absolute; left: 0; right: 0; bottom: 0; }
 .tkw .wd-talk-t.wd-talk-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
-.tkw.tk-big .wd-talk-t.wd-talk-t { position: static; width: auto; height: auto; clip-path: none; padding: 14px 8% 20px; text-align: center; font: 600 27px/1.35 Inter, system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000, 0 0 12px #000; }
-.tk-lay { position: absolute; inset: 0; pointer-events: none; z-index: 46; overflow: hidden; contain: layout; --tk-paper: #fffaf0; --tk-ink: #2a2018; --tk-line: #2a2018; }
+.tkw.tk-big .wd-talk-t.wd-talk-t { position: static; width: auto; height: auto; clip-path: none; padding: calc(var(--fu) * .8) 8% calc(var(--fu) * 1.2); text-align: center; font: 600 calc(var(--fu) * 1.8)/1.35 var(--f-text); color: #fff; text-shadow: 0 1px 3px #000, 0 0 12px #000; }
+.tk-lay { position: absolute; inset: 0; pointer-events: none; z-index: 46; overflow: hidden; contain: layout; }
 .gd-stagebox.gd-native-indoor.gd-native-indoor.gd-native-indoor > .tk-lay { display: block !important; }
-.tk-b { position: absolute; left: 0; top: 0; width: max-content; max-width: min(370px, 44vw); padding: 11px 17px 12px; border-radius: 20px; background: var(--tk-paper); color: var(--tk-ink); box-shadow: 0 2px 0 rgba(30, 20, 10, .28), 0 8px 22px rgba(20, 12, 6, .26); font: 600 19px/1.34 Inter, system-ui, sans-serif; text-wrap: pretty; will-change: transform; animation: tk-in .16s ease-out; }
+.tk-b.tk-b { position: absolute; left: 0; top: 0; max-width: min(calc(var(--fu) * 23), 44vw); will-change: transform; animation: tk-in .16s ease-out; }
 .tk-b p { margin: 0; }
-.tk-b::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -9px; width: 16px; height: 16px; margin-left: -8px; background: inherit; transform: rotate(45deg) skew(12deg, 12deg); border-radius: 0 0 4px 0; z-index: -1; }
-.tk-b.is-old { opacity: .72; font-size: 15px; padding: 7px 13px; transition: opacity .2s; }
-.tk-b.is-old::after { display: none; }
-.tk-b.is-gone { opacity: 0; transition: opacity .22s; }
-.tk-b.is-me, .tk-b.is-pal { background: #24384a; color: #fdf7ea; font-weight: 500; }
-.tk-b.is-pal { background: #5b3350; }
-.tk-b.is-low { background: #efe6d2; font-style: italic; font-weight: 500; }
-.tk-b.is-paper { background: #fdf3d3; border-radius: 3px; font: 500 20px/1.45 "Segoe Print", "Ink Free", "Bradley Hand", cursive; max-width: min(430px, 50vw); padding: 18px 22px; transform-origin: 50% 100%; }
+.tk-b.is-old { opacity: .8; font-size: calc(var(--fu) * 1.02); padding: calc(var(--fu) * .5) calc(var(--fu) * .9); transition: opacity .2s; }
+.tk-b.is-old::after, .tk-b.is-old > b { display: none; }
+.tk-b.is-gone { opacity: 0 !important; transition: opacity .22s; }
+.tk-b.is-low { --e: var(--f-navy-lo); font-style: italic; }
+.tk-b.is-paper { --e: var(--f-paper); color: var(--f-ink); border-radius: calc(var(--fu) * .2); font: 500 calc(var(--fu) * 1.25)/1.5 "Segoe Print", "Ink Free", "Bradley Hand", cursive; max-width: min(calc(var(--fu) * 28), 52vw); padding: calc(var(--fu) * 1.1) calc(var(--fu) * 1.5); }
 .tk-b.is-paper::after { display: none; }
 .tk-w { opacity: 0; animation: tk-w .12s linear forwards; }
-.tk-ans { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; width: max-content; max-width: min(380px, 46vw); }
-.tk-a { pointer-events: auto; display: flex; align-items: baseline; gap: 10px; padding: 7px 15px 8px 9px; border: 0; border-radius: 15px; background: rgba(36, 56, 74, .9); color: #fdf7ea; text-align: left; font: 500 18px/1.3 "Segoe Print", "Ink Free", "Bradley Hand", Inter, cursive; cursor: pointer; box-shadow: 0 4px 14px rgba(10, 14, 20, .3); animation: tk-in .18s ease-out backwards; animation-delay: calc(var(--n, 0) * 60ms); transition: transform .1s, background .1s; }
-.tk-a b { flex: none; min-width: 23px; height: 23px; border-radius: 7px; background: #fdf7ea; color: #24384a; font: 700 14px/23px Inter, system-ui, sans-serif; text-align: center; }
-.tk-a:hover, .tk-a:focus-visible, .tk-a:focus { background: #16577a; transform: translateX(4px); outline: none; }
-.tk-a:focus-visible { box-shadow: 0 0 0 3px #ffd977; }
-.tk-a:disabled { opacity: .35; cursor: default; }
-.tk-a.is-picked:disabled { opacity: 1; background: #16577a; }
-.tk-wait { margin: 0; padding: 4px 11px; border-radius: 10px; background: rgba(20, 28, 36, .78); color: #fdf7ea; font: 500 14px/1.4 Inter, system-ui, sans-serif; }
-.tk-hands { position: absolute; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; max-width: 46%; }
-.tk-hands button { pointer-events: auto; padding: 7px 14px; border: 0; border-radius: 12px; background: rgba(255, 250, 240, .92); color: #2a2018; font: 600 14px/1.3 Inter, system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 10px rgba(20, 12, 6, .24); }
-.tk-hands button:hover, .tk-hands button:focus-visible { background: #ffd977; outline: none; }
-.tk-got { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 10px #000; font: 700 18px/1.3 Inter, system-ui, sans-serif; animation: tk-got 4.2s ease-out forwards; }
+.tk-ans.tk-ans { position: absolute; left: 0; top: 0; width: max-content; max-width: min(calc(var(--fu) * 25), 46vw); }
+.tk-ans .vf-btn { pointer-events: auto; max-width: min(calc(var(--fu) * 25), 46vw); padding-block: calc(var(--fu) * .5); animation: tk-in .18s ease-out backwards; animation-delay: calc(var(--n, 0) * 60ms); }
+.tk-ans .vf-btn:disabled { opacity: .45; } .tk-ans .vf-btn.is-picked:disabled { opacity: 1; color: var(--f-ink); background: var(--f-brass); }
+.tk-wait { margin: 0; padding: calc(var(--fu) * .25) calc(var(--fu) * .7); border-radius: calc(var(--fu) * .5); background: var(--f-navy-lo); color: var(--f-cream); font: 500 calc(var(--fu) * .95)/1.4 var(--f-text); }
+.tk-hands { position: absolute; right: calc(var(--fu) * 1); bottom: calc(var(--fu) * 1); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--fu) * .5); max-width: 46%; }
+.tk-hands .vf-btn { pointer-events: auto; }
+.tk-got { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 10px #000; font: 400 calc(var(--fu) * 1.4)/1.3 var(--f-sign); animation: tk-got 4.2s ease-out forwards; }
 html.v3-talk .gd-stagebox:has(.tkw) .gd-v3-tip { visibility: hidden; }
+/* between the two of you */
+.tk-line { position: absolute; left: 50%; bottom: calc(var(--fu) * 1.6); transform: translateX(-50%); z-index: 48; width: min(calc(var(--fu) * 44), calc(100% - 28px)); display: flex; flex-direction: column; gap: calc(var(--fu) * .6); animation: tk-in .14s ease-out; }
+.gd-stagebox.gd-native-indoor.gd-native-indoor.gd-native-indoor > .tk-line { display: flex !important; }
+.tk-line input { width: 100%; box-sizing: border-box; padding: calc(var(--fu) * .8) calc(var(--fu) * 1.2); border: 0; border-radius: calc(var(--fu) * .9); background: var(--f-green); color: var(--f-cream); font: 500 calc(var(--fu) * 1.22)/1.35 var(--f-text); outline: none; box-shadow: inset 0 0 0 max(1.5px, calc(var(--fu) * .09)) rgba(244, 233, 207, .7), 0 calc(var(--fu) * .25) calc(var(--fu) * .9) rgba(8, 18, 32, .42); }
+.tk-line input::placeholder { color: var(--f-cream-2); }
+.tk-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--fu) * .45); }
+.tk-quick .is-pic { padding: 2px 8px; } .tk-quick .is-pic svg { display: block; width: calc(var(--fu) * 2.2); height: calc(var(--fu) * 2.2); }
+.tk-pic { display: block; text-align: center; } .tk-pic svg { width: calc(var(--fu) * 4.4); height: calc(var(--fu) * 4.4); }
+.tk-look { position: absolute; left: 0; top: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+.tk-look b { padding: calc(var(--fu) * .3) calc(var(--fu) * .8) calc(var(--fu) * .22); border-radius: calc(var(--fu) * .5); background: var(--f-brass); color: var(--f-ink); font: 400 calc(var(--fu) * 1.1)/1.2 var(--f-sign); white-space: nowrap; }
+.tk-look i { width: 0; height: 0; border: solid transparent; border-width: 12px 9px 0; border-top-color: var(--f-brass); animation: tk-bob 1s ease-in-out infinite alternate; }
 @keyframes tk-in { from { opacity: 0; } }
 @keyframes tk-w { to { opacity: 1; } }
+@keyframes tk-bob { to { translate: 0 6px; } }
 @keyframes tk-got { 0% { opacity: 0; margin-top: 30px; } 12%, 80% { opacity: 1; margin-top: 0; } 100% { opacity: 0; margin-top: -24px; } }
-@media (max-width: 760px) { .tk-b { font-size: 16px; max-width: 62vw; } .tk-a { font-size: 16px; } .tk-ans { max-width: 74vw; } }
-@media (prefers-reduced-motion: reduce) { .tk-b, .tk-a, .tk-got { animation: none; } .tk-w { opacity: 1; animation: none; } }
-/* between the two of you */
-.tk-line { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 48; width: min(560px, calc(100% - 28px)); display: flex; flex-direction: column; gap: 8px; animation: tk-in .14s ease-out; }
-.gd-stagebox.gd-native-indoor.gd-native-indoor.gd-native-indoor > .tk-line { display: flex !important; }
-.tk-line input { width: 100%; box-sizing: border-box; padding: 12px 18px; border: 0; border-radius: 16px; background: rgba(36, 56, 74, .94); color: #fdf7ea; font: 500 19px/1.35 Inter, system-ui, sans-serif; outline: none; box-shadow: 0 6px 20px rgba(10, 14, 20, .35); }
-.tk-line input::placeholder { color: #a9b9c4; }
-.tk-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.tk-quick button { padding: 6px 13px; border: 0; border-radius: 12px; background: rgba(255, 250, 240, .94); color: #2a2018; font: 600 14px/1.3 Inter, system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(20, 12, 6, .24); }
-.tk-quick button:hover, .tk-quick button:focus-visible { background: #ffd977; outline: none; }
-.tk-quick .is-more { background: rgba(36, 56, 74, .9); color: #fdf7ea; }
-.tk-quick .is-more:hover, .tk-quick .is-more:focus-visible { background: #16577a; }
-.tk-quick .is-look { background: #ffd977; }
-.tk-quick .is-pic { padding: 4px 8px; }
-.tk-quick .is-pic svg { display: block; width: 34px; height: 34px; }
-.tk-pic { display: block; text-align: center; }
-.tk-pic svg { width: 64px; height: 64px; }
-.tk-look { position: absolute; left: 0; top: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
-.tk-look b { padding: 4px 12px; border-radius: 12px; background: #ffd977; color: #2a2018; font: 700 15px/1.3 Inter, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 3px 10px rgba(20, 12, 6, .3); }
-.tk-look i { width: 0; height: 0; border: solid transparent; border-width: 12px 9px 0; border-top-color: #ffd977; animation: tk-bob 1s ease-in-out infinite alternate; }
-@keyframes tk-bob { to { transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .tk-look i, .tk-line { animation: none; } }
+@media (max-width: 760px) { .tk-b.tk-b { max-width: 64vw; } .tk-ans.tk-ans, .tk-ans .vf-btn { max-width: 74vw; } }
+@media (prefers-reduced-motion: reduce) { .tk-b, .tk-ans .vf-btn, .tk-got, .tk-look i, .tk-line { animation: none; } .tk-w { opacity: 1; animation: none; } }
