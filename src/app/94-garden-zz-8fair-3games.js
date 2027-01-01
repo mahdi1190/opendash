@@ -196,7 +196,9 @@ function _gfgStop() { if (_gfg.riding) { _gfgRideOff(); return; } const G = _gfg
 /* ---------- against a friend (94-garden-live-9with.js) ----------
    The same stall, side by side, begun at the same moment; each has a go of their own, and what one throws the other sees. Who did better wins, and it pays both. */
 const _GFG_NAMES = Object.freeze({ coconut: 'The coconut shy', rings: 'Ring-toss', ducks: 'Hook-a-duck', bell: 'The strength bell' }), _GFG_ACTS = Object.freeze({ coconut: 'coconuts', rings: 'rings', ducks: 'hook', bell: 'swing' });
-withOn('stall', { name: (g) => _GFG_NAMES[g] || 'a stall', ok: (g) => !!_GFG_NAMES[g], open: (r) => { gardenFairWalkTo(r.what); }, ask: (r, who) => `${who} challenges you at the fair: ${(_GFG_NAMES[r.what] || '').replace(/^The/, 'the')}.` });
+/** On the way to the stall. Who never gets there keeps nobody waiting: half a minute after it began they are out of it. */
+function _gfgCome(r) { if (!gardenFairWalkTo(r.what)) { r.leave(); return; } const tm = setInterval(() => { const at = _gfg.vs === r || _gfg.play && _gfg.play.r === r; if (!r.in || at) { clearInterval(tm); return; } if (r.time() > 30) { clearInterval(tm); r.leave(); } }, 1000); }
+withOn('stall', { name: (g) => _GFG_NAMES[g] || 'a stall', ok: (g) => !!_GFG_NAMES[g], open: (r) => _gfgCome(r), ask: (r, who) => `${who} challenges you at the fair: ${(_GFG_NAMES[r.what] || '').replace(/^The/, 'the')}.` });
 function _gfgButton(go, label, primary, run) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + (primary ? 'btn-primary' : 'btn-ghost'); b.textContent = label; b.onclick = (ev) => { ev.stopPropagation(); run(); }; go.prepend(b); return b; }
 /** Both are asked, or on the way: it begins by itself when the second is here, or at once with the button. Nobody has to wait. */
 function _gfgWait(r, game, pid, cur, spot) {

@@ -198,7 +198,7 @@ function _gpRunGo(r, el, pet) {
       if (n <= 3) { try { petBondGive('play'); } catch (e) { /* fine */ } }
       gpTone(tier === 'gold' ? [523, 659, 784, 1047] : [523, 659]);
       const mine = `${word}! ${S.treats} treats, ${S.faults} knocked hurdles.${first ? ` A ${word.toLowerCase()} rosette is in your bag, to stand in the garden.` : ''}`; say(mine);
-      gpbDone(r, 'agility', pts, { gold: 1, silver: .6, bronze: .3 }[tier], (L) => { if (!el.isConnected) return; say((L.length > 1 ? gpbTable(L) + ' ' : '') + mine); el.appendChild(uiButton({ label: 'Run it again', icon: 'rotate-cw', size: 'sm', run: () => { setTimeout(_gpRunOpen, 0); } })); });
+      gpbDone(r, 'agility', Math.max(0, 50 + pts), { gold: 1, silver: .6, bronze: .3 }[tier], (L) => { if (!el.isConnected) return; say((L.length > 1 ? gpbTable(L) + ' ' : '') + mine); el.appendChild(uiButton({ label: 'Run it again', icon: 'rotate-cw', size: 'sm', run: () => { setTimeout(_gpRunOpen, 0); } })); });
     };
     gpLoop(box, (dt) => {
       if (r) {

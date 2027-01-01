@@ -15,7 +15,7 @@
    wd 'gw.ck.<cask>' { t, f, y, s }, wd 'gw.dr.<rack>.<n>' { h, at }, wd 'gw.tea' { k, until, at, used? }, wd 'gw.pk.<kind>' (made
    first), wd 'gw.vn' (vintages drawn), ledger lines 'gw.<day>.*'. A friend key (by) never leaves this device.
    ============================================================ */
-const _gwl = { side: 'cook', shelf: null, open: null, made: null, lastUndo: null, doneAt: -1e9 };
+const _gwl = { side: 'cook', shelf: null, open: null, made: null, lastUndo: null, doneAt: {} };
 /* ---------- the two sides are one pot as well (4.2) ----------
    Rows: cook.p<slot>.<n> put in to preserve, cook.t<slot>.<n> put in for tea (v: the thing); cook.m what was made of it: '<p or t>.<what>.<who was there>'. Everybody who was there gets a full share and one more. */
 function _gwlIn(side) { const me = gpbMe(), at = new Set(gpbWho('cook').concat(me)), ok = side === 'p' ? (x) => _gwlTagOf(x).size : (x) => _gwlDryTag(x), L = []; for (const [k, r] of gpbRows('cook.' + side)) { const w = Number(k[0]); if (at.has(w) && ok(r.v)) L.push({ w, k, n: r.n, item: r.v }); } return L.sort((a, b) => a.n - b.n || a.w - b.w || (a.k < b.k ? -1 : 1)).slice(0, side === 'p' ? 4 : 3); }
@@ -29,7 +29,7 @@ function _gwlMake(side, what, items) {
 }
 /** (from the pot's rows, 94-garden-play-3cook.js) something was made by more than one. */
 function gardenGrowPotMade(row) {
-  const q = row && /^([pt])\.([a-z0-9_-]+)\.(\d+)$/.exec(row.v), me = gpbMe(); if (!q || performance.now() - _gwl.doneAt < 2500) return; const who = [...q[3]].map(Number); if (!who.includes(me)) return; _gwl.doneAt = performance.now();
+  const q = row && /^([pt])\.([a-z0-9_-]+)\.(\d+)$/.exec(row.v), me = gpbMe(); if (!q || performance.now() - (_gwl.doneAt[q[1]] || -1e9) < 2500) return; const who = [...q[3]].map(Number); if (!who.includes(me)) return; _gwl.doneAt[q[1]] = performance.now();
   const items = _gwlOwn(q[1]).map(([, r]) => r.v), names = who.filter(w => w !== me).map(gpbName).join(' and '); let r = null;
   if (q[1] === 'p') { const K = GROW_PRESERVES.kinds.find(k => q[2].startsWith(k.id + '-')); if (K) r = gardenGrowPreserve(items, { kind: K.id, def: K, main: q[2].slice(K.id.length + 1), id: q[2], jars: K.jars + 1 }, names); }
   else r = gardenGrowTeaBrew(items, q[2].split('_').filter(h => gardenPlant(h)), names);
