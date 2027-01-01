@@ -14,6 +14,16 @@ function _rwSteer(O, g, dx, dz, dt, T) {
   const d0 = Math.atan2(dx, dz) - g.yaw, d = Math.atan2(Math.sin(d0), Math.cos(d0)), a = Math.abs(d), e = d - g.w * .3; if (a > 2) O.bk = 1; else if (a < 1.2) O.bk = 0; O.rev = Math.max(0, (O.rev || 0) - dt); O.blk = g.hitT > T - .25 && Math.abs(g.v) < .2 ? (O.blk || 0) + dt : 0; if (O.blk > .5 && !O.rev) { O.blk = 0; O.rev = 1; O.rv = O.bk || a >= 1.2 && g.v < 0 ? 1 : -1; }
   return [Math.abs(e) < .14 ? 0 : Math.sign(e), O.rev ? O.rv : O.bk ? -1 : a < 1.2 ? 1 : 0];
 }
+/** The way over the water from her to (x, z), round whatever lies between, in half steps: the places to make for, one after another; to the nearest she can get to when (x, z) is none. room(x, z): 0 no water for her, 1 tight, 2 plenty. */
+function _rwWay(g, room, x, z) {
+  const S = .5, R = Math.min(70, Math.ceil(Math.hypot(x - g.x, z - g.z) / 2 / S) + 22), N = R * 2 + 1, ox = (g.x + x) / 2 - R * S, oz = (g.z + z) / 2 - R * S, seen = new Int8Array(N * N), G = new Float32Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N), heap = [];
+  const X = (i) => ox + i % N * S, Z = (i) => oz + Math.floor(i / N) * S, at = (a, b) => { const i = Math.round((a - ox) / S), j = Math.round((b - oz) / S); return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i; }, is = (i) => (seen[i] || (seen[i] = room(X(i), Z(i)) + 1)) - 1, far = (i) => Math.hypot(X(i) - x, Z(i) - z);
+  const push = (f, i) => { let k = heap.length; heap.push([f, i]); while (k) { const q = (k - 1) >> 1; if (heap[q][0] <= heap[k][0]) break; [heap[q], heap[k]] = [heap[k], heap[q]]; k = q; } }, pop = () => { const r = heap[0], e = heap.pop(); if (heap.length) { heap[0] = e; for (let k = 0; ;) { let c = 2 * k + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[k][0] <= heap[c][0]) break; [heap[c], heap[k]] = [heap[k], heap[c]]; k = c; } } return r; };
+  const s = at(g.x, g.z), e = at(x, z); if (s < 0) return [[x, z]]; let best = s; G[s] = 0; push(far(s), s);
+  for (let n = 0; heap.length && n < 7000; n++) { const i = pop()[1]; if (done[i]) { n--; continue; } done[i] = 1; if (far(i) < far(best)) best = i; if (i === e) break; const a = i % N, b = (i - a) / N; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { if (!u && !v || a + u < 0 || b + v < 0 || a + u >= N || b + v >= N) continue; const j = i + v * N + u, r = is(j); if (done[j] || !r || u && v && (!is(i + u) || !is(i + v * N))) continue; const c = G[i] + Math.hypot(u, v) * S * (r > 1 ? 1 : 4); if (c < G[j]) { G[j] = c; from[j] = i; push(c + far(j), j); } } }
+  const L = []; for (let i = best; i >= 0; i = from[i]) L.push(i); L.reverse(); const clear = (i, j) => { const l = Math.hypot(X(i) - X(j), Z(i) - Z(j)), n = Math.ceil(l / .3); for (let k = 1; k < n; k++) if (is(at(X(i) + (X(j) - X(i)) * k / n, Z(i) + (Z(j) - Z(i)) * k / n)) < 2) return false; return true; };
+  const W = []; for (let k = 0; k < L.length - 1;) { let j = L.length - 1; while (j > k + 1 && !clear(L[k], L[j])) j--; W.push([X(L[j]), Z(L[j])]); k = j; } if (W.length && best === e) W[W.length - 1] = [x, z]; return W;
+}
 /** Are you in one, sat down or on your feet? The boat, or null. */
 const gardenRowing = () => { const O = typeof _ride !== 'undefined' && (_ride.on || gardenFloorOn()); return O && O.R.rows && !O.leave ? O.R : null; };
 const _rowed = new Set(['rowing-boat', 'swan-boat', 'pedalo']), gardenRowed = (k) => _rowed.has(k);
@@ -36,12 +46,21 @@ function gardenRideRow(o) {
   };
   /** The nearest place to step out on to, near enough for a plank: looked for when she has come to lie somewhere else. */
   const bank = () => { const b = R.bk; if (b && Math.hypot(b.gx - g.x, b.gz - g.z) < .05 && Math.abs(turned(b.yaw - g.yaw)) < .03) return b; const p = o.bank(g.x, g.z, g.yaw), q = R.stops[0]; R.bk = { gx: g.x, gz: g.z, yaw: g.yaw, ok: !!p && Math.hypot(p.x - g.x, p.z - g.z) < 3.8, plank: !!p && !!p.plank }; q.x = p ? p.x : g.x; q.z = p ? p.z : g.z; return R.bk; };
+  /** Room for her middle there: 0 none, 1 tight, 2 plenty. */
+  const room = (x, z) => { if (!o.deep(x, z)) return 0; let w = 2; for (const Q of _ride.rides.values()) if (Q.rows && Q !== R) { const q = Q.rows(), dx = x - q.x, dz = z - q.z; if (Math.abs(dx) + Math.abs(dz) > 5) continue; const b = Q.long - Q.half, c = Math.max(-b, Math.min(b, dx * Math.sin(q.yaw) + dz * Math.cos(q.yaw))), d = Math.hypot(dx - c * Math.sin(q.yaw), dz - c * Math.cos(q.yaw)) - o.half - Q.half; if (d < 0) return 0; if (d < .5) w = 1; } const r = o.half + .3; for (let i = 0; i < 8 && w > 1; i++) if (!o.deep(x + Math.cos(i * Math.PI / 4) * r, z + Math.sin(i * Math.PI / 4) * r)) w = 1; return w; };
+  /** Which way to row now, on the way to the place clicked. Out of the way for long: another way is looked for, and after a few she lets it be. */
+  const follow = (O, A, T) => {
+    if (!A.way) { A.way = _rwWay(g, room, A.x, A.z); A.k = 0; A.left = 1e9; A.t = T; } let w = A.way[A.k]; while (w && Math.hypot(w[0] - g.x, w[1] - g.z) < (A.k < A.way.length - 1 ? .9 : .7)) w = A.way[++A.k];
+    const end = () => { O.aim = null; if (A.then) R.ashore(A.then); return [0, 0]; }; if (!w) { if (A.then && !still()) return [0, 0]; return end(); }
+    let l = Math.hypot(w[0] - g.x, w[1] - g.z); const d = [(w[0] - g.x) / l, (w[1] - g.z) / l]; for (let k = A.k + 1; k < A.way.length; k++) l += Math.hypot(A.way[k][0] - A.way[k - 1][0], A.way[k][1] - A.way[k - 1][1]);
+    if (l < A.left - .3) { A.left = l; A.t = T; } else if (T - A.t > 4.5) { if (++A.n > 2 || l < o.long + .6) return end(); A.way = null; O.bk = O.rev = O.blk = 0; } return d;
+  };
   const still = () => Math.abs(g.v) < .12 && Math.abs(g.w) < .2;
   const R = {
     id: 'rw-' + o.id, kind: o.kind, name: o.name, Name: o.name[0].toUpperCase() + o.name.slice(1), icon: 'ship', cars: 1, parts: [{ seats: o.seats, n: o.n, hx: o.half, hz: o.long }], stops: [{ id: 'by', name: 'The bank', x: H.x, z: H.z }], reach: 1.8, wait: 0, step: .5, solid: 1, floor: [o.floor], sit: o.sit || 'Take the oars', long: o.long, half: o.half, pad: {}, bumps: [], pull: 0, turn: 0,
-    rows: () => g,
+    rows: () => g, room,
     /** A place on the water clicked, or one ashore (then: what you do once you are out): there she goes. */
-    aim(x, z, then) { const O = _ride.on; if (!O || O.R !== R) return false; if (then && still() && bank().ok && Math.hypot(R.stops[0].x - x, R.stops[0].z - z) < 6 && R.ashore(then)) return true; O.aim = { x, z, then: then || null, t: gardenRideClock(), gx: g.x, gz: g.z }; return true; },
+    aim(x, z, then) { const O = _ride.on; if (!O || O.R !== R) return false; if (then && still() && bank().ok && Math.hypot(R.stops[0].x - x, R.stops[0].z - z) < 6 && R.ashore(then)) return true; O.aim = { x, z, then: then || null, t: gardenRideClock(), way: null, k: 0, n: 0, left: 1e9 }; O.bk = O.rev = O.blk = 0; return true; },
     /** Out on to the bank she lies by, and on from there. False when there is none near. */
     ashore(then) { const q = R.stops[0]; if (Math.abs(g.v) > .6 || !bank().ok || !_gwFree(q.x, q.z / RIDE_ZS)) return false; gardenRideOff({ to: { x: q.x, y: q.z / RIDE_ZS } }); if (then) setTimeout(then, 700); return true; },
     place(c, p, T, q) { q = q || {}; const k = typeof gardenMotionOn === 'function' && !gardenMotionOn() ? 0 : 1; q.x = g.x; q.z = g.z; q.yaw = g.yaw; q.y = o.level(g.x, g.z) + Math.sin(T * 1.1 + H.x) * .014 * k; q.pitch = (Math.sin(T * .9 + H.z) * .012 + g.v * .012) * k; q.roll = (Math.sin(T * 1.3 + H.x) * .018 - g.w * .03) * k; return q; },
@@ -53,7 +72,7 @@ function gardenRideRow(o) {
       on(O) { O.st = O.pd = 0; }, off() { },
       frame(O, dt) {
         const fish = typeof _gwFishBusy === 'function' && _gwFishBusy() /* (with a line out the keys are the rod's; the other one may row) */, T = gardenRideClock(), kv = fish ? null : gardenKeyVec(), q = R.stops[0]; let st = 0, pd = 0, dx = 0, dz = 0; if (kv || fish || _ride.keys.size) O.aim = null; const A = O.aim;
-        if (kv) { dx = kv[0]; dz = kv[1]; } else if (A) { const ax = A.x - g.x, az = A.z - g.z, l = Math.hypot(ax, az), moved = Math.hypot(g.x - A.gx, g.z - A.gz) > .35; if (moved) { A.gx = g.x; A.gz = g.z; A.t = T; } if (l < .7 || T - A.t > 3.2 || A.then && l < o.long + 2.2 && still() && T - A.t > .8) { O.aim = null; if (A.then) R.ashore(A.then); } else { dx = ax / l; dz = az / l; } }
+        if (kv) { dx = kv[0]; dz = kv[1]; } else if (A) { [dx, dz] = follow(O, A, T); }
         const bx = q.x - g.x, bz = q.z - g.z, bl = Math.hypot(bx, bz) || 1, out = kv && Math.abs(g.v) < .5 && bank().ok && (bx * dx + bz * dz) / bl > .72;
         if (out) O.bk = O.rev = O.blk = 0; else if (dx || dz) { [st, pd] = _rwSteer(O, g, dx, dz, dt, T); } else if (!fish) { st = _rideKey('left') - _rideKey('right'); pd = _rideKey('up') - _rideKey('down'); O.bk = O.rev = O.blk = 0; }
         if ((st !== O.st || pd !== O.pd) && (!st && !pd || !(T - O.beatT < ROWB.beat))) { O.st = st; O.pd = pd; O.beatT = T; _rideSay(); }

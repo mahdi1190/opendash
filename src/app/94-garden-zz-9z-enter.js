@@ -16,7 +16,7 @@ function gardenAfoot() {
   return typeof _gw !== 'undefined' && _gw.on && !_gw.boat && !(typeof _tops !== 'undefined' && _tops.on) && !(typeof _lp !== 'undefined' && _lp.r) && !gardenRiding() && !gardenFloorOn() && !(typeof _m6 !== 'undefined' && _m6.ride);
 }
 /** Can be done anywhere: it gives way to a place. (A find under your spade, a hole you have begun: those are places.) */
-const _gneSpare = (r) => r.src === 'tree' || r.act === 'dig' && (r.pri || 0) < 0;
+const _gneSpare = (r) => r.src === 'tree' || r.spare || r.act === 'dig' && (r.pri || 0) < 0;
 /** How far a row is, and how squarely you face it (1: right before you). */
 function _gneTo(r) {
   const dx = r.x - _gw.px, dy = r.y - _gw.py, d = Math.hypot(dx, dy), h = typeof _gmv !== 'undefined' && Number.isFinite(_gmv.h) ? _gmv.h * Math.PI / 180 : null;
@@ -112,7 +112,7 @@ if (typeof gartActNearby === 'function') {
     const L = near0(); if (!GARDEN_MAP6 || typeof _gw === 'undefined' || !_gw.on || _gw.boat || _ride.on) return L;
     if (gardenFloorOn()) { _gne.say = ''; return L.filter(r => !_gneSpare(r) && r.kind !== 'room' && !r.open && r.src !== 'water'); }   // (on board: no trees, holes or doors going by; over the side you go with a jump)
     _gne.say = ''; if (!gardenAfoot()) return L;
-    const under = L.find(r => !_gtoMove(r) && !r.note), u = under && _gneSpare(under) && _gneTo(under), off = !under || u && !(u.d < 1.2 && u.f > .8), rides = _gneRides(off), told = rides.some(r => r.note), have = new Set(rides.map(r => r.src)), first = [], spare = []; for (const r of L) if (!have.has(r.src)) (_gneSpare(r) || told && r.src === 'water' ? spare : first).push(r);
+    const under = L.find(r => !_gtoMove(r) && !r.note && r.act !== 'friend') /* (a friend beside you takes nothing away: the boat you both stand before is offered all the same) */, u = under && _gneSpare(under) && _gneTo(under), off = !under || u && !(u.d < 1.2 && u.f > .8), rides = _gneRides(off), told = rides.some(r => r.note), have = new Set(rides.map(r => r.src)), first = [], spare = []; for (const r of L) if (!have.has(r.src)) (_gneSpare(r) || told && r.src === 'water' ? spare : first).push(r);
     const go = rides.filter(r => !r.note), say = rides.filter(r => r.note); _gne.say = say.length && !go.length ? say[0].words : ''; const real = first.filter(r => !_gtoMove(r) && !r.note);
     const door = under && off && !go.length && !real.length ? _gneDoor() : null;
     // (a door you stand at, a person before you: those are nearer than a car some steps off)
