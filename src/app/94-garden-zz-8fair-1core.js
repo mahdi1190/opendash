@@ -65,7 +65,7 @@ function _gfaPlanKey() {
   let id = ''; try { id = gardenIslandData().id; } catch (e) { id = ''; }
   const g = _gfaGrounds().map(q => [q.id, q.x, q.y, q.w, q.h, (q.pieces || []).join('.')].join(',')).join(';');
   const sizes = FAIR_PIECES.filter(Boolean).map(p => { const K = GARDEN_KINDS[p.kind] || {}; return p.id + K.w + 'x' + K.h; }).join('');
-  let h = 0; const s = 'r4|' + id + '|' + g + '|' + sizes;   // (r4: the plan's own rules, step 2's yard and Show; a new rule works every plan out again)
+  let h = 0; const s = 'r5|' + id + '|' + g + '|' + sizes;   // (r5: the plan's own rules, step 2's yard and Show, and what found no room on its ground; a new rule works every plan out again)
   for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
@@ -161,6 +161,17 @@ function _gfaPlanCtx() {
   };
   return { kinds: GARDEN_KINDS, grounds, route, cellOpen, cols: GARDEN_WORLD.cols, rows: GARDEN_WORLD.rows, fault: (k, x, y, w, h, rows) => gardenFairFault(k, x, y, w, h, rows, c) || (extra[k] ? extra[k](x, y) : ''), debug: c };
 }
+/** Is the ground known as it really is: the walker's grid, and in the 3D world every tree and bush as thick as it has grown (a plan made before that stood a stall in a hedge). */
+function _gfaGroundKnown() {
+  if (typeof _gw === 'undefined' || !_gw.grid || !_gw.solids) return false;
+  return !(GARDEN_WORLD.v === 7 && window.GardenBodies7 && window.GardenVale3D && GardenVale3D.wanted() && typeof _fos !== 'undefined' && !_fos.grew);
+}
+/** Once for each visit of the fair: does every piece of the kept plan still stand free? You may have built or planted there since. If not, it is laid out again. */
+function _gfaStillFree(key) {
+  const P = _gfa.P, ck = key + '|' + (P ? P.vn : ''); if (_gfa.freeKey === ck || _gfa.job || !_gfaGroundKnown() || (typeof gardenReachReady === 'function' && !gardenReachReady(3))) return true; _gfa.freeKey = ck;
+  try { const c = _gfaPlanCtx(), rows = _gfa.plan.rows; for (const r of rows) { if ((FAIR_PIECE.get(r.id) || {}).spiral) continue; const why = gardenFairFault(r.kind, r.x, r.y, r.w, r.h, rows.filter(q => q !== r), c.debug); if (why) { console.info('[fair] laid out again: ' + r.id + ' ' + why); return false; } } } catch (e) { console.error('[fair] still free', e); }
+  return true;
+}
 /** The plan in use: the host's (a visit: the snapshot's fa.p), else ours (worked out once a layout, saved). null while it is worked out. */
 function _gfaPlanNow(m) {
   if (_gfa.devPlan && !(m && m.visit)) return _gfa.devPlan;   // (a sandbox's look: gardenFairDevPlace)
@@ -172,7 +183,7 @@ function _gfaPlanNow(m) {
     return _gfa.plan && _gfa.planKey === key ? _gfa.plan : null;
   }
   const key = _gfaPlanKey(), W = _wdG(), saved = W['fa.plan'];
-  if (_gfa.planKey === key && _gfa.plan) { _gfaYardSoon(key); return _gfa.plan; }
+  if (_gfa.planKey === key && _gfa.plan) { if (!_gfaStillFree(key)) { _gfa.plan = null; _gfa.planKey = ''; delete W['fa.plan']; _gfaStartJob(key, true); return null; } _gfaYardSoon(key); return _gfa.plan; }
   if (saved && saved.k === key && Array.isArray(saved.p)) { _gfa.plan = _gfaRowsFrom(saved.p); _gfa.plan.yard = !!saved.y; _gfa.plan.pack = saved.pk || 'left'; _gfa.planKey = key; _gfaYardSoon(key); return _gfa.plan; }
   if (!_gfa.job || _gfa.job.key !== key) _gfaStartJob(key, true);
   return null;
@@ -187,7 +198,7 @@ function _gfaRowsFrom(p) {
   return { rows, left: FAIR_PIECES.filter(P => P && P.when !== 'boat' && !rows.some(q => q.id === P.id)).map(P => ({ id: P.id, why: 'not in the plan' })) };
 }
 function _gfaStartJob(key, save, base) {
-  if (typeof _gw === 'undefined' || !_gw.grid || !_gw.solids) return;   // (planned once the walker knows the ground)
+  if (!_gfaGroundKnown()) return;   // (planned once the walker knows the ground)
   _gfa.job = { key, save, base: base || null, gen: null, t0: performance.now() };
 }
 /** A few ms of planning a frame, never while walking. Two goes: the fair's own pieces (quick: they stand at once), then the yard's

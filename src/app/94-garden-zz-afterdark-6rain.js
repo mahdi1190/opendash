@@ -313,7 +313,7 @@ function gardenNightVaneOpen() {
   gpStage('The weathervane', (el) => {
     const m = gardenHere(), N = adNow(m);
     el.appendChild(gpEl('p', 'gp-lead', 'Tell the weathervane what you think tomorrow will be. After noon tomorrow it will say if you were right. A right guess is worth a seed packet; a wrong one costs nothing.'));
-    if (m.visit) { const g = _adrGuessHere(m, N), who = (m.visit.name || 'Your friend').split(/\s+/)[0]; el.appendChild(gpEl('p', null, g ? `${who} thinks tomorrow will be ${AD_GUESS[g].toLowerCase()}.` : `${who} has not told their weathervane anything today.`)); el.appendChild(gpEl('p', 'muted', 'Guess for your own garden at your own weathervane.')); return; }
+    if (m.visit) { const g = _adrGuessHere(m, N), who = (m.visit.name || 'Your friend').split(/\s+/)[0]; el.appendChild(gpEl('p', null, g ? `${who} thinks tomorrow will be ${AD_GUESS[g].toLowerCase()}.` : `${who} has not told their weathervane anything today.`)); el.appendChild(gpEl('p', 'muted', 'And you, for your own garden? Tell this one: yours will know.')); }
     const now = Number(adGet('vg.' + N.dn)) || 0, row = gpEl('div', 'ad-vane-go');
     for (const v of (m.season === 'winter' ? [1, 2, 3] : [1, 2])) { const b = gpEl('button', 'btn ' + (now === v ? 'btn-primary' : 'btn-secondary'), AD_GUESS[v]); b.type = 'button'; b.setAttribute('aria-pressed', now === v ? 'true' : 'false'); b.onclick = () => { adGuess(v); gardenNightVaneOpen(); }; row.appendChild(b); }
     el.appendChild(row);

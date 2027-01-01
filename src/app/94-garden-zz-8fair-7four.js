@@ -92,13 +92,13 @@ function _gf4After() {
   if (_gf4.state < 3) return;
   const key = (_gf4Host() ? 'h' + _gf4.game : _gf4.gameId || 'x') + '|' + _gf4.state; if (_gf4.paid.has(key)) return; _gf4.paid.add(key);
   const mine = _gf4Side(), won = (_gf4.state === 3 && mine === 1) || (_gf4.state === 4 && mine === 2), lost = (_gf4.state === 3 && mine === 2) || (_gf4.state === 4 && mine === 1);
+  if (mine && _gf4.state <= 5) gardenWin({ game: 'fair-four', round: 'four.' + (gardenHash(fairC4Board(_gf4.board)) >>> 0).toString(36) + '.' + (_gf4Host() ? (_gf4.game % 46656).toString(36) : String(_gf4.gameId || '').slice(1)), good: won ? 1 : lost ? .5 : .75, won, with: [_gf4Host() ? [..._gf4.ready.keys()].find(w => w !== 0) : 0].filter(Number.isInteger) });
   const other = _gf4Name(_gf4Host() ? [..._gf4.ready.keys()].find(w => w !== 0) : 0);
   if (won) {
     const m = gardenHere(), day = m.today, n = Number(gpGet('f4f.' + day, 0)) + 1; gpSet('f4f.' + day, n); gpSet('f4fw', Number(gpGet('f4fw', 0)) + 1);
-    if (n <= 3) { try { gpPay('four-friend', { xp: 2 }); } catch (e) { /* fine */ } }
     const P = _gfa.P, set = P ? FAIR_PRIZES[P.v.id] || FAIR_PRIZES.may : null;
     if (P && (P.phase === 'open' || P.phase === 'night') && set && typeof _gfgPrizeOnce === 'function') _gfgPrizeOnce('fair.' + P.vn + '.booth-four.' + day, set[1], 'A fair prize from Burr’s booth');
-    _gf4Say(`Four in a row! You beat ${other}.${n <= 3 ? ' +2 XP.' : ''}`);
+    _gf4Say(`Four in a row! You beat ${other}.`);
     try { gpTone([523, 659, 784]); } catch (e) { /* quiet */ }
   } else if (lost) { gpSet('f4fl', Number(gpGet('f4fl', 0)) + 1); _gf4Say(`${other} gets four in a row. Burr says it was very close. Burr says that every time.`); }
   else if (_gf4.state === 5) _gf4Say('The board is full and nobody has four. Burr calls it a draw, and a very tidy one.');

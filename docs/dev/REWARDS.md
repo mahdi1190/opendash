@@ -10,6 +10,21 @@ Code: `src/app/94-garden-rewards-0rules.js` (tables and sums, the assistant's en
 - **Those things open the garden.** Pegs open paths early. Timber, stone and reeds take a little off land and buildings, and make design items at the builder's yard.
 - **Home says what is next.** A calm card, "Garden: what's next", and one line on the "Your garden" card: "3 more finished tasks and you can open Foxglove steps". No pop-ups and no counts of what you did not do. The card is hidden by default like every Fun card: add it from Customise.
 
+## Games: coins, prizes, together (1 Jan 2027)
+
+The owner: "rewards for games, coins, special items etc, cool stuff". Every game, contest, shift and deed ends in one call, `gardenWin({ game, round, good, won, with })` (`src/app/94-garden-win-1core.js`); every number is in `94-garden-win-0rules.js`. It replaces the small purses the halls, the house games, the contests and the tables each had. Where this file says that games never pay coins, this part is newer and right.
+
+| | Alone | Together, for each |
+|---|---|---|
+| A round, by how well it went | 3 to 10 coins | 5 to 16 |
+| Winning it | 2 more | 3 more |
+| The same game again that day | .6, then .35, then 1 coin | the same |
+| After 150 coins of play in a day | half | half |
+
+Two people who play six games twice in an evening have about 120 coins each: one good thing from the shop. A day's work brings up to 120 as before.
+
+Prizes (`GWIN_PRIZES`): one of its own for each game, a better one only won together, rare finds that are the same for everybody who played the round (they go by the round's name alone), and a last thing when a set is whole. A prize is a thing: set out, carried, or worn. `src/vale3d/57g-win.js` has the carried ones and draws any prize from all sides for the card.
+
 ## What work earns (`GR_WORK`)
 
 Worked out from the same data as the coins, so nothing is saved and every device agrees. Days before `GR_ECON.from` earn none of it, so an old save is not handed its whole past. A task finished within 5 minutes of being made counts for nothing, as it does for coins. Reopening a task takes its share back.

@@ -31,7 +31,7 @@ V.high5 = (a, b) => {
 
 /* ---------- the things to play with that the map stands about, where the map helper's own list does not already draw them ---------- */
 V.syncPlay = function () {
-  if (V.mapThings || typeof gardenPlayThings !== 'function') return; const here = new Set(); for (const t of gardenPlayThings()) { if (!V.has(t.kind)) continue; here.add('play:' + t.id); wantItem('play:' + t.id, t.kind + t.x + ',' + t.y + ',' + t.turn, t.x, t.y, () => { const q = build(t.kind, { v: t.v, seed: t.id, id: t.id }); const it = placeItem('play:' + t.id, 'prop', t.id, q.g, t.x, t.y, { sig: t.kind + t.x + ',' + t.y + ',' + t.turn, ry: -(t.turn || 0) * PI / 180, parts: q.parts }); it.model = t.kind; }); }
+  if (V.mapThings || typeof gardenPlayThings !== 'function') return; const here = new Set(); for (const t of gardenPlayThings()) { if (t.placed || !V.has(t.kind)) continue; here.add('play:' + t.id); wantItem('play:' + t.id, t.kind + t.x + ',' + t.y + ',' + t.turn, t.x, t.y, () => { const q = build(t.kind, { v: t.v, seed: t.id, id: t.id }); const it = placeItem('play:' + t.id, 'prop', t.id, q.g, t.x, t.y, { sig: t.kind + t.x + ',' + t.y + ',' + t.turn, ry: -(t.turn || 0) * PI / 180, parts: q.parts }); it.model = t.kind; }); }
   for (const k of [...W3.items.keys(), ...W3.queue.keys()]) if (k.startsWith('play:') && !here.has(k)) { W3.queue.delete(k); dropItem(k); }
 };
 /* ---------- the second place at a thing for two (94-garden-zz-7act-6pair.js) ---------- */
@@ -53,7 +53,7 @@ for (const [k, o, m] of [
 ]) if (V.USE && V.USE[k]) Object.assign(V.USE[k], m, { pair: o });
 /* ---------- who is using what ---------- */
 const USING = V.using = new Map(), HELD = new Map(), _m = new THREE.Matrix4(), _i = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q0 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-const itemOf = (t) => t && (W3.items.get('play:' + t.id) || W3.items.get('thing:' + t.id) || W3.items.get('map:' + t.id) || W3.items.get('prop:' + t.id) || t.under && V.under && V.under.item && V.under.item(t));
+const itemOf = (t) => t && (W3.items.get('play:' + t.id) || W3.items.get('thing:' + t.id) || W3.items.get('map:' + t.id) || W3.items.get('prop:' + t.id) || t.placed && W3.items.get('found:' + t.id) || t.under && V.under && V.under.item && V.under.item(t));
 function rest(it) { for (const p of it.parts || []) if (!p.m0 && (p.use || p.name)) { p.node.traverse(n => { n.matrixAutoUpdate = true; }); p.node.updateMatrix(); p.m0 = p.node.matrix.clone(); } }
 /** Someone sat on, or holding on to, a part that moves goes with it: their place on it at rest, carried by the part. */
 function ride(it, u, a) {
