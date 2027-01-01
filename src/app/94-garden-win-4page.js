@@ -26,5 +26,5 @@ function _gwpFill(el) {
   }
   if (!L.length) g.append(gpEl('p', 'muted', 'None yet. A good round of anything is a start.')); root.append(g); el.append(root);
 }
-function gardenPrizePage() { if (state.view !== 'garden') setView('garden'); setTimeout(() => gardenPopupOpen('prizes'), 0); }
+function gardenPrizePage() { if (state.view !== 'garden' && !gpVisiting()) setView('garden'); setTimeout(() => gardenPopupOpen('prizes'), 0); }
 { const f = gardenB2Popup; gardenB2Popup = function (tab) { return tab === 'prizes' ? { title: 'Prizes', icon: 'gift', fill: (el) => _gwpFill(el) } : f.apply(this, arguments); }; }   // eslint-disable-line no-func-assign

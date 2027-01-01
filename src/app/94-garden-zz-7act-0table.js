@@ -346,11 +346,11 @@ const GARDEN_ACTS = ({   // (94-garden-zz-7act-5play.js adds the things to play 
   rings: { verb: 'Have a go at the ring-toss', dir: 'n', ms: 700, first: 'Threw rings at the ring-toss.', enter: _gaHoldPose({ armR: { r: 24 }, up: { r: -3 } }, 0.5) },
   shythrow: { verb: '', dir: 'n', ms: 900,
     enter: { root: [[0.2, { y: 2, sy: 0.96 }, 'io'], [0.42, { x: 2, y: -1 }, 'o'], [1, {}]], up: [[0.2, { r: -8 }, 'io'], [0.42, { r: 9 }, 'o'], [0.75, { r: 2 }], [1, {}]], armR: [[0.2, { r: 60 }, 'io'], [0.42, { r: -140 }, 'b'], [0.75, { r: -90 }], [1, {}]], armL: [[0.2, { r: -16 }, 'io'], [0.42, { r: 30 }, 'o'], [1, {}]] } },
-  hook: { verb: 'Hook a duck', dir: 'n', ms: 700, hold: true, prop: 'hookpole', first: 'Hooked a duck at the fair. Everybody wins.',
+  hook: { verb: 'Hook a duck', dir: 'n', ms: 700, hold: true, both: true, prop: 'hookpole', first: 'Hooked a duck at the fair. Everybody wins.',
     enter: _gaHoldPose({ up: { r: 6, y: 2, sy: 0.96 }, armR: { r: -150, sy: 0.55 }, armL: { r: 150, sy: 0.5 }, head: { y: 1.5 } }, 0.6),
     loop: Object.assign({ ms: 2600 }, _gaHoldPose({ armL: { r: 150, sy: 0.5 }, head: { y: 1.5 } }, 0, 'l'), { up: [[0, { r: 6, y: 2, sy: 0.96 }], [0.5, { r: 8, y: 2.6, sy: 0.95 }, 'io'], [1, { r: 6, y: 2, sy: 0.96 }, 'io']], armR: [[0, { r: -150, sy: 0.55 }], [0.5, { r: -146, sy: 0.57 }, 'io'], [1, { r: -150, sy: 0.55 }, 'io']] }) },
   // the strength bell, side on: the mallet up over the head in both hands while the bar rises; then down on the striker and a little hop
-  swing: { verb: 'Swing the mallet', dir: 'e', ms: 700, hold: true, prop: 'mallet', first: 'Swung the mallet at the strength bell.',
+  swing: { verb: 'Swing the mallet', dir: 'e', ms: 700, hold: true, both: true, prop: 'mallet', first: 'Swung the mallet at the strength bell.',
     enter: _gaHoldPose({ armL: { r: -168, sy: 0.92 }, armR: { r: -172, sy: 0.92 }, up: { r: -6 }, root: { y: 1 } }, 0.6),
     loop: Object.assign({ ms: 1400 }, _gaHoldPose({ armL: { r: -168, sy: 0.92 }, armR: { r: -172, sy: 0.92 } }, 0, 'l'), { up: [[0, { r: -6 }], [0.5, { r: -9 }, 'io'], [1, { r: -6 }, 'io']], root: [[0, { y: 1 }], [0.5, { y: 1.8 }, 'io'], [1, { y: 1 }, 'io']] }) },
   strike: { verb: '', dir: 'e', ms: 1100, prop: 'malletdown', sound: 'pat',
