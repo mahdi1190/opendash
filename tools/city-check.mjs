@@ -11,6 +11,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { looked } from './looked.mjs';
 import { gardenIsland } from '../lib/garden-island.mjs';
 import { venueStub } from '../lib/garden-city-ways.mjs';
 import { gardenThingsScript, gardenIslandMoved } from '../lib/garden-things.mjs';
@@ -25,7 +26,7 @@ const run = (name, code) => { try { vm.runInContext(code, ctx, { filename: name 
 const all = readdirSync(join(root, 'src/app')).filter(f => /^(94-garden-0(catalog|econ|island|shore)|97-profile-0kit)(-[a-z0-9-]+)?\.js$|^94-garden-(world-1map6|phys-1rules)\.js$/.test(f)).sort().concat(app);   // one script, as the page has one scope
 run('page', all.map(f => src('src/app/' + f)).join('\n;\n') + ';\n' + cut('src/app/94-garden-1core.js', 'const GARDEN_CROP_FLOOR', ';') + ';' + cut('src/app/94-garden-1core.js', 'function gardenCropSellEach', '/** What the market pays') + ';' + venueStub(root) + ';function gardenLooseOnMap(k){return !!GARDEN_LOOSE_MAP[k]}function gardenSellPrice(item){const [k,id]=String(item).split(":");if(k==="crop"){const p=gardenPlant(id);return p&&p.yield?Math.max(1,Math.round(gardenCropSellEach(p))):0}if(k==="decor"){const d=gardenDecor(id);return d?Math.floor(d.price/2):0}return item==="honey"?12:0}');
 ctx.OPT = { models, templates: keysOf('C.TEMPLATES'), styles: keysOf('C.STYLES') }; const get = (code) => vm.runInContext(code, ctx);
-const bad = get('cityCheck(OPT)'); console.log(bad.length ? bad.length + ' mistakes\n  ' + bad.join('\n  ') : 'no mistakes in ' + get('_cty.rows.size') + ' written residents');
+looked(get('_cty.rows.size'), 'written residents'); looked(get('cityHomes().length'), 'homes and shops'); looked(Object.keys(models).length, 'models of the 3D code'); const bad = get('cityCheck(OPT)'); console.log(bad.length ? bad.length + ' mistakes\n  ' + bad.join('\n  ') : 'no mistakes in ' + get('_cty.rows.size') + ' written residents');
 if (process.argv.includes('--homes')) { const H = get('cityHomes()'), by = (f) => Object.entries(H.reduce((a, h) => { const k = f(h) || '-'; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).map(e => e.join(' ')).join(', '); console.log(`${H.length} homes and shops. kind: ${by(h => h.kind)}\nuse: ${by(h => h.use)}\nlook: ${by(h => h.look)}\nwritten people: ${H.filter(h => (h.who || []).some(w => !/^m-/.test(w))).length} homes; people in all: ${new Set(H.flatMap(h => h.who || [])).size}`); const un = get('[..._cty.rows.keys()]').filter(id => !H.some(h => (h.who || []).includes(id))); if (un.length) console.log('no home found for: ' + un.join(', ')); }
 if (arg('--who')) console.log(JSON.stringify({ home: get(`cityHomes().filter(h=>(h.who||[]).includes(${JSON.stringify(arg('--who'))})).map(h=>({id:h.id,use:h.use,kind:h.kind,street:h.street,up:h.up,tags:h.tags}))`), row: get(`cityResident(${JSON.stringify(arg('--who'))})`) }, null, 1));
 if (arg('--say')) { const walk = (v, k) => typeof v === 'string' ? console.log('  ' + k.padEnd(18) + v) : v && typeof v === 'object' && Object.entries(v).forEach(([q, x]) => walk(x, /^\d+$/.test(q) ? k : (k ? k + '.' : '') + q)); walk((get(`_cty.rows.get(${JSON.stringify(arg('--say'))})`) || {}).lines, ''); }

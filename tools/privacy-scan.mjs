@@ -967,6 +967,7 @@ export async function main(argv = process.argv.slice(2), { log = console.log, er
     if (val('--commits')) findings.push(...gitCommitFindings(repo, val('--commits'), opts));
   } catch (e) { error(`privacy-scan: ${e.message}`); return 2; }
 
+  if (!files && !has('--staged')) { error('NOTHING CHECKED: no files in ' + target); return 1; }   // (an empty folder is not a clean one)
   const errors = findings.filter(f => f.severity === 'error').length;
   const warns = findings.length - errors;
   const counts = countByRule(findings);
