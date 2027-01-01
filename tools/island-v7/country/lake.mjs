@@ -14,7 +14,7 @@ export const PATHS = [
   
   { id: 'pine-stair', tier: 'trail', w: 1.4, line: [[314, 52], [313, 49.4], [310.4, 47.6]], steps: 1 },
   // the common between the hill village and the lake line: in from the village road, from the stop and from the cliff walk
-  { id: 'common-west', tier: 'trail', w: 1.6, line: [[230.2, 132.9], [233.6, 132.9]] }, { id: 'common-east', tier: 'trail', w: 1.6, line: [[266.3, 133.4], [263.6, 134.5], [260.4, 134.5]] }, { id: 'common-south', tier: 'trail', w: 1.5, line: [[253.4, 141.7], [253.4, 139.8]] },
+  { id: 'common-west', tier: 'trail', w: 1.6, line: [[229.4, 130.3], [233.4, 130.6]] }, { id: 'common-east', tier: 'trail', w: 1.6, line: [[266.3, 133.4], [263.6, 134.5], [261.7, 134.5]] }, { id: 'common-south', tier: 'trail', w: 1.5, line: [[253.4, 141.7], [253.4, 139.8]] },
   { id: 'picnic-turn', tier: 'trail', w: 1.4, line: [[262.4, 111], [260, 112], [258.4, 113.6]] }];
 
 const bay = (id, name, poly) => ({ id, name, poly, floor: 'gravel', border: 0 });
@@ -91,7 +91,7 @@ export const THINGS = [
   // the angler, who has not had a bite since the spring of some year or other
   ['old-angler', 353.5, 69.3, 45], ['fish-crates', 349.4, 63.2, 30], ['log-pile', 350.6, 62.4, 30],
   // Halfway Common: the games at the village end, two benches for the view over the edge, one bench to watch from
-  ['maypole', 234.9, 135, 0, 'common-maypole'], ['quoits', 236.4, 136.9, 90], ['bench-double', 234.2, 130.9, 90], ['long-bench', 243, 129.3, 180], ['long-bench', 253, 129.1, 180],
+  ['maypole', 234.9, 135, 0, 'common-maypole'], ['quoits', 236.4, 136.9, 90], ['bench-double', 236, 132.9, 90], ['long-bench', 243, 129.3, 180], ['long-bench', 253, 129.1, 180],
   // the long lunch
   ['picnic-blanket', 257.4, 114.4, 20], ['tavern-table', 257.6, 116.4, 0], ['hammock', 255.6, 115.5, 90]];
 
