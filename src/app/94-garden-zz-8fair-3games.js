@@ -160,9 +160,9 @@ function _gfgGoDone(game, n) {
   W['fa.go.' + P.vn + '.' + game + '.' + m.today] = (Number(W['fa.go.' + P.vn + '.' + game + '.' + m.today]) || 0) + 1;
   _wdSave();
   const set = FAIR_PRIZES[P.v.id] || FAIR_PRIZES.may, got = _gfgPrizeOnce(_gfgVisitKey() + '.' + game + '.' + m.today, set[tier], FAIR_GAMES[game].name);
-  if (!got) { try { gpPay('fair-' + game, { xp: FAIR_CAPS.xpPerGo }); } catch (e) { /* fine */ } }
+  const W9 = gardenWin({ game: 'fair-' + game, stars: tier, won: tier >= 2 });
   if (game === 'bell' && n >= 10) _gfgPrizeOnce(_gfgVisitKey() + '.bell-medal', FAIR_MEDALS.bell, 'You rang the bell');
-  return got ? ['A prize from the bottom shelf!', 'Take one from the second shelf!', 'The third shelf! Well played!', 'The top shelf! The best prize on the stall!'][tier] : '+1 XP. The prizes are once a day each; have as many goes as you like.';
+  return got ? ['A prize from the bottom shelf!', 'Take one from the second shelf!', 'The third shelf! Well played!', 'The top shelf! The best prize on the stall!'][tier] : `${W9 ? `+${W9.coins} ${W9.coins === 1 ? 'coin' : 'coins'}. ` : ''}The prizes are once a day each; have as many goes as you like.`;
 }
 /* ---------- the strip at the stage's foot, and the fair's own keys while a game is on ---------- */
 function _gfgStrip(o) {

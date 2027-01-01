@@ -143,14 +143,13 @@ function _vnPhase(R, was) { if (R.ph === 'end') _vnPay(R); vnSay(R, R.ph, was); 
 /** The order at the end: place per seat, 0 the best (equal scores share it). */
 function vnPlaces(R) { const I = _vn.impl[R.g]; if (I.places) return I.places(R); return R.seats.map(s => R.seats.filter(q => q.sc > s.sc).length); }
 
-/* ---------- being paid: on your own page, once a round, with a day's cap over every venue ---------- */
-function vnCoinsToday() { const led = _gdG().led, p = 'vn.' + _gdToday() + '.'; let n = 0; for (const k in led) if (k.startsWith(p)) n += led[k].c || 0; return n; }
+/* ---------- being paid: on your own page, once a round (gardenWin, 94-garden-win-1core.js) ---------- */
 const _VN_STEPS = Object.freeze([[1, { 'mat:timber': 2 }], [5, { 'mat:stone': 3 }], [15, { 'mat:timber': 6 }], [40, { 'mat:stone': 10 }]]);
 function _vnPay(R) {
   const s = vnMe(R); if (s < 0 || R.pays) return; R.pays = 1; const G = VENUE_GAMES[R.g], I = _vn.impl[R.g], P = vnPlaces(R), stars = I.stars ? I.stars(R) : 0, friends = R.seats.some((q, n) => n !== s && q.w >= 0), won = G.coop ? stars >= 2 : I.team ? P[s] === 0 && P.some(p => p > 0) : R.seats.length > 1 ? P[s] === 0 && P.filter(p => !p).length === 1 : stars >= 2;
   const out = { won, place: P[s], stars, coins: 0, best: 0, first: 0 }; R.paid = out;
   try {
-    const day = _gdToday(), key = 'vn.' + day + '.' + R.i.replace(/[^a-z0-9]/g, '') + '.' + R.r, led = _gdG().led; if (!led[key]) { const c = Math.max(0, Math.min(VN.dayCap - vnCoinsToday(), vnWorth(R.g, P[s], R.seats.length, stars, friends))); led[key] = { d: day, k: 'pl', c, x: 2, n: 1, w: 'venue ' + R.g }; out.coins = c; }
+    const W9 = gardenWin({ game: R.g, round: R.i + '.' + R.r, good: vnGood(R.g, P[s], R.seats.length, stars, friends), won, with: R.seats.filter((q, n) => n !== s && q.w >= 0).map(q => q.w) }); if (W9) out.coins = W9.coins;
     const W = _wdG(), n = I.note ? I.note(R, s) : R.seats[s].sc, bk = 'vb.' + R.g, wk = 'vr.' + R.g; W['vn.' + R.g] = (Number(W['vn.' + R.g]) || 0) + 1; if (won) W[wk] = (Number(W[wk]) || 0) + 1; if (G.best === 'wins') W[bk] = Number(W[wk]) || 0; else if (n > 0 && (G.best === 'least' ? !W[bk] || n < W[bk] : n > (Number(W[bk]) || 0))) { if (W[bk]) out.best = 1; W[bk] = n; }
     const wins = Number(W[wk]) || 0; if (won) { for (const [at, items] of _VN_STEPS) if (wins >= at && gpGrant('vn-' + R.g + '-' + at, items)) out.first = at; for (const q of R.seats) if (q.w < 0) { const f = VALE_FOLK[q.f % VALE_FOLK.length]; if (f && typeof _wkAdd === 'function') _wkAdd(f.id, 1); } }
     _wdSave(); _gdSave(); if (typeof gardenTickSoon === 'function') gardenTickSoon();
