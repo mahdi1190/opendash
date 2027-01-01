@@ -116,7 +116,7 @@ window.GardenVale3D = (function () {
   function tags(at) { if (V.sky && V.sky.gazing) at = () => null; if (typeof gardenTagsFrame === 'function') gardenTagsFrame(st.host, at, V.stage.w, V.stage.h); }
   /** Who keeps the room you are in: the rooms' own state, or that of the one behind the garden (94-garden-world-3back.js). */
   const keeper = () => _ee.on ? _ee : _grm;
-  const roomHead = (k) => { const P = keeper(), Q = k === 'me' ? P.me : P.m.get(k) || [...P.m.values()].find(q => q.w === k); return Q ? V.inside.overHead ? V.inside.overHead(Q.x, Q.y) : null : null; };
+  const roomHead = (k) => { const P = keeper(), Q = k === 'me' ? P.me : P.m.get(k) || [...P.m.values()].find(q => q.w === k), L = Q && k !== 'me' && V.lensHead ? V.lensHead('f' + Q.w) : null; if (L === false) return null; return L ? L : Q ? V.inside.overHead ? V.inside.overHead(Q.x, Q.y) : null : null; };
   /** Whatever stands between the camera and you melts away round you. */
   const hole = () => { if (V.holeAt) V.holeAt(); };   // (the window over you when something hides you: 92-cam-seen.js)
   const boxOf = () => (st.s.box || st.host).getBoundingClientRect();
