@@ -1,48 +1,14 @@
 /* ============================================================
-   WHAT YOU WIN, as things: what is carried in the hand for its looks (GARDEN_HELD, 94-garden-style-0rules.js), and any prize turning in the light for the card at a game's end.
-     V.look3(id)            a mesh for the hand, its grip at the origin (V.tool('look:<id>') is the same); null when there is none
-     V.LOOK3[art](k, row)   one kind of carried thing, upright: y up, the grip at 0, z away from whoever holds it. A new kind is one line here (or in a file of its own)
+   WHAT YOU WIN, as things: any prize turning in the light for the card at a game's end.
+     what is carried in the hand: V.look3(id), V.LOOK3[art] (42b-carry.js)
      V.PRIZE3[id](k)        a whole model for a thing that has none elsewhere, foot at 0
      V.turn(item, done)     item: 'decor:<id>', 'look:<id>', 'hat:<id>', 'coins:<1..3>'. done({ cv, px, cols, n }): a sheet of it from all sides, once; done(null) when it cannot be drawn
    A sheet is drawn with the garden's own card in a few small turns, its surfaces asked for first, so nothing stops for it.
    ============================================================ */
 {
-const { sin, cos, PI } = Math, L3 = V.LOOK3 = {}, P3 = V.PRIZE3 = {}, WOOD = '#8a5f3a', IRON = '#4a4f55', GOLD = '#e2b13c';
+const { sin, cos, PI } = Math, P3 = V.PRIZE3 = {}, WOOD = '#8a5f3a', GOLD = '#e2b13c';
 const stick = (k, y0, y1, r, c) => k.tube([[0, y0, 0], [.004, (y0 + y1) / 2, .002], [0, y1, 0]], [r, r * .92, r * .8], c || WOOD, { seg: 7 });
 const ring = (n, f) => { for (let i = 0; i < n; i++) f(i / n * TAU, i); };
-L3.brolly = (k, r) => {
-  const y = .78, R = .46, N = 8, c = r.c, c2 = r.c2; stick(k, -.1, y + .06, .009, '#5a3c28'); k.tube([[0, -.09, 0], [0, -.14, .01], [0, -.15, .04], [0, -.12, .055]], .013, '#a8743c', { seg: 7 });
-  const at = (a, t) => [sin(a) * R * sin(t * 1.35) / sin(1.35), y + .02 - .26 * (1 - cos(t * 1.2)), cos(a) * R * sin(t * 1.35) / sin(1.35)];
-  for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, rows = []; for (let j = 0; j <= 5; j++) { const q = []; for (let m = 0; m <= 4; m++) { const a = lerp(a0, a1, m / 4), p = at(a, j / 5); p[1] += sin(m / 4 * PI) * .035 * (j / 5); q.push(p); } rows.push(q); } const col = r.pat === 'stripes' && i % 2 ? c2 : c; k.grid(rows, col, { cen: () => [0, y - .5, 0], shade: .06 }); k.grid(rows.map(q => q.map(p => [p[0] * .985, p[1] - .006, p[2] * .985])).reverse(), col, { cen: () => [0, y + 3, 0], shade: .3 }); k.tube([at(a0, 0), at(a0, .5), at(a0, 1)].map(p => [p[0], p[1] - .012, p[2]]), .004, IRON, { seg: 4 }); }
-  if (r.pat === 'dots') for (let i = 0; i < 16; i++) { const a = i * 2.4, t = .25 + (i % 4) * .2, p = at(a, t); k.ball(.028, c2, { x: p[0] * 1.01, y: p[1] + .024, z: p[2] * 1.01, sy: .35, seg: 8, rows: 4 }); }
-  if (r.pat === 'frog') for (const s of [-1, 1]) { const p = at(s * .5, .35); k.ball(.07, c, { x: p[0], y: p[1] + .05, z: p[2] }); k.ball(.048, c2, { x: p[0], y: p[1] + .07, z: p[2] + .035 }); k.ball(.022, '#22201d', { x: p[0], y: p[1] + .075, z: p[2] + .078, seg: 7, rows: 5 }); }
-  k.ball(.014, '#5a3c28', { y: y + .07, seg: 7, rows: 5 });
-};
-L3.leaf = (k, r) => { k.tube([[0, -.16, 0], [.01, .2, .01], [0, .5, .05]], [.012, .011, .008], r.c2, { seg: 6 }); const rows = []; for (let j = 0; j <= 8; j++) { const t = j / 8, w = .26 * sin(Math.min(1, t * 1.12 + .06) * PI) ** .8 + .004, q = []; for (let i = -4; i <= 4; i++) { const u = i / 4; q.push([u * w, .46 + t * .5 - Math.abs(u) * .04, .05 + t * .22 - t * t * .1 - u * u * .05]); } rows.push(q); } k.grid(rows, r.c, { cen: () => [0, .6, -3], vary: .05 }); k.grid(rows.map(q => q.map(p => [p[0], p[1], p[2] - .008])), r.c2, { cen: () => [0, .6, 3], vary: .05 }); k.tube([[0, .47, .06], [0, .7, .155], [0, .94, .175]], [.008, .006, .002], r.c2, { seg: 5 }); };
-L3.balloon = (k, r) => {
-  const y = 1.02; k.tube([[0, -.03, 0], [.02, .3, .01], [-.015, .6, 0], [0, y - .18, 0]], .0035, '#efe8d8', { seg: 4 }); k.cone(.022, .03, r.c, { y: y - .2, seg: 8 });
-  if (r.shape === 'heart') { for (const s of [-1, 1]) k.ball(.125, r.c, { x: s * .075, y: y + .07, sz: .7, sy: 1.05, rz: s * .5 }); k.ball(.13, r.c, { y: y - .03, sx: .98, sy: 1.05, sz: .68 }); k.cone(.1, .12, r.c, { y: y - .06, rx: PI, seg: 14, sz: .7 }); }
-  else if (r.shape === 'fish') { k.ball(.17, r.c, { y, sx: 1.25, sz: .62, sy: .85 }); k.slab([[0, 0], [.14, .12], [.1, 0], [.14, -.12]], .02, r.c, { x: .18, y }); for (const s of [-1, 1]) { k.ball(.032, '#fbf5ec', { x: -.12, y: y + .035, z: s * .085, seg: 9, rows: 6 }); k.ball(.015, '#22201d', { x: -.13, y: y + .035, z: s * .108, seg: 7, rows: 5 }); } }
-  else if (r.shape === 'moon') { const P = []; for (let i = 0; i <= 12; i++) { const a = -PI * .62 + i / 12 * PI * 1.24; P.push([-cos(a) * .18, sin(a) * .2]); } for (let i = 12; i >= 0; i--) { const a = -PI * .62 + i / 12 * PI * 1.24; P.push([-cos(a) * .1 + .035, sin(a) * .17]); } k.slab(P, .07, r.c, { y, z: -.035, bevel: .02 }); }
-  else k.ball(.17, r.c, { y, sy: 1.16 });
-  k.ball(.03, '#fffaf0', { x: -.07, y: y + .09, z: .13, sy: 1.5, sz: .3, seg: 7, rows: 5 });
-};
-/** What hangs from a stick held out. (A glow above .5 is gone within arm's length of the lens, 20-kit.js: what you carry yourself stays just below it.) */
-const hung = (k, fn) => { stick(k, -.14, .46, .0115); k.tube([[0, .45, 0], [0, .5, .03], [0, .49, .11]], .006, IRON, { seg: 5 }); k.tube([[0, .49, .11], [0, .43, .11]], .003, IRON, { seg: 4 }); k.group({ y: .43, z: .11 }, fn); };
-L3.lantern = (k, r) => hung(k, () => { k.cyl(.035, .035, .014, '#3a3632', { y: -.02, seg: 10 }); for (let i = 0; i < 6; i++) { const a = .05 + .055 * sin(i / 6 * PI), b = .05 + .055 * sin((i + 1) / 6 * PI); k.cyl(b, a, .034, i % 2 ? r.c : r.c2, { y: -.02 - (i + 1) * .034, seg: 14, glow: .49, r: .001, shade: 0 }); } k.cyl(.035, .035, .014, '#3a3632', { y: -.238, seg: 10 }); k.tube([[0, -.24, 0], [0, -.31, 0]], [.004, .01], r.c, { seg: 5 }); });
-L3.jack = (k, r) => hung(k, () => { ring(8, (a) => k.ball(.062, r.c, { x: sin(a) * .05, z: cos(a) * .05, y: -.1, sy: 1.25, seg: 9, rows: 7 })); k.tube([[0, -.03, 0], [.01, .0, 0]], [.014, .01], '#6a7a3a', { seg: 6 }); for (const s of [-1, 1]) k.slab([[-.02, -.012], [.02, -.012], [0, .02]], .012, r.c2, { x: s * .036, y: -.08, z: .1, glow: .49, bevel: 0 }); k.slab([[-.05, .012], [-.02, -.004], [0, .006], [.02, -.004], [.05, .012], [.03, -.022], [-.03, -.022]], .012, r.c2, { y: -.125, z: .1, glow: .49, bevel: 0 }); });
-L3.bucket = (k, r) => { k.tube(Array.from({ length: 9 }, (_, i) => [cos(i / 8 * PI) * .1, -.13 + sin(i / 8 * PI) * .13, 0]), .005, IRON, { seg: 5 }); k.group({ y: -.34 }, () => { k.turn([[0, 0], [.075, 0], [.108, .2], [.112, .21], [.1, .205], [.07, .02], [0, .02]], r.c, { seg: 16 }); k.cyl(.098, .1, .01, '#5a8aa0', { y: .165, seg: 14, r: .002 }); for (let i = 0; i < 3; i++) k.group({ x: (i - 1) * .045, y: .19, z: (i % 2) * .03 - .01, rz: (i - 1) * .4, rx: .2 }, () => { k.ball(.03, ['#7fa3b4', '#c98f5a', '#8fae8a'][i], { sy: 2, sz: .6, seg: 9, rows: 7 }); k.slab([[0, 0], [.03, .045], [-.03, .045]], .01, ['#5d8496', '#a8703f', '#6f8f6a'][i], { y: .05, bevel: 0 }); }); }); };
-L3.pail = (k, r) => { k.tube(Array.from({ length: 9 }, (_, i) => [cos(i / 8 * PI) * .095, -.12 + sin(i / 8 * PI) * .12, 0]), .007, r.c2, { seg: 6 }); k.group({ y: -.31 }, () => { k.turn([[0, 0], [.07, 0], [.1, .19], [.108, .2], [.092, .195], [.064, .015], [0, .015]], r.c, { seg: 16 }); k.cyl(.101, .104, .03, r.c2, { y: .15, seg: 16, r: .004 }); k.ball(.085, '#e2cb96', { y: .175, sy: .5 }); k.group({ x: .03, y: .2, rz: -.3 }, () => { k.cyl(.009, .009, .11, '#c8442e', { seg: 7 }); k.ball(.018, '#c8442e', { y: .115, seg: 7, rows: 5 }); }); }); };
-L3.pennant = (k, r) => { stick(k, -.14, .86, .0115); k.ball(.02, GOLD, { y: .87, seg: 9, rows: 6 }); const rows = [[], []]; for (let i = 0; i <= 8; i++) { const t = i / 8, z = sin(t * 5) * .035 * t; rows[0].push([t * .42, .82 - t * .11, z]); rows[1].push([t * .42, .58 + t * .11, z]); } for (const s of [1, -1]) k.grid(rows.map(q => q.map(p => [p[0], p[1], p[2] + s * .003])), r.c, { cen: () => [.2, .7, -s * 3], shade: .05 }); for (const s of [1, -1]) k.ball(.035, r.c2, { x: .11, y: .7, z: .006 * s + .02, sz: .25, seg: 9, rows: 5 }); };
-L3.flower = (k, r) => { k.tube([[0, -.3, 0], [.01, .2, 0], [0, .62, .03]], [.015, .014, .012], '#5a8a3a', { seg: 7 }); for (const s of [-1, 1]) k.ball(.08, '#5a8a3a', { x: s * .08, y: .2 + s * .08, sy: .18, sz: .6, rz: s * .5, seg: 10, rows: 6 }); k.group({ y: .68, z: .06, rx: 1.15 }, () => { for (const [n, R, o] of [[14, .15, 0], [14, .13, .22]]) ring(n, (a) => k.group({ ry: a + o }, () => k.ball(.05, r.c, { z: R, sx: .55, sy: .2, sz: 1.5, seg: 8, rows: 5, rx: -.15 }))); k.ball(.095, r.c2, { sy: .4, y: .01 }); ring(9, (a) => k.ball(.014, '#3a2415', { x: sin(a) * .055, z: cos(a) * .055, y: .042, seg: 5, rows: 4 })); }); };
-L3.mistle = (k, r) => { k.tube([[0, -.1, 0], [0, .1, .02]], .006, WOOD, { seg: 5 }); k.ball(.022, '#c8352a', { y: .0, z: .012, seg: 8, rows: 6 }); ring(7, (a, i) => { const x = sin(a) * .09, z = cos(a) * .06 + .03, y = .16 + (i % 3) * .05; k.tube([[0, .08, .02], [x * .6, y - .03, z * .7], [x, y, z]], .004, r.c, { seg: 4 }); for (const s of [-1, 1]) k.ball(.034, r.c, { x: x + s * .028, y: y + .02, z, sx: .42, sz: .25, rz: -s * .7, seg: 8, rows: 6 }); k.ball(.015, r.c2, { x, y: y - .005, z: z + .012, seg: 7, rows: 5 }); }); };
-
-const shape = new Map(), lookRow = (id) => (typeof gardenLookDef === 'function' ? gardenLookDef(id) : null);
-/** Held up before them: the forearm rises over whatever the walk does, and the thing stands upright in the fist whichever way the hand has turned. A bucket hangs from a straight arm. */
-const DOWN = /^(bucket|pail)$/, held = (m, art) => { const u = m.userData; u.tilt = 1; u.hang = DOWN.test(art) ? 1 : 2; if (u.hang === 1) return m; let k = 0, was = 0; u.tick = (a, t) => { const J = a.J, d = t - was; was = t; k = d > .5 || d < 0 ? 1 : Math.min(1, k + d * 3.5); const w = sstep(0, 1, k), s = J.armR.rotation, f = J.foreR.rotation, h = J.handR.rotation; s.set(lerp(s.x, -.5 + s.x * .12, w), lerp(s.y, 0, w), lerp(s.z, -.16, w)); f.x = lerp(f.x, -1.45, w); h.set(h.x * (1 - w), h.y, h.z * (1 - w)); }; return m; };
-function look3(id) { const r = lookRow(id), f = r && L3[r.art]; if (!f) return null; let g = shape.get(id); if (!g) { const k = new Kit('look' + id); f(k, r); g = k.build(); shape.set(id, g); } return held(V.mesh(g, mats.actor), r.art); }
-V.look3 = (id) => look3(id);
-{ const tool0 = V.tool; V.tool = (id) => (typeof id === 'string' && id.startsWith('look:') ? look3(id.slice(5)) : tool0(id)); }
 
 /* ---------- turning in the light ---------- */
 const PX = 192, COLS = 6, N = 24, got = new Map(), queue = []; let job = null, T9 = null, raf = 0;
@@ -68,6 +34,7 @@ function step() {
 }
 function end(q, r) { if (r) { got.set(q.item, r); if (got.size > 12) got.delete(got.keys().next().value); } job = null; for (const f of q.done) try { f(r); } catch (e) { /* that card is gone */ } if (!queue.length && T9) { T9.rt.dispose(); T9 = null; } }
 function tick() { raf = 0; try { if (!job && queue.length) { job = queue.shift(); start(job); } else if (job && !job.wait) step(); } catch (e) { const q = job; console.warn('[prize picture]', q && q.item, e); if (q && q.done) end(q, null); else job = null; } if (job || queue.length) raf = requestAnimationFrame(tick); }
+V.prizeModel = model;   // (for the shelves: 93d-games.js)
 V.turn = (item, done) => { item = String(item); const g = got.get(item); if (g) { done(g); return; } if (!S.r) { done(null); return; } const q = [job, ...queue].find(x => x && x.item === item && x.done); if (q) q.done.push(done); else queue.push({ item, done: [done] }); if (!raf) raf = requestAnimationFrame(tick); };
 V.leave(() => { cancelAnimationFrame(raf); queue.length = 0; if (T9) T9.rt.dispose(); T9 = null; });
 }

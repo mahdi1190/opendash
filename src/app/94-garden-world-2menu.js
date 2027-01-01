@@ -3,7 +3,7 @@
    game itself". The world is the picture: the coins and one line of text top left, one menu button top right, the small map with its own strip
    of buttons bottom right, the tools at the foot. Everything else is in the menu, which Esc opens when there is nothing else to close.
 
-     GH_MENU                    the menu's three groups: [data-menu id, name, icon, key]
+     GH_BIG, GH_MENU            the menu: eight pictures on two shelves, and the rest as words in three columns
      _ghMenu(box, m)            the button and the panel: the groups, and a second page for the settings
      gardenMenuOpen(on, page)   open or close it ('set' for the settings)
      gardenBuildGo()            start or stop building, whichever build mode there is
@@ -14,10 +14,13 @@
      _ghQuietTick()             walk for a few seconds and what you do not need fades; it is back when the pointer moves or you stand still
    The look of all of it: src/styles/99zz-garden-ui.css, from the tokens in 94-garden-0tokens.css.
    ============================================================ */
+/** What you want most, as pictures on two shelves: [data-menu id, name, icon, key, picture (57f FOUND.picture)]; and the rest as plain words. */
+const GH_BIG = Object.freeze([['bag', 'Bag', 'package', 'I', 'satchel:0'], ['map', 'Map', 'map', 'M', 'sign:map'], ['journal', 'Journal', 'book-open', 'J', 'sign:book'], ['shop', 'Shop', 'store', '', 'sign:stall'], ['build', 'Build', 'house', 'B', 'sign:hammer'], ['play', 'Games', 'gamepad-2', '', 'sign:pins'], ['friends', 'Friends', 'users', '', 'sign:friends'], ['prizes', 'Prizes', 'gift', '', 'sign:cup']]);
+const GH_PICS = GH_BIG.map(r => r[4]);
 const GH_MENU = Object.freeze([
-  ['Make and trade', [['bag', 'Bag', 'package', 'I'], ['shop', 'Shop', 'store'], ['basket', 'Market', 'shopping-basket'], ['craft', 'Crafting', 'hammer'], ['catch', 'Tackle', 'fish'], ['lands', 'Land', 'map-pin'], ['build', 'Build', 'house', 'B'], ['design', 'Plans', 'layers']]],
-  ['Look around', [['map', 'Map', 'map', 'M'], ['now', 'What now', 'compass', 'N'], ['journal', 'Journal', 'book-open', 'J'], ['photo', 'Photo', 'camera', 'P'], ['almanac', 'Notices', 'clipboard-list'], ['unlocks', 'Catalogue', 'award'], ['prizes', 'Prizes', 'gift'], ['city', 'City book', 'landmark', 'L']]],
-  ['Play together', [['play', 'Games', 'gamepad-2'], ['friends', 'Friends', 'users'], ['tricks', 'Pet tricks', 'wand-sparkles'], ['emote', 'Moves', 'smile', 'Q']]],
+  ['Make', [['craft', 'Crafting'], ['basket', 'Market'], ['catch', 'Tackle'], ['lands', 'Land'], ['design', 'Plans']]],
+  ['Look', [['now', 'What now', 'N'], ['almanac', 'Notices'], ['unlocks', 'Catalogue'], ['city', 'City book', 'L'], ['photo', 'Photo', 'P']]],
+  ['Together', [['emote', 'Moves', 'Q'], ['tricks', 'Pet tricks']]],
 ]);
 /** Start or stop building. */
 function gardenBuildGo() {
@@ -39,23 +42,24 @@ function _ghSettings(m) {
   return out;
 }
 function _ghMenu(box, m) {
-  const tile = ([id, name, ic, key]) => `<button type="button" class="gx-tile gd-mbtn" data-menu="${id}">${icon(ic)}<span>${esc(name)}</span>${key ? `<kbd aria-hidden="true">${key}</kbd>` : ''}</button>`;
+  const big = ([id, name, , key]) => `<button type="button" class="vm-big vf-hit" data-menu="${id}"><i data-vpic="${id}"></i><span>${esc(name)}</span>${key ? `<kbd class="vf-key" aria-hidden="true">${key}</kbd>` : ''}</button>`, line = ([id, name, key]) => `<button type="button" class="vm-line vf-hit" data-menu="${id}"><span>${esc(name)}</span>${key ? `<kbd aria-hidden="true">${key}</kbd>` : ''}</button>`;
   const row = ([id, name, ic, on]) => (on == null ? `<button type="button" class="gx-row" data-menu="${id}">${icon(ic)}<span>${esc(name)}</span>${icon('chevron-right')}</button>` : `<button type="button" class="gx-row" role="switch" aria-checked="${on ? 'true' : 'false'}" data-menu="${id}">${icon(ic)}<span>${esc(name)}</span><i class="gx-switch" aria-hidden="true"></i></button>`);
   const more = [];
-  if (typeof gardenLiveCanSay === 'function' && gardenLiveCanSay(m)) more.push(['say', 'Say it', 'message-circle']);
-  if (typeof gardenSnapCan === 'function' && gardenSnapCan()) more.push(['snap', 'Group photo', 'camera']);
-  if (m.visit) more.push(['visit', 'Guestbook', 'feather']);
-  const groups = GH_MENU.map(([name, rows], i) => `<section class="gx-group"><h3>${esc(name)}</h3><div class="gx-tiles">${rows.filter(r => !m.visit || r[0] !== 'unlocks').concat(i === 2 ? more : []).map(tile).join('')}</div></section>`).join('');
+  if (typeof gardenLiveCanSay === 'function' && gardenLiveCanSay(m)) more.push(['say', 'Say it']);
+  if (typeof gardenSnapCan === 'function' && gardenSnapCan()) more.push(['snap', 'Group photo']);
+  if (m.visit) more.push(['visit', 'Guestbook']);
+  const groups = GH_MENU.map(([name, rows], i) => `<section class="vm-col"><h3>${esc(name)}</h3>${rows.filter(r => !m.visit || r[0] !== 'unlocks').concat(i === 2 ? more : []).map(line).join('')}</section>`).join(''), N = gardenNewNews.list, real = !!(window.Vale3D && Vale3D.tools && Vale3D.found && Vale3D.found.picture);
   const leave = m.visit ? 'Go home' : 'Leave';
-  const html = `<button type="button" class="gx-btn gd-mmore" data-menu="more" aria-label="Garden menu" title="Menu (Esc)" aria-expanded="false" aria-controls="gd-menu-panel">${icon('menu')}</button><div class="gx-panel gd-mlist" id="gd-menu-panel" role="group" aria-label="Garden menu">`
-    + `<div class="gx-page" data-page="main">${groups}<div class="gx-foot"><button type="button" class="gx-btn" data-menu="help">${icon('circle-help')}<span>Help</span></button><button type="button" class="gx-btn" data-menu="set">${icon('settings')}<span>Settings</span></button><button type="button" class="gx-btn" data-menu="leave" aria-label="${m.visit ? 'Back to your garden' : 'Leave the garden'}">${icon('log-out')}<span>${leave}</span></button></div></div>`
+  const html = `<button type="button" class="vf-enamel vf-hit gd-mmore" data-menu="more" aria-label="Garden menu" title="Menu (Esc)" aria-expanded="false" aria-controls="gd-menu-panel">${icon('menu')}${N.length ? '<i class="vm-dot"></i>' : ''}</button><div class="gx-panel gd-mlist vm" id="gd-menu-panel" role="group" aria-label="Garden menu" data-real="${real ? 1 : 0}">`
+    + `<div class="gx-page" data-page="main">${N.length ? `<p class="vm-new"><b>New</b>${esc(gardenNewSay())}</p>` : ''}<div class="vm-shelf">${GH_BIG.map(big).join('')}</div><div class="vm-more">${groups}</div><div class="gx-foot"><button type="button" class="vf-btn is-plain" data-menu="help"><span>Help</span></button><button type="button" class="vf-btn is-plain" data-menu="set"><span>Settings</span></button><button type="button" class="vf-btn is-plain" data-menu="leave" aria-label="${m.visit ? 'Back to your garden' : 'Leave the garden'}"><span>${leave}</span></button></div></div>`
     + `<div class="gx-page" data-page="set" hidden><header class="gx-head"><button type="button" class="gx-x" data-menu="back" aria-label="Back to the menu">${icon('chevron-left')}</button><h2>Settings</h2></header>${_ghSettings(m).map(row).join('')}</div></div>`;
   const el = _ghHost(box, 'gd-menu', 'nav'), open = !!_gh.menuOpen;
   if (_gh.menu !== html || !el.firstChild) {
     const at = el.contains(document.activeElement) ? document.activeElement.dataset.menu : '';
-    _gh.menu = html; el.setAttribute('aria-label', 'Garden menu'); el.classList.toggle('is-still', open); el.innerHTML = html;   // (is-still: a change while it is open does not play its opening again)
+    _gh.menu = html; el.setAttribute('aria-label', 'Garden menu'); el.classList.toggle('is-still', open); el.innerHTML = html; for (const p of el.querySelectorAll('[data-vpic]')) { const r = GH_BIG.find(q => q[0] === p.dataset.vpic); p.replaceWith(_gb2Pic('menu:', 'ware:' + r[4], () => icon(r[2]))); }   // (is-still: a change while it is open does not play its opening again)
     if (at) { const b = el.querySelector(`[data-menu="${at}"]`); if (b) b.focus({ preventScroll: true }); }
   }
+  if (open && N.length) _gh.newsSeen = true; else if (_gh.newsSeen && !open) { _gh.newsSeen = false; gardenNewNews.read = true; gardenNewNews.list = []; const d = el.querySelector('.vm-dot'); if (d) d.remove(); }
   el.classList.toggle('is-open', open); if (!open) el.classList.remove('is-still');
   el.querySelector('[data-menu="more"]').setAttribute('aria-expanded', String(open)); el.querySelector('.gd-mlist').hidden = !open;
   for (const p of el.querySelectorAll('.gx-page')) p.hidden = p.dataset.page !== (_gh.menuPage || 'main');
@@ -167,7 +171,7 @@ function gardenHudLine(box) {
     if (typeof _nowU !== 'undefined') _nowU.btn = el;
   }
   el.hidden = false; const key = ic + '|' + words; if (_ghl.key === key) return; _ghl.key = key;
-  el.innerHTML = `${icon(ic)}<span>${esc(words)}</span>`; el.classList.toggle('is-goal', ic === 'flag'); el.setAttribute('aria-label', (goal ? 'You are going to: ' : tip ? '' : 'An idea: ') + words + '. What now? (N)'); el.title = 'What now? (N)'; if (!el.hasAttribute('aria-expanded')) el.setAttribute('aria-expanded', 'false');
+  el.innerHTML = `${icon(ic)}<span>${esc(words)}</span>`; el.classList.toggle('is-goal', ic === 'flag'); el.classList.toggle('is-idea', ic === 'compass'); el.setAttribute('aria-label', (goal ? 'You are going to: ' : tip ? '' : 'An idea: ') + words + '. What now? (N)'); el.title = 'What now? (N)'; if (!el.hasAttribute('aria-expanded')) el.setAttribute('aria-expanded', 'false');
 }
 /** Until you have walked for the first time the line says how. */
 function _ghWalkHint() {
@@ -223,7 +227,8 @@ function _ghQuietTick() {
   }
   const b = gardenHudBuilding(); if (box.classList.contains('gx-building') !== b) box.classList.toggle('gx-building', b);
   const now = performance.now(), going = !!(_gw.moving || _gw.keys && _gw.keys.size);
-  if (going) { if (!_ghq.walk) _ghq.walk = now; _ghq.still = 0; } else { if (!_ghq.still) _ghq.still = now; if (now - _ghq.still > 1200) { _ghq.walk = 0; if (_ghq.on) gardenHudWake(); } return; }
+  if (going) { if (!_ghq.walk) _ghq.walk = now; _ghq.still = 0; } else { if (!_ghq.still) _ghq.still = now; if (now - _ghq.still > 1200) { _ghq.walk = 0; if (_ghq.on) gardenHudWake(); } const idle = now - _ghq.still > 20000; if (_ghq.idle !== idle) { _ghq.idle = idle; box.classList.toggle('vh-idle', idle); } return; }
+  if (_ghq.idle) { _ghq.idle = false; box.classList.remove('vh-idle'); }
   if (!_ghq.on && now - _ghq.walk > 3000 && now - _ghq.woke > 3000 && !gardenWorldCovered() && !(typeof _nowU !== 'undefined' && _nowU.on)) { _ghq.on = true; box.classList.add('gx-quiet'); }
 }
 /** Building: the catalogue has the tool bar's place. */

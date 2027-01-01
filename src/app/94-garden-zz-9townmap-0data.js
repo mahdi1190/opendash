@@ -32,7 +32,7 @@ const GTM_MARK_NOT = /pylon|pier-deck|abbey-piers|footbridge|street-pump|koi|bri
 const GTM_RIDE = Object.freeze({ train: ['Station', 'train-front', '#7a3b2e'], tram: ['Tram stop', 'train-front', '#b3382f'], steamer: ['Steamer pier', 'ship', '#2f6b86'], ferry: ['Ferry pier', 'ship', '#2f6b86'], cable: ['Cable car', 'mountain', '#5b5470'], cart: ['Carter', 'truck', '#8a6a35'], 'ferry-raft': ['Boat', 'anchor', '#2f6b86'] });
 /** What a pin can say. */
 const GTM_PIN = Object.freeze([['pin', 'Pin', '#c0392f'], ['heart', 'Lovely', '#c74a74'], ['star', 'Good', '#c98a1b'], ['fish', 'Fishing', '#2f6b86'], ['flower-2', 'Flowers', '#7d5aa8'], ['house', 'Home', '#4a7330'], ['users', 'Meet here', '#b3602a'], ['circle-help', 'What is this?', '#5b5470']]);
-const GTM_CATS = Object.freeze([['all', 'Everything'], ['towns', 'Towns'], ['travel', 'Travel'], ['fun', 'Fun'], ['eat', 'Eat and drink'], ['shops', 'Shops'], ['sights', 'Sights'], ['yours', 'Yours']]);
+const GTM_CATS = Object.freeze([['all', 'All'], ['towns', 'Towns'], ['travel', 'Travel'], ['fun', 'Fun'], ['eat', 'Eat and drink'], ['shops', 'Shops'], ['sights', 'Sights'], ['yours', 'Yours']]);
 
 const _gtmData = () => gardenIslandData(), _gtmCity = () => window.GardenCity7 || {};
 const _gtmBox = new WeakMap(), _gtmBoxOf = (P) => { let b = _gtmBox.get(P); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const p of P) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } _gtmBox.set(P, b); } return b; };

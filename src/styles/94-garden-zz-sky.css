@@ -8,7 +8,7 @@
 .sky-names { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .7s; }
 .sky-ui.is-open .sky-names { opacity: 1; }
 .sky-name { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; text-shadow: 0 1px 8px #050a1c, 0 0 2px #050a1c; will-change: transform; }
-.sky-name b { font: italic 500 16px/1.2 Fraunces, Georgia, serif; letter-spacing: .01em; }
+.sky-name b { font: 400 16px/1.2 var(--f-sign); letter-spacing: .01em; }
 .sky-name small { font-size: 12px; opacity: .8; }
 .sky-say { position: absolute; left: 50%; bottom: 92px; margin: 0; max-width: min(560px, 86%); padding: 9px 16px; transform: translate(-50%, 6px); font-size: 15px; line-height: 1.4; text-align: center; text-wrap: balance; background: rgb(8 14 34 / .78); border-radius: 14px; opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; }
 /* (always over the bar: the top is where the row of a visit stands, .gll-hud; beside an open card, not on it) */
@@ -28,7 +28,7 @@
 .sky-float { position: absolute; left: 50%; bottom: 128px; z-index: 6; transform: translateX(-50%); background: rgb(8 14 34 / .74); }
 .sky-card { position: absolute; right: 22px; bottom: 96px; width: min(340px, calc(100% - 32px)); max-height: calc(100% - 180px); padding: 17px 18px 16px; overflow: auto; background: rgb(12 20 46 / .93); border-radius: 18px; box-shadow: 0 14px 40px rgb(0 0 0 / .4); animation: sky-in .22s ease-out; }
 @keyframes sky-in { from { opacity: 0; transform: translateY(8px); } }
-.sky-card h3 { margin: 0 34px 8px 0; font: 600 20px/1.25 Fraunces, Georgia, serif; color: #f4f1e4; text-wrap: balance; }
+.sky-card h3 { margin: 0 34px 8px 0; font: 400 20px/1.25 var(--f-sign); color: #f4f1e4; text-wrap: balance; }
 .sky-card h4 { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: #9fb0dc; }
 .sky-card p { margin: 0; font-size: 15px; line-height: 1.5; color: #d5def4; }
 .sky-card small { display: block; margin-top: 10px; font-size: 13px; line-height: 1.4; color: #ffe2a0; }
@@ -36,7 +36,7 @@
 .sky-x:hover { background: rgb(150 175 235 / .18); }
 .sky-go { display: flex; justify-content: flex-end; gap: 6px; margin-top: 14px; }
 .sky-go .sky-b { padding: 0 13px; }
-.sky-in { width: 100%; height: 44px; padding: 0 13px; font: 500 17px/1 Fraunces, Georgia, serif; color: #fff; background: #0a1230; border: 1px solid #44558c; border-radius: 11px; user-select: text; -webkit-user-select: text; }
+.sky-in { width: 100%; height: 44px; padding: 0 13px; font: 500 17px/1 var(--f-text); color: #fff; background: #0a1230; border: 1px solid #44558c; border-radius: 11px; user-select: text; -webkit-user-select: text; }
 .sky-in::placeholder { color: #93a2cc; }
 .sky-in:focus { outline: 2px solid #ffe2a0; outline-offset: 0; border-color: transparent; }
 .sky-tints { display: flex; justify-content: space-between; margin-top: 13px; }

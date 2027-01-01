@@ -61,9 +61,9 @@
 .hs-book-p { padding: 14px 16px; background: #fbf6ea; color: #3a2a1a; }
 .hs-book-l { border-radius: 4px 0 0 4px; box-shadow: inset -10px 0 14px -10px rgba(60, 40, 20, .35); }
 .hs-book-r { border-radius: 0 4px 4px 0; box-shadow: inset 10px 0 14px -10px rgba(60, 40, 20, .35); max-height: 300px; overflow-y: auto; }
-.hs-book-title { margin: 0; font-family: Georgia, serif; font-size: 18px; font-style: italic; }
-.hs-book-sub { margin: 2px 0 10px; font-family: Georgia, serif; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #8a6a4a; }
-.hs-book-note, .hs-book-empty { font-family: Georgia, serif; font-size: 13px; color: #6a5a4a; }
+.hs-book-title { margin: 0; font-family: var(--f-sign); font-size: 18px; font-style: italic; }
+.hs-book-sub { margin: 2px 0 10px; font-family: var(--f-text); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #8a6a4a; }
+.hs-book-note, .hs-book-empty { font-family: var(--f-text); font-size: 13px; color: #6a5a4a; }
 .hs-book-e { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid #e8dcc4; }
 .hs-book-e q { display: block; font-family: Georgia, serif; font-size: 14px; font-style: italic; }
 .hs-book-who { display: block; margin-top: 2px; font-size: 12px; color: #8a6a4a; }

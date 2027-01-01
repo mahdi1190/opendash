@@ -1,0 +1,36 @@
+/* ============================================================
+   THE SHOP, 5: the one you keep yourselves (94-garden-found-9shop.js: the house, its customers, its till). The same screen: on the left what stands on your shelves, on the right your bag; what you put over there is for sale, what you take back is yours again.
+   The three tabs are what you ask for it: cheap, fair, dear. The till is the first thing on the shelf.
+     gardenOwnShopGo(house key)
+     gardenFarmStallGo(stall)          the stall in the garden (94-garden-grow-f8stall.js: who comes, what they say, whose money it is; what you ask of it goes the way it went, so a friend's stall is filled just like your own)
+   ============================================================ */
+const _shoRow = (key) => foGet('k.' + key.slice(2)) || {}, _shoP = (r) => (r.p == null ? 1 : r.p), _shoAsk = (item, r) => Math.max(1, Math.round((gardenSellPrice(item) || 4) * FO_DEAR[_shoP(r)][1])), _SHO_MOST = 8;
+const _shoPut = (key, q) => { const n = Object.assign({}, _shoRow(key), q); if (!n.g) delete n.g; const e = foEdit([['k.' + key.slice(2), n]], { sure: 1, noUndo: 1 }); if (!e.ok) _foDid(e); return !!e.ok; };
+/** n more (or fewer) of a thing on the shelf, out of the bag or into it. */
+function _shoMove(key, item, n) { const L = _fosGoods(_shoRow(key)), o = L.find(q => q[0] === item), on = o ? o[1] : 0; if (n > 0 && !o && L.length >= _SHO_MOST) return _gdNo('The shelves are full. Take something back first'); n = Math.max(-on, Math.min(n, gardenHas(item))); if (!n) return _gdNo('There is none left'); if (o) o[1] += n; else L.push([item, n]); if (!_shoPut(key, { g: _fosStr(L) })) return _gdNo('Not just now'); _ctyLedger({ i: { [item]: -n } }); return { ok: true, msg: '', undo: () => { const r = _shoMove(key, item, -n); return r.ok !== false; } }; }
+SHOP_WARES.own = (item, m) => {
+  const key = _vs.on && _vs.on.shop.house || _shoNow; if (!key) return null; const r = _shoRow(key);
+  if (item === 'till') { const t = r.t | 0, c = r.c | 0; return { key: 'own:till', name: 'The till', pic: 'coin', svg: () => '', line: `${c === 1 ? 'One customer' : c + ' customers'} so far. ${t ? `There ${t === 1 ? 'is one coin' : 'are ' + _gdpNum(t) + ' coins'} in it.` : 'It is empty.'}`, price: null, free: t > 0, off: false, mine: false, have: t, most: 1, tag: t ? 'Yours' : 'Empty', verb: 'Empty the till', run: () => { const n = _shoRow(key).t | 0; if (!n || !_shoPut(key, { t: 0 })) return _gdNo('The till is empty'); _foPurse(n); return { ok: true, msg: '' }; } }; }
+  const g = _fosGoods(r).find(q => q[0] === item); if (!g) return null; return { key: 'own:' + item, name: gardenB2Name(item), pic: shopPic(item), svg: _shpSvg(item), line: 'Anyone who comes in can have it for that.', ask: _shoAsk(item, r), price: null, free: true, have: g[1], most: g[1], many: g[1], verb: 'Take back', run: (n) => _shoMove(key, item, -(n || 1)) };
+};
+let _shoNow = '';
+SHOP_SELLERS.own = (o) => { const key = _shoNow = o.house, v = foGet(key) || {}; return { kind: 'own', house: key, live: true, title: v.nm || 'Our shop', full: 'It goes on your shelf.', sellVerb: 'Put out', wants: 'anything somebody would buy',
+  rails: FO_DEAR.map((d, i) => ({ id: 'p' + i, name: d[0], pick: () => { if (_shoP(_shoRow(key)) !== i) _shoPut(key, { p: i }); }, groups: () => [{ name: '', keys: ['own:till', ..._fosGoods(_shoRow(key)).map(q => 'own:' + q[0])] }] })),
+  pays: (item) => (/^[a-z0-9:_-]+$/i.test(item) && shopOwnOrLent(item) && gardenSellPrice(item) > 0 ? _shoAsk(item, _shoRow(key)) : 0), sell: (item, n) => _shoMove(key, item, n) }; };
+const shopOwnOrLent = (item) => gardenHas(item) > 0;
+function gardenOwnShopGo(key) { const v = foGet(key); return v ? !!gardenShopOpen({ kind: 'own', house: key, name: v.nm || 'Our shop', rail: 'p' + _shoP(_shoRow(key)) }) : false; }
+/* ---------- the stall in the garden ---------- */
+const _shtNow = (uid) => { _gst.at = 0; return gardenStalls().find(q => q.uid === uid) || null; }, _shtSig = (s) => (s ? s.tier + '|' + s.trays.join(';') + '|' + (s.coins + s.theirs) : '');
+let _shtUid = '';
+SHOP_WARES.tray = (item) => {
+  const s = gardenStalls().find(q => q.uid === _shtUid); if (!s) return null;
+  if (item === 'box') { const all = s.coins + s.theirs; return { key: 'tray:box', name: 'The money box', pic: 'coin', svg: () => '', line: all ? `There ${all === 1 ? 'is one coin' : 'are ' + _gdpNum(all) + ' coins'} in it${s.mine < all ? ', ' + (s.mine ? _gdpNum(s.mine) : 'none') + ' of them yours' : ''}.${_gstWhose(s)}` : 'It is empty.', price: null, free: all > 0, off: false, mine: false, have: all, most: 1, tag: all ? s.mine ? 'Yours' : 'Theirs' : 'Empty', verb: 'Empty the box', run: () => { if (!all) return _gdNo('The box is empty'); _gstBox(s); return { ok: true, msg: '' }; } }; }
+  const t = s.trays.find(q => q[0] === item); if (!t) return null; return { key: 'tray:' + item, name: gardenB2Name(item), pic: shopPic(item), svg: _shpSvg(item), line: 'Whoever comes by can have it for that.', ask: gardenStallPrice(item, s.tier), price: null, free: true, have: t[1], most: 1, many: 1, verb: 'Take all back in', run: () => { if (!s.trays.length) return _gdNo('The trays are empty'); _gstBackIn(s); return { ok: true, msg: '' }; } };
+};
+SHOP_SELLERS.stall = (o) => { const uid = _shtUid = o.stall, now = () => gardenStalls().find(q => q.uid === uid); return { kind: 'stall', stall: uid, live: true, sig: () => _shtSig(now()), full: 'It goes on a tray.', sellVerb: 'Put out', wants: 'what you grow, milk, catch and make',
+  rails: [0, 1, 2].map(i => ({ id: 'p' + i, name: FO_DEAR[i][0], pick: () => { const s = _shtNow(uid); if (!s) return; for (let n = (i - s.tier + 3) % 3; n > 0; n--) if (!gcoDo('price', { s: _gstAt(s) })) break; _gst.at = 0; }, groups: () => { const s = now(); return [{ name: '', keys: ['tray:box', ...(s ? s.trays : []).map(q => 'tray:' + q[0])] }]; } })),
+  pays: (item) => { const s = now(); return s && /^(crop|milk|cheese|honey|jar|fish|bq|brew|jug)\b|^egg$/.test(item) && gardenHas(item) > 0 && _gstBase(item) > 0 ? gardenStallPrice(item, s.tier) : 0; },
+  sell: (item, n) => { const s = _shtNow(uid); if (!s) return _gdNo('The stall is gone'); const t = s.trays.find(q => q[0] === item), room = GST.full - (t ? t[1] : 0); if (!t && s.trays.length >= GST.trays) return _gdNo('All six trays are in use. Take them back in first'); if (room < 1) return _gdNo('That tray is as full as it gets'); n = Math.min(n || 1, room, gardenHas(item)); if (n < 1) return _gdNo('You have none left'); if (!gcoDo('put', { s: _gstAt(s), i: item, n }, [item, n])) return { ok: false, msg: '' }; gardenGrowDo('stallput', 700, { x: s.x, y: s.y, id: item }); return { ok: true, msg: '' }; } }; };
+function gardenFarmStallGo(s) { return !!gardenShopOpen({ kind: 'stall', stall: s.uid, id: 'stall-' + s.home.x + '-' + s.home.y, name: s.visit ? `${_gcoFriend()}’s stall` : 'Your stall', rail: 'p' + s.tier }); }
+/* Somebody bought, or your friend filled a tray: an open stall shows it. */
+setInterval(() => { const S = _vs.on; if (!S || !S.shop.stall) return; const q = S.shop.sig(); if (S.stallSig === undefined) S.stallSig = q; else if (q !== S.stallSig) { S.stallSig = q; gardenShopRefresh(); } }, 400);

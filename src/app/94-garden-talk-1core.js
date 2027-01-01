@@ -136,7 +136,7 @@ function tkTwo() { const S = _tk.S; return !S || S.two == null || S.two < 0 ? -1
 function tkMay(S) { return S.full || !!_tkIn() || _tkFar(S.at.x, S.at.y) < TKR.near; }
 /** The talk is for both of us and I stand with them, doing nothing else: the picture comes in for me as well, from its first word. Whoever has left it is not asked back. */
 function _tkJoins(S) {
-  if (S.full || S.two !== _tkMe() || _tk.out === S.id + S.T.id || _wd.talk || S.node === 'end' || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return; let ok = false; try { const V = window.Vale3D, a = V.talkBody('me'), b = V.talkBody(S.id), p = a.root.position, q = b.root.position; ok = a.s.speed < .2 && /^(idle|hear|look)?$/.test(a.s.pose || '') && Math.hypot(p.x - q.x, p.z - q.z) < 3.2; } catch (e) { /* not in sight */ }
+  if (S.full || S.two !== _tkMe() || _tk.out === S.id + S.T.id || _wd.talk || typeof gardenShopOn === 'function' && gardenShopOn() || S.node === 'end' || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return; let ok = false; try { const V = window.Vale3D, a = V.talkBody('me'), b = V.talkBody(S.id), p = a.root.position, q = b.root.position; ok = a.s.speed < .2 && /^(idle|hear|look)?$/.test(a.s.pose || '') && Math.hypot(p.x - q.x, p.z - q.z) < 3.2; } catch (e) { /* not in sight */ }
   if (!ok) return; S.full = true; if (_tkIn()) S.o = Object.assign({ room: 1 }, S.o); tkStage(S); if (!S.card) S.full = false;
 }
 /** Where my pet waits while I talk: at my side and a little behind, away from who speaks, from the lens and from my friend. {x, y} or null. */
@@ -148,7 +148,7 @@ function tkPetSpot(P) {
 function _tkTick() {
   if (typeof _gw === 'undefined' || !_gw.on || document.hidden || !TK_WHO.size || typeof cityWhere !== 'function' || typeof _cty === 'undefined' || !_cty.rows) return; const S = _tk.S, now = performance.now(), me = _tkMe();
   if (S) { if (S.lead === me) { if (coLinked() && now - (S.toldAt || 0) > 30000) _tkTell(S); const N = S.T.N.get(S.node); if (N && N.both && S.A[S.lead] != null && S.two >= 0 && (_tkPal(S) !== S.two || now - S.askAt > 45000)) _tkBoth(S, N, false); } else _tkJoins(S); if (!_tkEar(S.id) && !(S.full && _tkIn())) { if (S.full) tkLeave(); else { _tk.S = null; tkUnstage(S); } } return; }
-  if (typeof gardenSceneBusy === 'function' && gardenSceneBusy() || _wd.talk) return; if (coLinked()) for (const id of TK_WHO.keys()) { const r = _tkRow(id); if (r && r.v.split('|')[1] !== 'end' && _tkEar(id)) { const q = _tkFrom(id, r); if (q && q.lead !== me) { _tk.S = q; _tkPlay(q); _tkJoins(q); return; } } }
+  if (typeof gardenSceneBusy === 'function' && gardenSceneBusy() || _wd.talk || typeof gardenShopOn === 'function' && gardenShopOn()) return; if (coLinked()) for (const id of TK_WHO.keys()) { const r = _tkRow(id); if (r && r.v.split('|')[1] !== 'end' && _tkEar(id)) { const q = _tkFrom(id, r); if (q && q.lead !== me) { _tk.S = q; _tkPlay(q); _tkJoins(q); return; } } }
   if (now - _tk.heyT < 1400) return; _tk.heyT = now; for (const id of TK_WHO.keys()) { if (now - (_tk.hey.get(id) || -1e9) < TKR.heyAgain || !_tkEar(id)) continue; const q = cityWhere(id); if (q && !_tkIn() && _tkFar(q.x, q.y) > 5) continue; const W = TK_WHO.get(id), T = _tkPick(W, { id }, _tkNow({ id })); if (!T || !T.hey) continue; _tk.hey.set(id, now); if (coLinked()) coSet('tk.' + id + '.h', _tkTalks(W).indexOf(T) + 1, { v: 'h', ttl: 8 }); tkCall(id, T.hey); return; }
 }
 if (typeof document !== 'undefined') setInterval(_tkTick, 500);

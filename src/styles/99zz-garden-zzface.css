@@ -1,4 +1,4 @@
-/* THE GARDEN'S FACE (1 Jan 2027): one kit for every window, sign, button and word over the world. How to use it: C:/tmp/v4/together/FACE.md in short, src/app/94-garden-0face.js for the code.
+/* THE GARDEN'S FACE (1 Jan 2027): one kit for every window, sign, button and word over the world. How to use it: src/app/94-garden-0face.js.
    Made from the town itself: the navy enamel of its street plates with their cream line and brass screws, the verdigris of the fountain, paper tags on a string.
    Two sides, two colours, everywhere: NAVY is theirs (the shop, the town, whoever speaks), VERDIGRIS is yours (your bag, your answers). BRASS is what you can press, and money. */
 :root {
@@ -13,6 +13,7 @@
   --fu: clamp(14px, min(.94vw + 4px, 1.5vh + 4px), 46px);     /* THE measure: 16 at 1280 x 800, 20 at 1920 x 1080, 40 at 4K. All sizes of the kit are in it */
   --f-ease: cubic-bezier(.2, .85, .25, 1);
 }
+:is(.gd-page, .modal.gd-popup, .gwin-pop, .us-root) { font-synthesis-weight: none; }   /* (the signs' letters have one weight: never a thickened copy of it) */
 /* ---------- the enamel plate: a name, a window's head, the ground of a whole side ---------- */
 .vf-enamel {
   --e: var(--f-navy); --e-lo: var(--f-navy-lo); --e-hi: var(--f-navy-hi);
@@ -42,7 +43,7 @@
 :is(.vf-btn, .vf-hit):focus-visible { outline: max(2px, calc(var(--fu) * .17)) solid var(--f-cream); outline-offset: max(2px, calc(var(--fu) * .14)); }
 .vf-key { flex: none; display: inline-grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 .38em; box-sizing: border-box; border-radius: .38em; font: 600 calc(var(--fu) * .8)/1 var(--f-text); color: inherit; box-shadow: inset 0 0 0 max(1px, calc(var(--fu) * .08)) currentColor; opacity: .85; }
 /* ---------- the tag: paper on a string; a price, a name, a number ---------- */
-.vf-tag { position: relative; display: inline-flex; align-items: center; gap: .28em; box-sizing: border-box; min-height: 1.75em; padding: .16em .62em .08em 1.25em; font: 400 calc(var(--fu) * 1.06)/1.1 var(--f-sign); color: var(--f-ink); white-space: nowrap; filter: drop-shadow(0 calc(var(--fu) * .1) calc(var(--fu) * .12) rgba(8, 18, 32, .45)); }
+.vf-tag { position: relative; display: inline-flex; align-items: center; gap: .28em; box-sizing: border-box; min-height: 1.75em; padding: .16em .62em .08em 1.25em; font: 400 calc(var(--fu) * 1.06)/1.1 var(--f-sign); color: var(--f-ink); white-space: nowrap; }
 .vf-tag::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at .68em 50%, rgba(20, 38, 60, .8) 0 .15em, #c3ae80 .2em .28em, var(--f-paper) .34em); clip-path: polygon(.55em 0, 100% 0, 100% 100%, .55em 100%, 0 68%, 0 32%); }
 .vf-tag.is-deal { color: #fff; } .vf-tag.is-deal::before { background: radial-gradient(circle at .68em 50%, rgba(20, 10, 10, .8) 0 .15em, #7d2418 .2em .28em, var(--f-red) .34em); }
 .vf-tag.is-dear { color: var(--f-red); }
@@ -55,4 +56,16 @@
 .vf-say b { display: block; margin-bottom: .1em; font: 400 calc(var(--fu) * 1.22)/1.15 var(--f-sign); color: var(--f-brass-hi); }
 .vf-say.is-yours { --e: var(--f-green); } .vf-say.is-up::after { top: auto; bottom: calc(100% - 1px); clip-path: polygon(42% 0, 100% 100%, 0 100%); }
 .vf-answers { display: grid; gap: calc(var(--fu) * .55); justify-items: start; } .vf-answers .vf-btn { text-align: left; justify-content: flex-start; max-width: min(calc(var(--fu) * 27), 88vw); font: 500 calc(var(--fu) * 1.12)/1.3 var(--f-text); }
+/* ---------- the tip: a few words by a thing or by the pointer, the key that does it in brass ---------- */
+.vf-tip { padding: calc(var(--fu) * .34) calc(var(--fu) * .75) calc(var(--fu) * .32); border-radius: calc(var(--fu) * .4); background: var(--f-navy); color: var(--f-cream); font: 600 calc(var(--fu) * .98)/1.35 var(--f-text); white-space: nowrap; box-shadow: inset 0 0 0 max(1px, calc(var(--fu) * .07)) rgba(244, 233, 207, .45), 0 calc(var(--fu) * .16) calc(var(--fu) * .6) rgba(8, 18, 32, .4); }
+.vf-tip kbd { display: inline-block; margin-right: .6em; padding: .1em .5em; border: 0; border-radius: .35em; background: var(--f-brass); color: var(--f-ink); font: 700 .86em/1.35 var(--f-text); box-shadow: 0 max(1px, calc(var(--fu) * .08)) 0 var(--f-brass-lo); } .vf-tip kbd[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .vf-btn { transition: none; } }
+/* ---------- the picture of a thing: it stands on the lower edge; only its shadow until it is there ---------- */
+.vf-pic { display: grid; place-items: end center; width: 100%; aspect-ratio: 1; pointer-events: none; } .vf-pic > * { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; } .vf-pic svg { overflow: visible; }
+.vf-pic.is-flat { padding: 8%; box-sizing: border-box; }
+.vf-pic.vf-of { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 50%; overflow: hidden; background: #a9c6da; } .vf-pic.vf-of.is-flat { padding: 0; }   /* somebody's head in a small round place */
+.vf-fly { position: fixed; z-index: 9999; margin: 0; pointer-events: none; aspect-ratio: auto; } .vf-fly.vf-coin { box-shadow: inset 0 0 0 2px var(--f-brass-lo), inset 0 0 0 4px rgba(255, 236, 170, .75), 0 3px 6px rgba(8, 18, 32, .4); }
+/* the rehearsal behind the cover (faceRehearse): all of it without a cut shape, then with one in every piece */
+.vf-uncut *, .vf-uncut *::before, .vf-uncut *::after { clip-path: none !important; } .vf-uncut *::after { border-style: solid !important; } .vf-uncut, .vf-uncut *, .vf-cut, .vf-cut * { animation: none !important; transition: none !important; }
+.vf-uncut .is-dim .vf-pic { translate: .37px .37px; }
+.vf-cutter { position: absolute !important; top: 0; bottom: 0; width: 8px; background: #fff; clip-path: polygon(0 0, 100% 2%, 60% 100%, 0 97%); }

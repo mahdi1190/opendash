@@ -12,7 +12,7 @@
      gardenPlayHud(box, m)                   from the garden's HUD paint: rows' `hud(m)`, at most once every few seconds
    ============================================================ */
 const GP_ECON = Object.freeze({ ticketsDay: 30, xpDay: 20 });
-const GP_GROUPS = Object.freeze([['games', 'Games'], ['fair', 'At the fair'], ['pet', 'With your pet'], ['world', 'In the garden'], ['make', 'Make and mend'], ['secret', 'Stories and finds'], ['stall', 'Prizes']]);
+const GP_GROUPS = Object.freeze([['games', 'To play'], ['fair', 'At the fair'], ['pet', 'With your pet'], ['world', 'In the garden'], ['make', 'Make and mend'], ['secret', 'Stories and finds'], ['stall', 'The prize stall']]);
 const _gpRows = [];
 const _gp = { hudAt: 0, ac: null, group: 'games' };
 /** (p7fair) A game that lives at the travelling fair's games booth (where: 'fair') shows in 'At the fair' while the booth stands, as a card
@@ -177,7 +177,7 @@ function gardenPlayTab(el) {
   el.textContent = '';
   const head = _gpPlayHead(groups, m, selected, activity, next), current = { group: _gp.group, ids, selected, headKey, head: [...head.childNodes], pager: null };
   el.appendChild(head);
-  current.pager = gardenPager(el, { key: 'play:' + _gp.group, items: rows, grid: 'gp-grid', row: 132, rowSm: 132, label: (r) => nameOf.get(_gpGroupOf(r, m)), draw: (r) => _gpPlayCard(r, current.selected) });
+  current.pager = gardenPager(el, { key: 'play:' + _gp.group, items: rows, grid: 'gp-grid', row: 118, rowSm: 118, label: (r) => nameOf.get(_gpGroupOf(r, m)), draw: (r) => _gpPlayCard(r, current.selected) });
   el._gpPlayView = current;
 }
 function gardenPlayOpen(id) {
@@ -209,28 +209,5 @@ function gardenPlayHud(box, m) {
 
 /* ---------- the prize stall ---------- */
 const GP_PRIZES = Object.freeze([['play-pz-gnome', 25], ['play-pz-flamingo', 25], ['play-pz-balloon', 30], ['play-pz-marble', 40], ['play-pz-trophy', 60], ['play-pz-stand', 120]]);
-function _gpStall() {
-  gpStage('Prize stall', (el) => {
-    const paint = () => {
-      el.textContent = '';
-      const took = gpGet('pz.' + _gdToday());
-      el.appendChild(gpEl('p', 'gp-lead', took ? 'You have had today’s prize. Come back tomorrow for another.' : 'One prize a day, free: pick the one you like. It goes in your bag, to put where you like, and friends can see it.'));
-      const grid = gpEl('div', 'gp-prizes');
-      for (const [id, cost] of GP_PRIZES) {
-        const d = gardenDecor(id); if (!d) continue;
-        const c = gpEl('div', 'gp-prize');
-        c.innerHTML = `<div class="gp-prize-art">${gardenIconSvg(id, { kind: 'decor', px: 72 })}</div><b>${esc(d.name)}</b><span class="muted">${esc(d.blurb || '')}</span>`;
-        void cost;
-        c.appendChild(uiButton({ label: took ? 'Tomorrow' : 'Take this one', icon: 'gift', size: 'sm', disabled: !!took, run: () => {
-          if (gpGet('pz.' + _gdToday())) return;
-          gpSpend('a prize', { ['decor:' + id]: 1 }, `${d.name}: it is in your bag`); gpSet('pz.' + _gdToday(), id); paint();
-          gardenToast(`${d.name} is in your bag`, { icon: 'gift', action: { label: 'Undo', run: () => { gardenUndo(); paint(); } } });
-        } }));
-        grid.appendChild(c);
-      }
-      el.appendChild(grid);
-    };
-    paint();
-  });
-}
+function _gpStall() { gardenStallGo('prizes'); }   // (94-garden-shop-3stalls.js)
 gardenPlayAdd({ id: 'stall', name: 'Prize stall', icon: 'ticket', group: 'stall', where: 'fair', blurb: 'A silly thing a day for your garden, free.', status: () => gpGet('pz.' + _gdToday()) ? 'Come back tomorrow' : 'Today’s prize is waiting', open: _gpStall });

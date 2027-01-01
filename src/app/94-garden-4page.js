@@ -140,6 +140,7 @@ function _gdpWorldView() { return state.view === 'garden' || (typeof gardenVisit
 function _gdpRepaint() {
   if (_grm.on || _ee.on) { _gdp.owed = true; return; }   // nobody can see the stage from a room: going in saves a mark, and that alone redrew the whole garden, a quarter of a second, on the way in. It is done on the way out (_gwIndoors).
   _gdpRepaintInner();
+  if (typeof gardenShopRefresh === 'function') gardenShopRefresh();
   if (_gdp.pop && typeof gardenPopupRefresh === 'function') gardenPopupRefresh();   // a pop-up over the garden shows the new state too
 }
 /* The light on the stage against the light it should have: the hour passed, or the weather answered, with nobody touching anything. Called from the slow heartbeat (94-garden-art-h-life.js), never per frame. */

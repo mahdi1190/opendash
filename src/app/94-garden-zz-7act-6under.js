@@ -93,12 +93,12 @@ function _undBuy(q) {
 }
 function _undStall(v) {
   const S = UND_STALL[v % 5], say = S.say[_undDay(S.say.length, 'stall' + v)], icon = 'store';
-  if (v === 0) return _undSay(say, { icon, action: { label: 'Sell something', run: () => { try { _gdx.shop = 'market'; _gdx.shopCat = ''; } catch (e) { /* the shop as it is */ } gardenPopupOpen('shop'); } } });
+  if (v === 0) return _undSay(say, { icon, action: { label: 'Sell something', run: () => gardenStallGo('night') } });
   if (v === 1) { _grGive('und.page', { x: 4 }); return _undSay(say, { icon: 'book-open' }); }
   if (v === 2) return _undSay(say + (_grGive('und.bottle', { fertiliser: 1 }) ? ' A small bottle of something for the roots goes into your bag.' : ''), { icon });
   if (v === 3) return _undSay(say + (_grGive('und.bowl', { x: 5 }) ? ' They will not take a coin for the first bowl.' : ''), { icon });
   const q = gardenUnderCurio(); if (!q) return _undSay(say, { icon }); if (_gdfTookToday('und.curio')) return _undSay('“Nothing left. Come back when it is another night.”', { icon });
-  _undSay(`${say} ${q.name}, ${q.price} coins.`, { icon, action: { label: 'Buy it', run: () => _undBuy(q) } });
+  _undSay(`${say} ${q.name}, ${q.price} coins.`, { icon, action: { label: 'Have a look', run: () => gardenStallGo('night') } });
 }
 
 /* ---------- ore, fire, bar ---------- */

@@ -3,9 +3,9 @@
    paper and wood (99zz-garden-ui.css tokens): two cream pages and a gutter on a green cloth cover, seven ribbon bookmarks
    down the right edge (a bottom row on a phone). Silhouettes are the painted art under one filter, so nothing is drawn twice.
    ============================================================ */
-.modal.gd-popup-journal { --gj-paper: #fbf5e3; --gj-paper-2: #f3e8cc; --gj-ink: #3a2f1c; --gj-ink-2: #6b5a3e; --gj-leaf: #6a8a4a; --gj-cloth: #4f6e3c; --gj-gold: #c8902a;
-  --gj-hand: "Segoe Print", "Ink Free", "Bradley Hand", cursive; --gj-serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif; }
-.modal.gd-popup-journal .modal-b { background: #4a3523; padding: 14px 10px 12px 14px; }
+.modal.gd-popup-journal { --gj-paper: #f6eed9; --gj-paper-2: #eadfc3; --gj-ink: #14263c; --gj-ink-2: #46566a; --gj-leaf: #1f5c53; --gj-cloth: #1f5c53; --gj-gold: #c8902a;
+  --gj-hand: var(--f-text); --gj-serif: var(--f-sign); }
+.modal.gd-popup-journal .modal-b { background: none; padding: 14px 10px 12px 14px; }
 .modal.gd-popup-journal .modal-h h2 { font-family: var(--gj-serif); font-size: 1.55rem; letter-spacing: .01em; }
 .gj-headx { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; margin: 0 10px 0 14px; }
 .gj-kept { font-family: var(--gj-hand); font-size: .86rem; flex: 1 1 9em; min-width: 8em; opacity: .88; line-height: 1.2; }   /* (it wraps to two lines rather than lose its end when the purse is full) */
@@ -16,7 +16,7 @@
 .gj-pagehead { display: flex; padding: 8px 12px; background: var(--gu-wood, #7a5534); color: var(--gu-wood-ink, #fff6e4); border-radius: 12px 12px 0 0; }
 
 .gj-host { color: var(--gj-ink, #3a2f1c); }
-.gj-book { position: relative; display: grid; grid-template-columns: 1fr 1fr 0; min-height: 100%; flex: none; padding: 10px 64px 10px 10px; border-radius: 16px; background: var(--gj-cloth, #4f6e3c);
+.gj-book { position: relative; display: grid; grid-template-columns: 1fr 1fr 0; min-height: 100%; flex: none; padding: 10px 138px 10px 10px; border-radius: 16px; background: var(--gj-cloth, #4f6e3c);
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12), 0 8px 22px rgba(0, 0, 0, .35); }
 .gj-leaf { position: relative; background: var(--gj-paper, #fbf5e3); padding: 18px 22px 16px; min-width: 0; display: flex; flex-direction: column; gap: 10px;
   background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgba(160, 130, 80, .08) 27px 28px); }
@@ -26,14 +26,14 @@
 
 /* the ribbons */
 /* (sticky in the third, empty column: all seven stay in view however long the page scrolls (the book must not shrink in the popup body, flex: none, or they stop at its first screen); they used to stretch down the whole book, so Keepsakes and Photos sat below the fold) */
-.gj-ribbons { position: sticky; top: 6px; grid-column: 3; grid-row: 1; align-self: start; justify-self: start; margin: 6px 0 0 2px; width: 58px; display: flex; flex-direction: column; gap: 6px; }
-.gj-ribbon { flex: none; height: clamp(72px, calc((100vh - 290px) / 7), 104px); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 10px 4px; border: 0; border-radius: 0 10px 10px 0;
-  background: var(--gj-rib); color: #fff8ea; cursor: pointer; box-shadow: 2px 2px 0 rgba(0, 0, 0, .18); transform: translateX(-8px); transition: transform var(--gu-dur, 170ms) var(--gu-ease, ease); }
-.gj-ribbon span { writing-mode: vertical-rl; font-family: var(--gj-serif); font-weight: 700; font-size: .82rem; letter-spacing: .02em; }
-.gj-ribbon svg { width: 16px; height: 16px; flex: none; }
-@media (max-height: 920px) { .gj-ribbon { padding: 6px 3px; gap: 4px; } .gj-ribbon span { font-size: .7rem; letter-spacing: 0; } .gj-ribbon svg { display: none; } }   /* (a short window: the word alone, so all seven fit whole) */
-.gj-ribbon:hover, .gj-ribbon.is-on { transform: translateX(0); }
-.gj-ribbon.is-on { box-shadow: 3px 3px 0 rgba(0, 0, 0, .25), inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.gj-ribbons { position: sticky; top: 6px; grid-column: 3; grid-row: 1; align-self: start; justify-self: start; margin: 6px 0 0 2px; width: 128px; display: flex; flex-direction: column; gap: 5px; }
+.gj-ribbon { flex: none; min-height: 44px; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 9px; padding: 8px 10px 8px 16px; border: 0; border-radius: 0 10px 10px 0; text-align: left;
+  background: #14263c; color: #f6eed9; cursor: pointer; transform: translateX(-8px); transition: transform var(--gu-dur, 170ms) var(--gu-ease, ease); }
+.gj-ribbon span { font-family: var(--gj-hand); font-weight: 600; font-size: .95rem; }
+.gj-ribbon svg { width: 18px; height: 18px; flex: none; }
+@media (max-height: 760px) { .gj-ribbon { min-height: 38px; padding-block: 5px; } }
+.gj-ribbon:hover { transform: translateX(-3px); }
+.gj-ribbon.is-on { transform: translateX(-10px); background: var(--gj-paper, #f6eed9); color: #14263c; }   /* (the open page's own paper runs out into its tab) */
 .gj-ribbon:focus-visible, .gj-card:focus-visible, .gj-label:focus-visible, .gj-chip:focus-visible, .gj-place:focus-visible { outline: 3px solid #2c5d94; outline-offset: 2px; }
 
 /* the left page */
@@ -52,7 +52,7 @@
 .gj-pip.is-gold { border-color: var(--gj-gold); } .gj-pip.is-gold.is-on { background: var(--gj-gold); }
 .gj-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .gj-chip { font-family: var(--gj-serif); font-size: .9rem; padding: 5px 14px; border-radius: 999px; border: 1px solid #d8c69c; background: #fffaf0; color: var(--gj-ink); cursor: pointer; }
-.gj-chip.is-on { background: #6b4a2c; color: #fff6e4; border-color: #6b4a2c; font-weight: 700; }
+.gj-chip.is-on { background: #1f5c53; color: #fff6e4; border-color: #1f5c53; }
 .gj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; align-content: start; }
 .gj-grid-sm { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .gj-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 112px; padding: 16px 6px 8px; border-radius: 10px;
@@ -72,7 +72,7 @@ div.gj-card { cursor: default; }
 .gj-tick { position: absolute; top: 5px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--gj-leaf); color: #fff; display: grid; place-items: center; }
 .gj-tick svg { width: 12px; height: 12px; }
 .gj-legtag { position: absolute; top: 4px; right: 6px; font-size: .64rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #f2d47a; color: #6a4a10; }
-.gj-known { position: absolute; bottom: 0; right: 0; font-size: .6rem; padding: 2px 8px; border-radius: 8px 0 8px 0; background: var(--gj-gold); color: #fff8e8; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.gj-known { position: absolute; bottom: 0; right: 0; font-size: .6rem; padding: 2px 8px; border-radius: 8px 0 8px 0; background: var(--gj-gold); color: #fff8e8; font-weight: 700; }
 .gj-cart { display: grid; place-items: center; height: 50px; }
 .gj-cart svg { max-width: 80px; max-height: 50px; }
 .gj-sil svg, .gj-sil { filter: brightness(0); }
@@ -98,7 +98,7 @@ div.gj-card { cursor: default; }
 .gj-plate.is-sil { background: #efe6cf; } .gj-plate.is-sil .gj-sil { opacity: .3; }
 .gj-tape { position: absolute; width: 74px; height: 22px; background: rgba(236, 220, 170, .8); }
 .gj-tape-a { top: 6px; left: -10px; transform: rotate(-32deg); } .gj-tape-b { bottom: 8px; right: -12px; transform: rotate(-32deg); }
-.gj-stamp { position: absolute; top: 12px; right: 18px; padding: 3px 12px; border: 2px solid #4f6a3a; border-radius: 6px; color: #4f6a3a; font-family: var(--gj-serif); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; transform: rotate(6deg); background: rgba(255, 250, 235, .7); }
+.gj-stamp { position: absolute; top: 12px; right: 18px; padding: 3px 12px; border: 2px solid #4f6a3a; border-radius: 6px; color: #4f6a3a; font-family: var(--gj-serif); font-weight: 700; font-size: .8rem; transform: rotate(6deg); background: rgba(255, 250, 235, .7); }
 .gj-said { display: flex; gap: 12px; align-items: flex-start; }
 .gj-face { flex: none; width: 42px; height: 42px; border-radius: 50%; background: #3d6f9a; color: #fff; display: grid; place-items: center; font-family: var(--gj-serif); font-weight: 700; border: 3px solid #fff7e6; box-shadow: 0 0 0 1px #c8b48a; }
 .gj-quote { display: block; font-size: 1.02rem; color: var(--gj-ink); }
@@ -106,7 +106,7 @@ div.gj-card { cursor: default; }
 .gj-note { margin: 0; font-style: italic; font-family: var(--gj-serif); font-size: .95rem; }
 .gj-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .gj-box { padding: 10px 14px; border-radius: 8px; background: #fffaf0; border: 1px solid #e4d4ae; }
-.gj-box h4 { margin: 2px 0 6px; font-family: var(--gj-serif); font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; color: #6b5a3e; }
+.gj-box h4 { margin: 2px 0 6px; font-family: var(--gj-serif); font-size: .82rem; color: #6b5a3e; }
 .gj-checks { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .86rem; }
 .gj-checks li { display: flex; gap: 8px; align-items: flex-start; }
 .gj-checks svg { width: 14px; height: 14px; flex: none; margin-top: 3px; color: var(--gj-leaf); }
@@ -125,7 +125,7 @@ div.gj-card { cursor: default; }
 .gj-portrait { width: 48px; height: 48px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #efe4c8; }
 .gj-portrait svg { max-width: 48px; max-height: 48px; }
 .gj-swatch { width: 14px; height: 40px; border-radius: 4px; flex: none; }
-.gj-stampsm { font-size: .7rem; padding: 2px 8px; border: 1.5px solid var(--gj-leaf); color: var(--gj-leaf); border-radius: 4px; transform: rotate(-6deg); text-transform: uppercase; font-weight: 700; }
+.gj-stampsm { font-size: .7rem; padding: 2px 8px; border: 1.5px solid var(--gj-leaf); color: var(--gj-leaf); border-radius: 4px; transform: rotate(-6deg); font-weight: 700; }
 .gj-sky { padding: 14px 16px; border-radius: 10px; background: #1e2c4a; color: #eef2fa; }
 .gj-sky h3 { color: #eef2fa; font-size: 1.3rem; }
 .gj-skylist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -140,7 +140,7 @@ div.gj-card { cursor: default; }
   .gj-right { margin-top: 8px; }
   .gj-ribbons { position: absolute; left: 8px; right: 8px; top: auto; bottom: 6px; width: auto; height: 52px; margin: 0; grid-column: auto; grid-row: auto; flex-direction: row; }
   .gj-ribbon { flex: 1; height: auto; max-height: none; border-radius: 0 0 10px 10px; transform: none; padding: 6px 2px; justify-content: center; }
-  .gj-ribbon span { writing-mode: horizontal-tb; font-size: .64rem; }
+  .gj-ribbon span { font-size: .72rem; } .gj-ribbon svg { display: none; }
   .gj-boxes { grid-template-columns: 1fr; }
   .gj-kept { display: none; }
   .gj-leaf { padding: 16px 14px; }

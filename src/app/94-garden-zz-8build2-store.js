@@ -61,7 +61,7 @@ function _gb2Stamp(v, store) {
   return { base: s, sel };
 }
 function gardenB2Pockets(box) {
-  if (!gardenB2On()) return false;
+  if (!gardenB2On()) return false; if (_bagSync(box)) return true;   // (the bag and the storage: 94-garden-shop-6bag.js; what follows is Build's panel)
   let el = box.querySelector(':scope > .gd-bagpop');
   if (!_gh.bag) {
     if (el) { const focused = el.contains(document.activeElement); _gb2.fresh.clear(); el.remove(); if (focused) box.focus({ preventScroll: true }); }

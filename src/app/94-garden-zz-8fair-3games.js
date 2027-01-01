@@ -406,28 +406,7 @@ function gardenFairFortune(spot) {
     } }] });
 }
 /* ---------- the souvenir stall: fair things for your garden, for coins your real work earned ---------- */
-function gardenFairSouvenirs() {
-  const P = _gfa.P;
-  if (!P || P.phase !== 'open') { wdWhisper('The souvenir stall is shut just now. It opens at ten.', 4500); return; }
-  wdPage({ title: 'The souvenir stall', text: ['Fair things for your garden. Friends see them where you put them.'], width: 520,
-    after(el) {
-      const grid = _gdpEl('div', 'gp-prizes');
-      const paint = () => {
-        grid.textContent = '';
-        for (const id of FAIR_SOUVENIRS) {
-          const d = gardenDecor(id); if (!d) continue;
-          const c = _gdpEl('div', 'gp-prize'); c.innerHTML = `<div class="gp-prize-art">${typeof gardenIconSvg === 'function' ? gardenIconSvg(id, { kind: 'decor', px: 72 }) : ''}</div><b>${esc(d.name)}</b><span class="muted">${esc(d.blurb || '')}</span>`;
-          c.appendChild(uiButton({ label: `${d.price} coins`, icon: 'shopping-bag', size: 'sm', run: () => { _gfg.buying = true; let r = null; try { r = gardenBuy('decor:' + id); } finally { _gfg.buying = false; } if (r && r.ok === false && r.msg) gardenToast(r.msg); paint(); } }));
-          grid.appendChild(c);
-        }
-        const t = _gdpEl('div', 'gp-prize'); t.innerHTML = `<div class="gp-prize-art">${GART.P('#c8453a', GART.circ(0, 0, 1))}</div><b>${FAIR_TOFFEE.name}</b><span class="muted">Sticky, red, on a stick. Eat it for quick feet.</span>`;
-        t.querySelector('.gp-prize-art').innerHTML = `<svg viewBox="-14 -26 28 30" width="56" height="60" aria-hidden="true"><path d="M0 -8v-14" stroke="#8a6a40" stroke-width="1.8"/><circle cx="0" cy="-6" r="7" fill="#a8201a"/><circle cx="-0.6" cy="-6.6" r="6" fill="#d8352a"/><ellipse cx="-2.6" cy="-9" rx="2" ry="1.2" fill="#fff" opacity="0.6"/></svg>`;
-        t.appendChild(uiButton({ label: `${FAIR_TOFFEE.price} coins`, icon: 'shopping-bag', size: 'sm', run: () => { _gfgBuyToffee(); paint(); } }));
-        grid.appendChild(t);
-      };
-      paint(); el.appendChild(grid);
-    } });
-}
+function gardenFairSouvenirs() { gardenStallGo('fair'); }   // (94-garden-shop-3stalls.js)
 function _gfgBuyToffee() {
   const m = gardenModel(), cost = FAIR_TOFFEE.price;
   if (gardenWallet().coins < cost) { gardenToast(`That costs ${cost} coins: you have ${gardenWallet().coins}`); return; }
