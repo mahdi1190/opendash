@@ -238,6 +238,7 @@ function gartActNearby() {
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenPhysActRows === 'function') rows.push(...gardenPhysActRows(px, py));   // a ball, a crate, a barrel: kick it, pick it up (94-garden-phys-2world.js)
   if (typeof gardenRestRows === 'function') gardenRestRows(rows, px, py);   // a seat is wherever you stop beside it (94-garden-zz-7rest.js)
+  rows.push(...foTwoRows());   // the far end of what a friend is laying (94-garden-found-9two.js)
   rows.push(...gardenSawRows(px, py));   // a stout tree in a wood: saw it down, or take the other end
   if (typeof gardenFriendActRows === 'function') rows.push(...gardenFriendActRows(px, py));   // a friend beside you: high five (94-garden-zz-7reach.js)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)

@@ -29,7 +29,9 @@ const _sawMay = new Map();
 function _sawWood(b, L) {
   const id = _sawId(b), had = _sawMay.get(id); if (had !== undefined) return had; const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, w = b.x1 - b.x0; let n = 0;
   if (w >= .28 && w < .95 && b.sp !== 'water' && gardenTreeKind(b.sp || '') === 'tree') for (const t of L) if (t !== b && t.sp !== 'water' && Math.abs((t.x0 + t.x1) / 2 - x) < 8 && Math.abs((t.y0 + t.y1) / 2 - y) < 8) n++;
-  let ok = n >= 3; if (ok) for (const [i, j] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.8], [0, -1.8]]) if (/stone|path|wood/.test(_gsSurface(Math.floor(x + i), Math.floor(y + j)))) ok = false; _sawMay.set(id, ok); return ok;
+  let ok = n >= 3; if (ok) for (const [i, j] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.8], [0, -1.8]]) if (/stone|path|wood/.test(_gsSurface(Math.floor(x + i), Math.floor(y + j)))) ok = false;
+  if (ok) for (let k = 0; k < 16 && ok; k++) { const a = k * Math.PI / 8, q = k % 2 ? 2.5 : 5; if (foCellWhat(x + Math.cos(a) * q, y + Math.sin(a) * q / .8) === 'house') ok = false; }   // (nor one in somebody's yard: it would come down on the roof)
+  _sawMay.set(id, ok); return ok;
 }
 function _sawTree(id) { for (const b of _gwPaintedTrunks()) if (_sawId(b) === id) return _sawOf(b); return null; }
 /** Where the two stand: across the trunk from one another, along the first line that is open at both ends. side 0 and side 1. */
@@ -86,6 +88,7 @@ function gardenSawKey(ev, down) { const k = ev.key; if (!_saw.T || k !== 'e' && 
 /* ---------- once a frame ---------- */
 function gardenSawFrame() {
   const T = _saw.T; if (!T) return; const r = _saw.r;
+  if (r && r.dead) { const q = withFind('saw', T.id); if (q && q !== r) { withJoin(q, true); if (_sawTake(T, q)) return; q.leave(); } }   // (both began at the same moment: one saw, and I have the other end)
   if (_gwFishBusy() || _gw.boat || gardenLayer() || _grm.on || !r || r.dead || !r.in || (_saw.at ? Math.hypot(_gw.px - _saw.S[0], _gw.py - _saw.S[1]) > .3 : performance.now() - _saw.since > 9000)) { gardenSawLeave(); return; }
   _sawRing(_saw.at);
 }
