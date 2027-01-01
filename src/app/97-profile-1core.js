@@ -191,6 +191,7 @@ function profileUnlockCtx() {
   return {
     game: !!s, levelMax: Math.max(1, Number(g.levelMax) || 1, s ? Number(s.level.max) || s.level.level : 1),
     ach: new Set(_pfEarned().map(x => x.id)), achLabel: (id) => { const b = profileBadgeInfo(id); return b ? b.label : id; },
+    bought: (k, id) => { try { return gardenHas('wear:' + k + '-' + id) > 0; } catch (e) { return false; } },
     collected: _pfState().collected, today: _pfToday(), birthday: typeof APP_CONFIG !== 'undefined' && APP_CONFIG ? APP_CONFIG.birthday : '',
     // 2.23: what you made at the crafting bench
     crafted: (() => { try { return typeof gardenCraftedSet === 'function' && state.garden && state.garden.since ? gardenCraftedSet() : new Set(); } catch (e) { return new Set(); } })(),

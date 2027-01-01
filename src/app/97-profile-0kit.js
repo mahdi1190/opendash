@@ -376,6 +376,7 @@ function profileLockOf(k, id, ctx) {
   if (o.ribbon && ctx.ribbons && !ctx.ribbons.has(o.ribbon)) return 'Earn the garden ribbon “' + ((ctx.ribbonLabel && ctx.ribbonLabel(o.ribbon)) || o.ribbon) + '”';
   if (o.craft && ctx.crafted && !ctx.crafted.has(o.craft)) return 'Make it at the crafting bench';   // 2.23
   if (!ctx.game) return '';   // no game on this page: nothing to unlock
+  if (o.level && ctx.bought && ctx.bought(k, id)) return '';   // bought in the garden's clothes shops (94-garden-shop-0goods.js)
   if (o.level && (Number(ctx.levelMax) || 1) < o.level) return 'Reach level ' + o.level;
   if (o.ach && !(ctx.ach && ctx.ach.has && ctx.ach.has(o.ach))) return 'Earn “' + ((ctx.achLabel && ctx.achLabel(o.ach)) || o.ach) + '”';
   return '';
