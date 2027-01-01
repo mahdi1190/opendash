@@ -15,7 +15,8 @@ function gardenStickThrow() {
   const h = typeof _gmv !== 'undefined' && Number.isFinite(_gmv.h) ? _gmv.h * Math.PI / 180 : 0; let p = null; for (const [r, a] of [[6, 0], [6, .5], [6, -.5], [4, 0], [4, 1], [4, -1], [2.5, 2], [2.5, -2], [2, Math.PI]]) { const x = _gw.px + Math.cos(h + a) * r, y = _gw.py + Math.sin(h + a) * r / .8; if (_ptwFree(x, y) && _gwFree(x, y)) { p = [x, y]; break; } } if (!p) return false;
   const n = _gstk.n = _gstk.n % 9000 + 1, w = _gfsSlot(); try { Vale3D.face('me', p[0], p[1], 1.2); Vale3D.act('throwstick', 1.2); } catch (e) { /* as you stand */ } gardenSfx('swing'); coBoth('stick', [w, n, Math.round(p[0] * 10), Math.round(p[1] * 10)].join(',')); _gstkLand(w, n, p[0], p[1]); return true;
 }
-function _gstkLand(w, n, x, y) { const id = w + '-' + n, s = { id, w, x, y, t0: performance.now(), home: 0 }; _gstk.at.set(id, s); const P = _gstkPet(_gfsSlot()); if (P && Math.hypot(P.x - x, P.y - y) < 22 && !(P.root && P.root._pcH)) _gstk.run = s; }
+function _gstkLand(w, n, x, y) { const id = w + '-' + n, s = { id, w, x, y, t0: performance.now(), home: 0 }; _gstk.at.set(id, s); const P = _gstkPet(_gfsSlot()); if (!P || P.wow || Math.hypot(P.x - x, P.y - y) >= 22) return; _gstk.run = s;
+  try { if (P.clipH) P.clipH.stop(true); P.clipH = null; petClipStop(P.root); if (typeof _plPropsDrop === 'function') _plPropsDrop(P); } catch (e) { /* it gets up all the same */ } P.lifeCur = null; P.lifeHold = 0; P.busy = 0; P.cb = null; P.tx = null; P.perch = null; }   // (whatever it was at, it drops it: a stick!)
 coBothOn('stick', (v, r) => { const a = String(v).split(',').map(Number); if (a.length === 4 && a.every(Number.isFinite) && a[0] === r.w && !_gstk.at.has(a[0] + '-' + a[1])) _gstkLand(a[0], a[1], a[2] / 10, a[3] / 10); });
 const _gstkWho = (w) => (w === _gfsSlot() ? { x: _gw.px, y: _gw.py } : _gll.actors.get(w));
 /** My own pet, and the stick it is after: out to it, and when it was first, back to whoever threw. */

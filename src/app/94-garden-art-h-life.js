@@ -190,7 +190,7 @@ function _gartPop(el, big) {
 /** A small burst of particles in the scene's fx layer. kinds: 'harvest' | 'water' | 'plant' | 'feed' | 'prune'. */
 function _gartBurst(kind, x, y, fp, col) {
   if (!_gartMotionOk()) return;
-  if (window.GardenNative && GardenNative.active()) { const W = GARDEN_WORLD; GardenNative.lighting().effect(kind, (x + (fp || 1) / 2) * W.cellW, W.sky + (y + (fp || 1)) * W.cellH, col); return; }
+  if (window.GardenNative && GardenNative.active()) { const W = GARDEN_WORLD; if (window.GardenNativeActions) GardenNativeActions.effect(kind, (x + (fp || 1) / 2) * W.cellW, W.sky + (y + (fp || 1)) * W.cellH, col); return; }
   const svg = document.querySelector('.gd-page .gd-svg') || document.querySelector('.gd-svg');
   const layer = svg && svg.querySelector('.gd-fx'); if (!layer) return;
   const W = GARDEN_WORLD, A = GART, px = (x + (fp || 1) / 2) * W.cellW, py = W.sky + (y + (fp || 1)) * W.cellH - 8;

@@ -497,6 +497,11 @@ function _ptwFishingGoal(P, dt) {
   }
   return true;
 }
+/** Running for something (a stick) and no nearer to it for a while, a bed or a fence in between: over it in one hop. (walkTo each frame begins its count of stuck steps again, so nothing else would notice.) */
+function _ptwGoalRound(P, g) {
+  const now = performance.now(), d = Math.hypot(g.x - P.x, g.y - P.y), k = Math.round(g.x) + ',' + Math.round(g.y), R = P.goalRun; if (!R || R.k !== k || d < R.d - .1 || d < .3 || now - R.seen > 1000) { P.goalRun = { k, d, t: now, seen: now }; return; } R.seen = now; if (now - R.t < 600) return;
+  const q = Math.min(1, 1.4 / d), f = _gwNearestFreePt(P.x + (g.x - P.x) * q, P.y + (g.y - P.y) * q, 1.5); if (f) { P.x = f.x; P.y = f.y; } P.goalRun = null;
+}
 /** It has noticed a creature (94-garden-life-4react.js): watch, sniff, give chase. True while that is what it is doing. */
 function _ptwLifeGoal(P, dt) {
   if (!P.me || P.wow || typeof gardenLifePetGoal !== 'function') return false;
@@ -505,7 +510,7 @@ function _ptwLifeGoal(P, dt) {
   P.lifeGoal = true; P.busy = 0; P.cb = null;
   const G = GARDEN_WORLD, d = Math.hypot((g.x - P.x) * G.cellW, (g.y - P.y) * G.cellH);
   if (d <= (g.near || 8) || g.near >= 999) { if (P.tx != null || P.pose !== 'sit') { P.tx = null; P.run = false; P.sit({ eyes: 'open', mouth: 'open' }); } return true; }
-  P.walkTo(g.x, g.y, !!g.fast); P.arrive = () => {};
+  P.walkTo(g.x, g.y, !!(g.fast || g.run)); P.arrive = () => {}; if (g.run) { P.speed = 3; _ptwGoalRound(P, g); }
   return true;
 }
 function _ptwThink(P, W, dt) {
