@@ -1,5 +1,7 @@
 /* The Listening Walk: a phrase learned at three real places restores a wind harp.
-   Saves are dated discoveries in garden.wd; visitors only read their host's marks. */
+   Saves are dated discoveries in garden.wd. Everybody in the garden walks it (4.2): a post somebody reads is read for the garden, and the
+   phrase may be played by more than one hand. Rows (94-garden-play-0both.js): listen.s n the marks, from the host; listen.p<slot> n a post
+   read by who visits; listen.n<slot> n a string plucked, v a count. */
 const WD_LISTEN = Object.freeze([
   Object.freeze({ id: 'reed', name: 'Reeds', color: '#70b9bb', note: 392, step: 1, at: Object.freeze(_wdPt('field-journal', 3.3, .12)), clue: 'At the east end of the village promenade, beside the water and beyond the field journal.', line: 'FIRST: Reeds. Three carved waves run under your thumb. The low string answers like water under a little bridge. Next, look beside the garden shop for a leaf.' }),
   Object.freeze({ id: 'leaf', name: 'Leaves', color: '#a6bc69', note: 493.88, step: 2, at: Object.freeze(_wdPt('garden-shop', -1.65, .15)), clue: 'At the garden shop end of the promenade, where the lawn meets the paving.', line: 'SECOND: Leaves. A leaf has been cut right through the wood. Air hums in it when you cover the small hole. The last mark is a bell, just beyond the camera.' }),
@@ -13,7 +15,20 @@ function gardenListeningWalkMask(w) {
   for (let i = 0; i < WD_LISTEN.length; i++) if (w['listen.' + WD_LISTEN[i].id]) mask |= 1 << i;
   return mask;
 }
-function _wdelMask(m) { return m && m.visit ? Number(_wdTheir(m).el) & 15 : gardenListeningWalkMask(); }
+function _wdelMask(m) { if (!(m && m.visit)) return gardenListeningWalkMask(); const q = gpbGet('listen.s'); return (Number(_wdTheir(m).el) | (q ? q.n : 0)) & 15; }
+function _wdelTell() { if (coLinked() && !gpVisiting()) { const n = gardenListeningWalkMask(), q = gpbGet('listen.s'); if (!q || q.n !== n) gpbSet('listen.s', n, '', 7200); } }
+/** It plays again: for everybody who is in the garden. */
+function _wdelDone() { const L = gpVisiting() ? [0] : gpbHere(); _wdelQueue([0, 1, 2, 1, 0], false); gpWin('listening', { good: 1, with: L, round: L.length ? 'harp' : '' }); }
+/** A string has been plucked, by me or by a friend: the phrase is one, whoever plays which note. -> 'wrong', 'on', 'done' or '' */
+function _wdelNote(i) {
+  const m = gardenHere(), mask = _wdelMask(m); _wdelPulse(i); if (mask & 8 || (mask & 7) !== 7) return ''; if (i !== _wdel.phrase) { _wdel.phrase = i === 0 ? 1 : 0; _wdel.wrong = .8; return 'wrong'; }
+  if (++_wdel.phrase < 3) return 'on'; _wdel.phrase = 0; if (!m.visit) { if (!_wdGet('listen.harp')) _wdSet('listen.harp', _wdToday()); _wdelSync(m); _wdelTell(); _wdelDone(); } return 'done';
+}
+gpbOn('listen', (k, q, mine) => {
+  if (!q || mine) return; const m = gardenHere(); if (k === 's') { if (!m.visit || !_wdel.head) return; const was = _wdel.mask; _wdelSync(m); if (was >= 0 && !(was & 8) && _wdel.mask & 8) _wdelDone(); return; }
+  if (k[0] === 'p' && !m.visit && WD_LISTEN[q.n]) { const r = WD_LISTEN[q.n]; if (_wdGet('listen.' + r.id)) return; _wdSet('listen.' + r.id, _wdToday()); _wdelSync(m); _wdelTell(); gpNote(`${gpbName(Number(k[1]))} has read the ${r.name.toLowerCase()} listening post.`); return; }
+  if (k[0] === 'n' && WD_LISTEN[q.n] && _wdel.head && wdNear(_wdel.head.x, _wdel.head.y, 12)) { const r = _wdelNote(q.n), T = _wdel.talk, w = gpbName(Number(k[1])); if (r && r !== 'done' && _wdelOwnTalk(T) && T.harp) T.say(r === 'on' ? `${w} plays ${WD_LISTEN[q.n].name}. The next is ${WD_LISTEN[_wdel.phrase].name}: yours, if you like.` : `${w} plays ${WD_LISTEN[q.n].name}. The phrase begins again: ${_wdelPattern()}.`, _wdelNoteActions(T, m)); }
+});
 function _wdelGlyph(id, color, width) {
   const stroke = `fill="none" stroke="${color}" stroke-width="${width || 1.8}" stroke-linecap="round" stroke-linejoin="round"`;
   if (id === 'reed') return `<path d="M-9 -5Q-5 -9-1 -5T7 -5M-9 0Q-5 -4-1 0T7 0M-9 5Q-5 1-1 5T7 5" ${stroke}/>`;
@@ -91,37 +106,33 @@ function _wdelHarpOpen() {
   _wdel.phrase = 0;
   let T;
   T = wdTalk({ name: restored ? 'The listening harp' : 'The silent harp', at: { x: S.x, y: S.y }, lines: [restored ? 'Three strings, one small sail. The garden can play it now. You can answer, if you like.' : 'Three old strings hang slack. The rail has a wave, a leaf and a bell, but the order has worn away. Three listening posts along the village promenade still remember.'], bye: 'Leave the harp', onClose() { if (_wdel.talk === T) { _wdel.talk = null; _wdel.phrase = 0; } } });
-  _wdel.talk = T;
+  _wdel.talk = T; T.harp = true;
   const actions = _wdelNoteActions(T, m);
   if (restored) { T.say('The phrase on its rail reads: ' + _wdelPattern() + '. Pluck any string, or let the wind play.', actions); return; }
-  if (m.visit) { T.say('Your host has not restored this harp yet. You can read the listening posts, but the garden and its discoveries belong to them.'); return; }
   if ((mask & 7) !== 7) {
     const next = WD_LISTEN.find((r, i) => !(mask & 1 << i));
     T.say((mask & 7 ? 'Your markings so far: ' + _wdelKnown(mask) + '. ' : '') + 'Find the ' + next.name.toLowerCase() + ' listening post. ' + next.clue, [{ label: 'Read the whole walk', run: () => T.say(WD_LISTEN.map(r => r.name + ': ' + r.clue).join(' ')) }]);
     return;
   }
-  T.say('All three markings are clear: ' + _wdelPattern() + '. Play them in that order to tighten the strings.', actions);
+  const near = withNear(); T.say('All three markings are clear: ' + _wdelPattern() + '. Play them in that order to tighten the strings.' + (near ? ` ${near} can play some of them.` : ''), actions);
 }
 function _wdelPluck(i, T, openedModel) {
   if (!_wdelOwnTalk(T) || !_wdelNear(_wdel.head)) return;
   const m = gardenHere(), same = !!m.visit === !!openedModel.visit && (!m.visit || m.visit.fid === openedModel.visit.fid);
   if (!same || _wdelHeld(_wdelEnvironment())) return;
   const mask = _wdelMask(m), restored = !!(mask & 8), actions = _wdelNoteActions(T, openedModel);
-  _wdelPulse(i);
+  gpbSet('listen.n' + gpbMe(), i, String(_wdel.said = (_wdel.said || 0) + 1), 6); gpbAct('reach', .6); const did = _wdelNote(i);
   if (restored) { T.say(WD_LISTEN[i].name + '. The other strings answer softly. Its phrase is ' + _wdelPattern() + '.', actions); return; }
-  if (m.visit || (mask & 7) !== 7) return;
-  if (i !== _wdel.phrase) { _wdel.phrase = 0; _wdel.wrong = .8; T.say('That note trails away. Start the whole phrase again: ' + _wdelPattern() + '.', actions); return; }
-  _wdel.phrase++;
-  if (_wdel.phrase < 3) { T.say(WD_LISTEN.slice(0, _wdel.phrase).map(r => r.name).join(', ') + '. The frame begins to hum. The next mark is ' + WD_LISTEN[_wdel.phrase].name.toLowerCase() + '.', actions); return; }
-  if (!_wdGet('listen.harp')) _wdSet('listen.harp', _wdToday());
-  _wdel.phrase = 0; _wdelSync(m); _wdelQueue([0, 1, 2, 1, 0], false);
+  if ((mask & 7) !== 7) return;
+  if (did === 'wrong') { T.say('That note trails away. Start the whole phrase again: ' + _wdelPattern() + '.', actions); return; }
+  if (did !== 'done') { T.say(WD_LISTEN.slice(0, _wdel.phrase).map(r => r.name).join(', ') + '. The frame begins to hum. The next mark is ' + WD_LISTEN[_wdel.phrase].name.toLowerCase() + '.', actions); return; }
   T.say('The last string tightens. A copper sail turns into the air, and all three notes travel out across the lake. The listening harp is restored. It stays here, for you and anyone who visits.', _wdelNoteActions(T, openedModel));
 }
 function _wdelPostOpen(i) {
   const S = _wdel.posts[i]; if (!_wdelNear(S) || _wdelHeld(_wdelEnvironment())) return;
   const m = gardenHere(), row = WD_LISTEN[i];
-  if (!m.visit && !_wdGet('listen.' + row.id)) _wdSet('listen.' + row.id, _wdToday());
-  _wdelSync(m); _wdelPulse(i);
+  if (m.visit) { if (!(_wdelMask(m) & 1 << i)) gpbSet('listen.p' + gpbMe(), i, '', 30); } else if (!_wdGet('listen.' + row.id)) _wdSet('listen.' + row.id, _wdToday());
+  _wdelSync(m); _wdelTell(); _wdelPulse(i);
   let T;
   T = wdTalk({ name: 'The ' + row.name.toLowerCase() + ' listening post', at: { x: S.x, y: S.y }, lines: [row.line], actions: [{ label: 'Listen again', run() { if (_wdelOwnTalk(T) && _wdelNear(S) && !_wdelHeld(_wdelEnvironment())) _wdelPulse(i); } }], bye: 'Continue the walk', onClose() { if (_wdel.talk === T) _wdel.talk = null; } });
   _wdel.talk = T;
@@ -183,7 +194,7 @@ wdMod({
     _wdelSync(m);
   },
   painted(m) { _wdelSync(m); },
-  tick(m) { _wdelSync(m); if (_wdel.talk && (!_wdelOwnTalk(_wdel.talk) || _wdel.head && !wdNear(_wdel.head.x, _wdel.head.y, 28))) { _wdel.talk = null; _wdel.phrase = 0; } },
+  tick(m) { _wdelSync(m); _wdelTell(); if (_wdel.talk && (!_wdelOwnTalk(_wdel.talk) || _wdel.head && !wdNear(_wdel.head.x, _wdel.head.y, 28))) { _wdel.talk = null; _wdel.phrase = 0; } },
   frame: _wdelFrame,
   end() { _wdelResetTransient(true); _wdel.head = null; _wdel.posts = []; _wdel.mask = -1; _wdel.lastFrame = 0; _wdel.lastWindBeat = null; },
 });

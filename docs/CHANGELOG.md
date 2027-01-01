@@ -10,6 +10,29 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.12.0] - 2027-01-01
+
+The garden is for two first. More follows in the next versions.
+
+### Added
+- **Ask your friend to play**: one small line reaches them wherever they are in the garden, with Join and No thanks. Join brings them to you. Nobody has to wait or is pulled along.
+- **All thirty games in the houses against each other**: the same round at the same moment, your friend's hand over your bench, both scores, one ending.
+- **Ten of them at one bench**, with both pairs of hands on the same thing.
+- **Menu > Play for two**: one cooking pot, one patch to dig, one riddle, a birdsong duet, one map, stones and pet agility side by side, hide and seek, marbles, and two pets on one journey.
+- **The fair for two**: rings, ducks, coconuts and the bell against your friend, and a fortune for both.
+- **Every game pays coins**, more when you play well and more when you play together. Each of you gets all of it.
+- **Prizes**, some of which can only be won together, turning in the light at the end of a game, and a page that shows them all.
+- What you carry for its looks, such as a lantern or an umbrella, is in your hand, and your friend sees it.
+
+### Changed
+- The small daily limits on coins from games are gone. The same game again on the same day pays less.
+
+### Fixed
+- **Two games in the houses could break after a pause**, with no picture and no points.
+- **The fair's** carousel, coconuts and booth could find no room and stayed away. Every piece now takes the nearest free ground.
+- The strength bell and the duck pond turned a second person away.
+- The words on the fair's stalls were too dark to read.
+
 ## [4.11.11] - 2027-01-01
 
 ### Changed

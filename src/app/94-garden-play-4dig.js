@@ -2,7 +2,7 @@
    PLAY: the dig, and fossil skeletons. docs/dev/HUNDRED_PLAY.md 10-11. A patch of old ground: the brush is gentle, the pick is quick, and every tap cracks the wall.
    One free dig a day; days you missed wait for you, up to 3. Pieces are items (fos:<skeleton>-<part>), and a full set gives you the skeleton, a decoration anyone can see. Pure rules at the top.
    ============================================================ */
-const GP_DIG = Object.freeze({ W: 11, H: 8, crack: 34, wait: 3 });   // one free dig a day; days you missed wait for you, up to 3 (like the fossils in a certain island game)
+const GP_DIG = Object.freeze({ W: 11, H: 8, crack: 34, wait: 3, both: Object.freeze({ W: 14, H: 9, crack: 60 }), late: 16 });   // one free dig a day; days you missed wait for you, up to 3 (like the fossils in a certain island game)
 /** Digs you can have now: today's, and one for each of the last GP_DIG.wait days you did not dig on (used: that day is marked -1). */
 function _gpDigBank(day) { const out = []; for (let k = 1; k <= GP_DIG.wait; k++) { const d = _gdAddDays(day, -k); if (!Number(gpGet('dg.' + d, 0))) out.push(d); } return out; }
 function _gpDigsLeft(day) { return (Number(gpGet('dg.' + day, 0)) > 0 ? 0 : 1) + _gpDigBank(day).length; }
@@ -14,81 +14,91 @@ const GP_FOSSILS = Object.freeze([
 const GP_GEMS = Object.freeze([['amber', 'A piece of amber', '#e8a43c', [[0, 0], [1, 0]], 2], ['jade', 'A green stone', '#4fae7a', [[0, 0], [0, 1]], 3], ['opal', 'A milky opal', '#b8d4ee', [[0, 0], [1, 0], [0, 1]], 4], ['ruby', 'A small ruby', '#d8405a', [[0, 0]], 5]]);
 function _gpPiecesLeft() { const out = []; for (const F of GP_FOSSILS) for (const P of F.parts) if (gardenHas(`fos:${F.id}-${P[0]}`) < 1) out.push({ F, P }); return out; }
 /** A new patch. PURE on its seed: items placed so they do not overlap, then some rock, then soil 1 to 3 deep. */
-function gpDigMake(seed, wanted) {
-  const r = gardenRand(seed), W = GP_DIG.W, H = GP_DIG.H, cell = [], items = [];
+function gpDigMake(seed, wanted, both) {
+  const r = gardenRand(seed), Z = both ? GP_DIG.both : GP_DIG, W = Z.W, H = Z.H, cell = [], items = [];
   for (let y = 0; y < H; y++) { cell.push([]); for (let x = 0; x < W; x++) cell[y].push({ d: 1 + Math.floor(r() * 3), item: -1, rock: false }); }
   const put = (shape, base) => { for (let t = 0; t < 40; t++) { const ox = Math.floor(r() * W), oy = Math.floor(r() * H), cells = shape.map(([a, b]) => [ox + a, oy + b]); if (cells.some(([x, y]) => x >= W || y >= H || cell[y][x].item >= 0)) continue; const id = items.length; items.push(Object.assign({ cells, got: false }, base)); for (const [x, y] of cells) cell[y][x].item = id; return true; } return false; };
-  const n = 2 + Math.floor(r() * 2);
+  const n = (both ? 4 : 2) + Math.floor(r() * 2);
   for (let i = 0; i < n; i++) {
     if (wanted.length && r() < 0.75) { const w = wanted[Math.floor(r() * wanted.length)]; put(w.P[2], { kind: 'fos', key: `fos:${w.F.id}-${w.P[0]}`, name: w.P[1], c: '#ece3cf' }); }
     else { const G = GP_GEMS[Math.floor(r() * GP_GEMS.length)]; put(G[3], { kind: 'gem', tickets: G[4], name: G[1], c: G[2] }); }
   }
-  const rocks = 4 + Math.floor(r() * 4);
+  const rocks = (both ? 6 : 4) + Math.floor(r() * 4);
   for (let i = 0; i < rocks; i++) { const x = Math.floor(r() * W), y = Math.floor(r() * H); if (cell[y][x].item < 0) cell[y][x].rock = true; }
-  return { cell, items, crack: 0, over: false };
+  return { cell, items, crack: 0, max: Z.crack, W, H, over: false };
+}
+/* ---------- one patch for everybody in the garden (94-garden-play-0both.js) ----------
+   Rows: dig.s            the patch: n the round, v '<seed>.<which fossils were wanted>.<1: cut for two>'
+         dig.h<slot>.<y>  what one digger has taken off each square of a row (a digit a square); what is left is the soil less everybody's: two at one
+                          square at once never undo each other
+         dig.c<slot>      how much of the wall one digger has used up
+   Each finds every piece: whoever clears it, it goes on both shelves. */
+const _gdg9 = { D: null, id: 0, paid: new Set(), won: 0, seen: new Map() };
+const _gpWantAll = () => GP_FOSSILS.flatMap(F => F.parts.map(P => ({ F, P })));
+/** The patch as it is now, worked out from the rows; null when there is none. */
+function _gpDigNow() {
+  const r = gpbGet('dig.s'), m = r && /^(\d+)\.(\d+)\.([01])$/.exec(r.v); if (!m) return null; const S = _gdg9;
+  if (S.id !== r.n || !S.D) { const all = _gpWantAll(), want = all.filter((_, i) => Number(m[2]) >> i & 1); S.id = r.n; S.D = gpDigMake('gpdig|' + m[1], want, m[3] === '1'); S.D.base = S.D.cell.map(row => row.map(c => c.d)); S.D.big = m[3] === '1'; const q = String(gpGet('dgpd', '')).split(':'), same = Number(q[0]) === r.n; S.paid = new Set(same && q[1] ? q[1].split(',').map(Number) : []); S.won = same ? Number(q[2]) || 0 : 0; S.end = ''; S.seen = new Map(); }   // (after a reload: what was paid is paid)
+  const D = S.D, off = D.base.map(row => row.map(() => 0)), who = new Set(); let crack = 0;
+  for (const [k, q] of gpbRows('dig.h')) { const h = /^(\d)\.(\d+)$/.exec(k), y = h ? Number(h[2]) : -1; if (!off[y] || q.n !== S.id) continue; who.add(Number(h[1])); for (let x = 0; x < D.W; x++) off[y][x] += Number(q.v[x]) || 0; }
+  for (const [k, q] of gpbRows('dig.c')) if (Number(q.v) === S.id) { crack += q.n; who.add(Number(k)); }
+  D.cell.forEach((row, y) => row.forEach((c, x) => { c.d = Math.max(0, D.base[y][x] - off[y][x]); })); D.crack = crack; D.who = who; D.max = D.big ? GP_DIG.both.crack : GP_DIG.crack + (who.size > 1 ? GP_DIG.late : 0);
+  for (const it of D.items) it.got = it.cells.every(([x, y]) => D.cell[y][x].d <= 0); D.all = D.items.every(i => i.got); D.over = D.all || D.crack >= D.max; return D;
+}
+/** What I have taken off, by row, in this patch. */
+const _gpDigMine = (y) => { const q = gpbGet(`dig.h${gpbMe()}.${y}`); return q && q.n === _gdg9.id ? [...q.v].map(Number) : Array(_gdg9.D.W).fill(0); };
+function _gpDigHit(x, y, tool) {
+  const D = _gpDigNow(); if (!D || D.over) return ''; const c = D.cell[y][x], me = gpbMe(), mine = new Map(), hit = (a, b, n) => { const q = D.cell[b] && D.cell[b][a]; if (!q || q.rock || q.d <= 0) return; if (!mine.has(b)) mine.set(b, _gpDigMine(b)); mine.get(b)[a] = Math.min(9, mine.get(b)[a] + Math.min(n, q.d)); };
+  let used = tool === 'pick' || c.rock ? 2 : 1; if (!c.rock) { hit(x, y, tool === 'pick' ? 2 : 1); if (tool === 'pick') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) hit(x + a, y + b, 1); }
+  for (const [b, L] of mine) gpbSet(`dig.h${me}.${b}`, _gdg9.id, L.join(''), 1800); const was = gpbGet('dig.c' + me); gpbSet('dig.c' + me, (was && Number(was.v) === _gdg9.id ? was.n : 0) + used, String(_gdg9.id), 1800);
+  gpbAct('dig', .8); return c.rock ? 'rock' : tool;
+}
+/** What has come out since the last look: on my shelf, whoever cleared it. And at the end, the coins. -> what to say */
+function _gpDigPay(D) {
+  const S = _gdg9, both = D.who.size > 1; let say = '';
+  const n0 = S.paid.size + S.won; D.items.forEach((it, i) => {
+    if (!it.got || S.paid.has(i)) return; S.paid.add(i); gpTone([784, 988, 1175], { gap: .08 });
+    if (it.kind === 'fos') { const was = gardenHas(it.key); gpPay('dig', { items: { [it.key]: 1 }, xp: 2 }); say = `${it.name}!${was ? ' You have one of those, but it is still a nice thing to have.' : ' New for the shelf.'}`; _gpFossilCheck(); }
+    else { _gdLed('pl', { c: it.tickets, n: 1, w: 'dig' }); _gdSave(); say = `${it.name}. Worth ${it.tickets} ${it.tickets === 1 ? 'coin' : 'coins'}.`; }
+    if (both) say += ' One for each of you.';
+  });
+  if (D.over && !S.won) { S.won = 1; const got = D.items.filter(i => i.got).length; gpWin('dig', { good: got / D.items.length, with: [...D.who], round: 'dig' + S.id }); S.end = `${D.all ? 'Everything is out.' : 'The wall gives way, and the rest is buried again.'} ${both ? 'Together you' : 'You'} got ${got} of ${D.items.length}.`; }
+  if (S.paid.size + S.won !== n0) gpSet('dgpd', [S.id, [...S.paid].join(), S.won].join(':')); return say;
 }
 function _gpDigOpen() {
   gpStage('The dig', (el) => {
-    const day = _gdToday(), done = Number(gpGet('dg.' + day, 0));
+    const day = _gdToday(); let stage = '', tool = 'brush', P = null;
+    const live = () => { const D = _gpDigNow(); return D && !D.over && (D.who.has(gpbMe()) || gpbWho('dig').length || D.fresh) ? D : null; };
+    const start = () => {
+      const nd = Number(gpGet('dg.' + day, 0)); if (nd > 0) { const bank = _gpDigBank(day); if (!bank.length) return; gpSet('dg.' + bank[bank.length - 1], -1); }   // a missed day's dig, the oldest first
+      gpSet('dg.' + day, nd + 1); const left = _gpPiecesLeft(), mask = _gpWantAll().reduce((a, w, i) => a | (left.some(q => q.F === w.F && q.P === w.P) ? 1 << i : 0), 0);
+      gpbSet('dig.s', 1 + Math.floor(Math.random() * 999998), [Math.floor(Math.random() * 1e9), mask, gpbWho('dig').length ? 1 : 0].join('.'), 1800); const D = _gpDigNow(); if (D) D.fresh = 1; paint();
+    };
     const intro = () => {
-      el.textContent = '';
+      stage = 'intro'; el.textContent = ''; const pal = gpbWith('dig'), done = Number(gpGet('dg.' + day, 0)), left = _gpDigsLeft(day);
       el.appendChild(gpEl('p', 'gp-lead', 'Old ground, with old things in it. Clear the soil to get them out. The brush takes one layer and hardly hurts the wall. The pick takes more, in a wider patch, but the wall cracks faster. When the wall gives way, you keep only what is fully clear.'));
-      const left = _gpDigsLeft(day);
-      el.appendChild(uiButton({ label: !left ? 'Back tomorrow' : done ? `Dig again (${left} waiting)` : 'Start today’s dig', icon: 'shovel', kind: 'primary', disabled: !left, run: () => {
-        const nd = Number(gpGet('dg.' + day, 0)); if (nd > 0) { const bank = _gpDigBank(day); if (!bank.length) return; gpSet('dg.' + bank[bank.length - 1], -1); }   // a missed day's dig, the oldest first
-        gpSet('dg.' + day, nd + 1); play(gpDigMake(`gpdig|${day}|${nd}|${Math.random()}`, _gpPiecesLeft()));
-      } }));
-      _gpFossilShelf(el);
+      if (pal) el.appendChild(gpEl('p', 'gp-with', `${pal} is here too: start, and you get a bigger patch with more in it. One of you with the pick and one with the brush goes well. Everything that comes out is for both, and it costs only one of you a dig.`));
+      gpbAskRow(el, 'dig', '% can dig with you. What comes out is for both.', 'Dig with %');
+      el.appendChild(uiButton({ label: !left ? pal ? `${pal} can start one` : 'Back tomorrow' : pal ? `Dig with ${pal}` : done ? `Dig again (${left} waiting)` : 'Start today’s dig', icon: 'shovel', kind: 'primary', disabled: !left, run: start })); _gpFossilShelf(el);
     };
-    const play = (D) => {
-      let tool = 'brush';
-      el.textContent = '';
-      const top = gpEl('div', 'gp-digtop'), crack = gpEl('div', 'gp-crack'), bar = gpEl('i'); crack.appendChild(bar); crack.setAttribute('aria-label', 'How much the wall can take');
-      const tools = gpEl('div', 'gp-row');
-      const tb = (id, label, ic) => { const b = uiButton({ label, icon: ic, size: 'sm', pressed: tool === id, run: () => { tool = id; for (const x of tools.children) x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); } }); tools.appendChild(b); };
-      tb('brush', 'Brush', 'feather'); tb('pick', 'Pick', 'shovel');
-      top.append(tools, crack); el.appendChild(top);
-      const grid = gpEl('div', 'gp-diggrid'); grid.style.setProperty('--w', GP_DIG.W); el.appendChild(grid);
-      const line = gpEl('p', 'gp-scoreline', 'Tap the ground.'); el.appendChild(line);
-      const paint = () => {
-        bar.style.width = Math.max(0, 100 - D.crack / GP_DIG.crack * 100) + '%';
-        grid.textContent = '';
-        D.cell.forEach((row, y) => row.forEach((c, x) => {
-          const b = gpEl('button', 'gp-dc'); b.type = 'button'; b.dataset.d = c.rock ? 'r' : c.d;
-          if (c.d <= 0 && !c.rock && c.item >= 0) { const it = D.items[c.item]; b.classList.add('is-item'); b.style.setProperty('--c', it.c); if (it.got) b.classList.add('is-got'); }
-          b.disabled = D.over; b.onclick = () => tap(x, y); grid.appendChild(b);
-        }));
-      };
-      const hit = (x, y, n) => { const c = D.cell[y] && D.cell[y][x]; if (!c || c.rock || c.d <= 0) return; c.d = Math.max(0, c.d - n); };
-      const check = () => {
-        for (const it of D.items) {
-          if (it.got || !it.cells.every(([x, y]) => D.cell[y][x].d <= 0)) continue;
-          it.got = true;
-          if (it.kind === 'fos') { const was = gardenHas(it.key); gpPay('dig', { items: { [it.key]: 1 }, xp: 2 }); line.textContent = `${it.name}!${was ? ' You have one of those, but it is still a nice thing to have.' : ' New for the shelf.'}`; _gpFossilCheck(); }
-          else { const r = gpPay('dig', { tickets: it.tickets }); line.textContent = `${it.name}. ${gpPaidLine(r)}`; }
-          gpTone([784, 988, 1175], { gap: 0.08 });
-        }
-        if (D.items.every(i => i.got)) end('Everything is out.');
-      };
-      const tap = (x, y) => {
-        if (D.over) return; gartPlayerAct('dig', 800);   // (a friend sees you dig)
-        const c = D.cell[y][x]; if (c.rock) { D.crack += 2; line.textContent = 'That is solid rock. The wall did not like that.'; gpTone([140], { len: 0.1, vol: 0.05 }); }
-        else if (tool === 'brush') { hit(x, y, 1); D.crack += 1; gpTone([1200], { len: 0.03, vol: 0.012, type: 'square' }); }
-        else { hit(x, y, 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) hit(x + a, y + b, 1); D.crack += 2; gpTone([220], { len: 0.06, vol: 0.04, type: 'square' }); }
-        check();
-        if (!D.over && D.crack >= GP_DIG.crack) end('The wall gives way, and the rest is buried again.');
-        paint();
-      };
-      const end = (t) => {
-        D.over = true;
-        const got = D.items.filter(i => i.got).length;
-        line.textContent = `${t} You got ${got} of ${D.items.length}.`;
-        if (el.querySelector('.gp-digagain')) return;
-        const b = uiButton({ label: 'Back to the dig', size: 'sm', cls: 'gp-digagain', run: () => { setTimeout(_gpDigOpen, 0); } }); el.appendChild(b);
-      };
-      paint();
+    const patch = (D) => {
+      stage = 'p' + _gdg9.id; el.textContent = ''; const top = gpEl('div', 'gp-digtop'), crack = gpEl('div', 'gp-crack'), bar = gpEl('i'); crack.appendChild(bar); crack.setAttribute('aria-label', 'How much the wall can take'); const tools = gpEl('div', 'gp-row');
+      const tb = (id, label, ic) => tools.appendChild(uiButton({ label, icon: ic, size: 'sm', pressed: tool === id, run: (e) => { tool = id; for (const x of tools.children) x.setAttribute('aria-pressed', String(x.dataset.tool === id)); void e; } })).dataset.tool = id;
+      tb('brush', 'Brush', 'feather'); tb('pick', 'Pick', 'shovel'); top.append(tools, crack); el.appendChild(top); const pal = gpEl('p', 'gp-with', ''); el.appendChild(pal);
+      const grid = gpEl('div', 'gp-diggrid'); grid.style.setProperty('--w', D.W); el.appendChild(grid); const line = gpEl('p', 'gp-scoreline', 'Tap the ground.'); line.setAttribute('role', 'status'); el.appendChild(line); const B = [];
+      D.cell.forEach((row, y) => row.forEach((c, x) => { const b = gpEl('button', 'gp-dc'); b.type = 'button'; b.setAttribute('aria-label', `Row ${y + 1}, square ${x + 1}`); b.onclick = () => { const h = _gpDigHit(x, y, tool); if (!h) return; if (h === 'rock') { line.textContent = 'That is solid rock. The wall did not like that.'; gpTone([140], { len: .1, vol: .05 }); } else if (h === 'brush') gpTone([1200], { len: .03, vol: .012, type: 'square' }); else gpTone([220], { len: .06, vol: .04, type: 'square' }); paint(); }; B.push(b); grid.appendChild(b); }));
+      P = { bar, pal, B, line, grid };
     };
-    intro();
+    const show = (D) => {
+      const me = gpbMe(), W = gpbWith('dig'), say = _gpDigPay(D), theirs = new Set();
+      for (const [k, q] of gpbRows('dig.h')) { const w = Number(k[0]), y = Number(k.slice(2)); if (w === me || q.n !== _gdg9.id) continue; const was = _gdg9.seen.get(k) || ''; if (was !== q.v) { for (let x = 0; x < D.W; x++) if (q.v[x] !== (was[x] || '0')) theirs.add(y * D.W + x); _gdg9.seen.set(k, q.v); } }
+      P.bar.style.width = Math.max(0, 100 - D.crack / D.max * 100) + '%'; const wt = W ? `${W} is digging with you.` : ''; if (P.pal.textContent !== wt) P.pal.textContent = wt; P.pal.hidden = !wt;
+      P.B.forEach((b, i) => { const x = i % D.W, y = (i - x) / D.W, c = D.cell[y][x], it = c.d <= 0 && !c.rock && c.item >= 0 ? D.items[c.item] : null, cls = 'gp-dc' + (it ? ' is-item' + (it.got ? ' is-got' : '') : ''), d = c.rock ? 'r' : String(c.d); if (b.className !== cls) b.className = cls; if (it) b.style.setProperty('--c', it.c); if (b.dataset.d !== d) b.dataset.d = d; if (b.disabled !== D.over) b.disabled = D.over; if (theirs.has(i) && b.animate) b.animate([{ outline: '3px solid #4f8fb8', outlineOffset: '-2px' }, { outline: '3px solid transparent', outlineOffset: '-2px' }], { duration: 700 }); });
+      if (say) P.line.textContent = say;
+      if (D.over) { P.line.textContent = (say ? say + ' ' : '') + _gdg9.end; if (!el.querySelector('.gp-digagain')) el.appendChild(uiButton({ label: 'Back to the dig', size: 'sm', cls: 'gp-digagain', run: () => { intro(); } })); }
+    };
+    const paint = () => { const D = _gpDigNow(), id = D ? 'p' + _gdg9.id : ''; if (D && stage === id) { show(D); return; } if (live()) { patch(D); show(D); return; } intro(); };
+    gpbOpen('dig', el, { paint }); paint();
   });
 }
 function _gpFossilCheck() {
@@ -107,7 +117,7 @@ function _gpFossilShelf(el) {
   }
   el.appendChild(wrap);
 }
-gardenPlayAdd({ id: 'dig', name: 'The dig', icon: 'shovel', group: 'games', blurb: 'Clear old ground before the wall gives way. Fossils join up into skeletons.', status: () => { const whole = GP_FOSSILS.filter(F => F.parts.every(P => gardenHas(`fos:${F.id}-${P[0]}`) > 0)).length, has = GP_FOSSILS.reduce((a, F) => a + F.parts.filter(P => gardenHas(`fos:${F.id}-${P[0]}`) > 0).length, 0); return gpGet('dg.' + _gdToday()) ? `Dug today. ${has} pieces` : `${has ? has + ' pieces, ' + whole + ' skeletons. ' : ''}A dig is free today`; }, open: _gpDigOpen });
+gardenPlayAdd({ id: 'dig', name: 'The dig', asks: 'wants to dig with you', icon: 'shovel', group: 'games', both: true, blurb: 'One patch of old ground for all of you. Clear it before the wall gives way. Fossils join up into skeletons.', status: () => { const whole = GP_FOSSILS.filter(F => F.parts.every(P => gardenHas(`fos:${F.id}-${P[0]}`) > 0)).length, has = GP_FOSSILS.reduce((a, F) => a + F.parts.filter(P => gardenHas(`fos:${F.id}-${P[0]}`) > 0).length, 0); return gpGet('dg.' + _gdToday()) ? `Dug today. ${has} pieces` : `${has ? has + ' pieces, ' + whole + ' skeletons. ' : ''}A dig is free today`; }, open: _gpDigOpen });
 
 /* ---------- the drawings: skeletons, the mill, the marble jar (a variant says how far along) ---------- */
 {

@@ -1,6 +1,7 @@
 /* Borrowed shadows: a point light, raised brass cutouts and an engraved court.
- * The owner saves one bounded arrangement through the wonder map. Visitors
- * read that arrangement; playing the restored theatre is local presentation. */
+ * The owner saves one bounded arrangement through the wonder map. Everybody in
+ * the garden moves it (4.2): who visits says which part goes which way, the host does it and tells how it stands. Rows (94-garden-play-0both.js):
+ * shadow.g<slot> n a count, v '<part>.<1 on, 0 back>';  shadow.s n a count, v the arrangement;  shadow.d<slot> the shadows dance, for all. */
 const WSH_LAMPS = Object.freeze({ x: Object.freeze([-86, -66, -46]), y: -25, height: Object.freeze([96, 126, 166]) });
 const WSH_PIECES = Object.freeze([
   Object.freeze({ id: 'heron', name: 'Brass heron', z: 30, rail: Object.freeze([1, .25]), at: Object.freeze([-32.4761904762, 2.4285714286]), notch: 3, turn: 1, target: Object.freeze([-22, 11]), path: 'M-16 4Q-23 -3-15 -11Q-7 -18 3 -10L5 -20Q6 -28 14 -27L23 -25L13 -23Q10 -23 10 -18L10 -4Q7 6-4 8L-6 23H-3V25H-9L-8 7L-14 22H-11V24H-17L-13 6Z', wing: 'M-16 -1Q-14 -14-3 -12L6 -5Q-4 4-16 -1Z' }),
@@ -8,7 +9,7 @@ const WSH_PIECES = Object.freeze([
   Object.freeze({ id: 'reeds', name: 'Three iron reeds', z: 38, rail: Object.freeze([-.6, .8]), at: Object.freeze([16.4126984127, 12.7142857143]), notch: 2, turn: 3, target: Object.freeze([52, 29]), path: 'M-13 17L-11 -6Q-18 -9-15 -15Q-9 -18-8 -11L-9 5Q-5 -3-2 -3L-7 10L-8 17ZM-2 17L0 -12Q-5 -14-3 -20Q3 -22 4 -16L2 3Q8 -8 11 -7L3 9L2 17ZM10 17L12 -3Q7 -6 10 -12Q16 -14 17 -8L14 17Z' }),
 ]);
 const WSH_INITIAL = Object.freeze([0, 0, 0, 0, 4, 6, 0, 7, 0]);
-const _wsh = { centre: null, row: null, sig: '', paintSig: '', paintRoots: [], sprites: [], floor: null, lamp: null, board: null, pieces: [], talk: null, selection: 'court', pulse: 0, probeAt: 0, revision: 0 };
+const _wsh = { centre: null, row: null, sig: '', paintSig: '', paintRoots: [], sprites: [], floor: null, lamp: null, board: null, pieces: [], talk: null, selection: 'court', pulse: 0, probeAt: 0, revision: 0, said: 0 };
 function gardenShadowCourtyardWire(w) {
   const row = (w || _wdG())['shadow.court'], limits = [2, 2, 4, 7, 4, 7, 4, 7, 1];
   return Array.isArray(row) && row.length === 9 && row.every((n, i) => Number.isInteger(n) && n >= 0 && n <= limits[i]) ? row.slice() : null;
@@ -16,7 +17,8 @@ function gardenShadowCourtyardWire(w) {
 function gardenShadowCourtyardAnchor(w) {
   const a = (w || _wdG())['shadow.anchor']; return Array.isArray(a) && a.length === 2 && a.every((n, i) => Number.isInteger(n) && n >= 0 && n <= (i ? GARDEN_WORLD.rows : GARDEN_WORLD.cols) * 100) ? a.slice() : null;
 }
-function _wshRead(m) { return (m.visit ? _wdTheir(m).sc : gardenShadowCourtyardWire()) || WSH_INITIAL; }
+const _wshTold = () => { const q = gpbGet('shadow.s'); return q ? gardenShadowCourtyardWire({ 'shadow.court': q.v.split('.').map(Number) }) : null; };
+function _wshRead(m) { return (m.visit ? _wshTold() || _wdTheir(m).sc : gardenShadowCourtyardWire()) || WSH_INITIAL; }
 function _wshIndoor() { return !!(typeof _grm !== 'undefined' && _grm.on || typeof _ee !== 'undefined' && _ee.on); }
 function _wshEnv() { const n = window.GardenNative; return n && n.active() && n.lighting() ? n.lighting().environment() : null; }
 function _wshHeld() { const env = _wshEnv(), root = typeof _gw !== 'undefined' && _gw.svg; return !!(document.hidden || _wshIndoor() || env && env.paused || root && (root.hasAttribute('data-garden-frozen') || root.classList.contains('gd-hush'))); }
@@ -131,27 +133,38 @@ function _wshTalkOwn(T) { return !!(T && _wsh.talk === T && _wd.talk === T && T.
 function _wshNear() { return !!(_wsh.centre && !_wshIndoor() && wdNear(_wsh.centre.x, _wsh.centre.y, 4.4)); }
 function _wshAct(T, index, delta) {
   if (!_wshTalkOwn(T) || !_wshNear() || _wshHeld()) return;
-  const m = gardenHere(); if (m.visit || _wsh.row[8]) return;
-  const row = _wsh.row.slice(), limit = index < 2 ? 2 : index % 2 ? 7 : 4;
+  if (_wsh.row[8]) return; gpbAct('reach', .7); if (gardenHere().visit) { gpbSet('shadow.g' + gpbMe(), ++_wsh.said, index + '.' + (delta > 0 ? 1 : 0), 20); return; } _wshMove(index, delta);
+}
+const _wshPlay = (tune) => wdSound(tune ? [[523.25, .5, 'sine', .015], [659.25, .65, 'sine', .013, .13], [783.99, 1, 'sine', .012, .28]] : [[392, .6, 'sine', .009], [587.33, .8, 'sine', .008, .2]]);
+/** It has found its picture: for everybody who is in the garden. */
+function _wshSolved() { _wsh.pulse = 5; _wshPlay(true); const L = gardenHere().visit ? [0] : gpbHere(); gpWin('shadows', { good: 1, with: L, round: L.length ? 'shadow' : '' }); }
+gpbOn('shadow', (k, q, mine) => {
+  if (!q || mine) return; const m = gardenHere(); if (k[0] === 'd') { if (_wsh.centre && wdNear(_wsh.centre.x, _wsh.centre.y, 16)) { _wsh.pulse = 6; _wshPlay(false); if (typeof _gwEnsureLoop === 'function') _gwEnsureLoop(); } return; }
+  if (k === 's') { if (!m.visit || !_wsh.centre) return; const was = _wsh.row && _wsh.row[8]; _wshSync(m); if (!was && _wsh.row[8]) _wshSolved(); return; }
+  const v = /^([0-7])\.([01])$/.exec(q.v); if (k[0] === 'g' && v && !m.visit && _wsh.row && !_wsh.row[8]) _wshMove(Number(v[1]), v[2] === '1' ? 1 : -1);
+});
+/** One step of one part, in my own garden. */
+function _wshMove(index, delta) {
+  const m = gardenHere(), row = _wsh.row.slice(), limit = index < 2 ? 2 : index % 2 ? 7 : 4;
   row[index] = index >= 3 && index % 2 ? (row[index] + delta + 8) % 8 : Math.max(0, Math.min(limit, row[index] + delta));
   if (row[index] === _wsh.row[index]) return;
-  const solved = _wshGeometry(row).solved; if (solved) { row[8] = 1; _wsh.pulse = 5; wdSound([[523.25, .5, 'sine', .015], [659.25, .65, 'sine', .013, .13], [783.99, 1, 'sine', .012, .28]]); }
-  _wdSet('shadow.court', row); _wshSync(m); if (typeof _gwEnsureLoop === 'function') _gwEnsureLoop();
+  const solved = _wshGeometry(row).solved; if (solved) row[8] = 1;
+  _wdSet('shadow.court', row); _wshSync(m); if (coLinked()) gpbSet('shadow.s', ++_wsh.said, row.join('.'), 7200); if (solved) _wshSolved(); if (typeof _gwEnsureLoop === 'function') _gwEnsureLoop();
 }
 function _wshFeedback(g) { return g.fit ? 'Its shadow fills the engraved outline.' : 'Move its shadow ' + g.direction + '; ' + g.size + '; ' + (g.turn === 'right way up' ? g.turn : 'turn ' + g.turn) + '.'; }
 function _wshPanel() {
   const T = _wsh.talk; if (!_wshTalkOwn(T) || !_wsh.row) { _wsh.talk = null; return; }
   const m = gardenHere(), row = _wsh.row, g = _wshGeometry(row), key = _wsh.selection, i = WSH_PIECES.findIndex(p => p.id === key), actions = [];
   let text;
-  if (row[8]) { text = 'A heron beneath a copper moon, with reeds at the bridge. The borrowed shadows have found their picture. The lantern keeps this little theatre readable in daylight and after dark.' + (m.visit ? ' This is your host\u0027s restored courtyard; enjoying it leaves their arrangement untouched.' : ' The finished arrangement stays in your garden.'); actions.push({ label: 'Set the shadows dancing', run: () => { if (_wshTalkOwn(T) && _wshNear() && !_wshHeld()) { _wsh.pulse = 6; wdSound([[392, .6, 'sine', .009], [587.33, .8, 'sine', .008, .2]]); if (typeof _gwEnsureLoop === 'function') _gwEnsureLoop(); } } }); }
+  if (row[8]) { text = 'A heron beneath a copper moon, with reeds at the bridge. The borrowed shadows have found their picture. The lantern keeps this little theatre readable in daylight and after dark.' + (m.visit ? '' : ' The finished arrangement stays in your garden.'); actions.push({ label: 'Set the shadows dancing', run: () => { if (_wshTalkOwn(T) && _wshNear() && !_wshHeld()) { _wsh.pulse = 6; _wshPlay(false); gpbSet('shadow.d' + gpbMe(), ++_wsh.said, '', 6); if (typeof _gwEnsureLoop === 'function') _gwEnsureLoop(); } } }); }
   else if (key === 'lantern') {
     text = 'The flame is on rail ' + (row[0] + 1) + ' of 3, at height ' + (row[1] + 1) + ' of 3. Calibration ring: ' + (g.calibration.fit ? 'centred and right size.' : g.calibration.size + '; move its shadow ' + g.calibration.direction + '.') + ' Raising the flame shrinks every shadow. Sliding the flame pushes shadows the opposite way. Centre the small shadow ring on its four engraved ticks first.';
-    if (!m.visit) actions.push({ label: 'Slide lantern left', run: () => _wshAct(T, 0, -1) }, { label: 'Slide lantern right', run: () => _wshAct(T, 0, 1) }, { label: 'Lower lantern', run: () => _wshAct(T, 1, -1) }, { label: 'Raise lantern', run: () => _wshAct(T, 1, 1) });
+    actions.push({ label: 'Slide lantern left', run: () => _wshAct(T, 0, -1) }, { label: 'Slide lantern right', run: () => _wshAct(T, 0, 1) }, { label: 'Lower lantern', run: () => _wshAct(T, 1, -1) }, { label: 'Raise lantern', run: () => _wshAct(T, 1, 1) });
   } else if (i >= 0) {
     const p = g.pieces[i]; text = p.name + ', rail position ' + (row[2 + i * 2] + 1) + ' of 5. ' + _wshFeedback(p) + ' Sliding moves the raised cutout and its shadow together; turning changes the outline. ' + g.fits + ' of 3 contours fitted.';
-    if (!m.visit) actions.push({ label: 'Slide toward rail start', run: () => _wshAct(T, 2 + i * 2, -1) }, { label: 'Slide toward rail end', run: () => _wshAct(T, 2 + i * 2, 1) }, { label: 'Turn counterclockwise', run: () => _wshAct(T, 3 + i * 2, -1) }, { label: 'Turn clockwise', run: () => _wshAct(T, 3 + i * 2, 1) });
+    actions.push({ label: 'Slide toward rail start', run: () => _wshAct(T, 2 + i * 2, -1) }, { label: 'Slide toward rail end', run: () => _wshAct(T, 2 + i * 2, 1) }, { label: 'Turn counterclockwise', run: () => _wshAct(T, 3 + i * 2, -1) }, { label: 'Turn clockwise', run: () => _wshAct(T, 3 + i * 2, 1) });
   } else text = 'The stone is engraved with a heron, a crescent moon and reeds at a bridge. A raised lantern projects the three brass cutouts onto it. First match the small calibration ring using the lantern\u0027s height and side rail; then slide and turn each cutout until its shadow fills its outline. The cutouts are raised to different heights, so moving the flame changes their shadows by different amounts. There is no clock, weather requirement or entry cost. ' + g.fits + ' of 3 contours fitted.';
-  if (m.visit && !row[8]) text += ' You can inspect every projection, but only this garden\u0027s owner can move the mechanism.';
+  const near = row[8] ? '' : withNear(); if (near) text += ` ${near} can move things too: one at the lantern and one at the cutouts goes quickly.`;
   if (key !== 'court' && !row[8]) actions.push({ label: 'Read the engraving', run: () => { if (_wshTalkOwn(T)) { _wsh.selection = 'court'; _wshPanel(); } } });
   const signature = key + '|' + text + '|' + actions.map(a => a.label).join(';'); if (T.shadowSignature === signature) return; T.shadowSignature = signature; T.say(text, actions);
 }
