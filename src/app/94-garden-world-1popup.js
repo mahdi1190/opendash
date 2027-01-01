@@ -24,7 +24,7 @@ const _GDPOP = Object.freeze({
   visit: { title: 'Guestbook', icon: 'feather', fill: (el) => gardenVisitNotes(el) },
   lands: { title: 'Land and building', icon: 'map-pin', fill: (el, m) => gardenLandsTab(el, m) },
   craft: { title: 'Crafting bench', icon: 'hammer', fill: (el, m) => gardenCraftTab(el, m) },
-  play: { title: 'Play', icon: 'gamepad-2', fill: (el, m) => gardenPlayTab(el, m) },
+  play: { title: 'Games', icon: 'gamepad-2', fill: (el, m) => gardenPlayTab(el, m) },
   tricks: { title: 'Pet tricks', icon: 'wand-sparkles', fill: (el) => { el.textContent = ''; petBookPage(el, { panel: true }); } },
 });
 /** The rowing boat: the friends whose gardens you can row over to (the cards the Post box shows), and a click on one takes you there. */

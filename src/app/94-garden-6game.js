@@ -185,11 +185,13 @@ function gardenGamePainted(m) {
 }
 function _gdgNote(text) { gardenMessage(text); }
 /** Something new has opened: a brass dot on the menu button, and the menu says what, until it has been read (94-garden-world-2menu.js). */
-const gardenNewNews = { list: [], read: false };
+const gardenNewNews = { list: [], read: false };   // (the names of places that have opened)
+/** In one line: 'The wild woods and Lake Orrin are open', 'The wild woods, Lake Orrin and 4 more are open'. */
+function gardenNewSay() { const L = gardenNewNews.list, n = L.length, one = (s) => s[0].toUpperCase() + s.slice(1); if (!n) return ''; return one(n === 1 ? L[0] : n === 2 ? L[0] + ' and ' + L[1] : `${L[0]}, ${L[1]} and ${n - 2} more`) + (n > 1 || /s$/.test(L[0]) ? ' are open' : ' is open'); }
 function gardenLevelUpCard(d) {
   const box = _gdgBox(), N = gardenNewNews; if (gardenFun() === 'off' || !box) return;
   if (d.kind === 'level') { if (typeof gardenSfx === 'function') gardenSfx('level'); return; }   // (no level numbers: your title comes from the Field Journal's pages)
-  const t = String(d.text || '').replace(/[.!]$/, ''); if (!t) return; if (N.read) { N.list = []; N.read = false; } if (!N.list.includes(t)) N.list.push(t); while (N.list.length > 6) N.list.shift(); try { _ghMenu(box, gardenHere()); } catch (e) { /* with the next one */ }
+  const q = String(d.text || '').replace(/^[^:]*: “[^”]*” /, ''), t = (/^(.*?) (?:is|are) open/.exec(q) || /^A gate has opened: (.*)$/.exec(q) || /^[^:]*: (.*?) is open/.exec(q) || [])[1]; if (!t) return; if (N.read) { N.list = []; N.read = false; } if (!N.list.includes(t)) N.list.push(t); try { _ghMenu(box, gardenHere()); } catch (e) { /* with the next one */ }
 }
 
 /* ---------- hover card with a growth ring ---------- */

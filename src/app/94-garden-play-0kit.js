@@ -12,7 +12,7 @@
      gardenPlayHud(box, m)                   from the garden's HUD paint: rows' `hud(m)`, at most once every few seconds
    ============================================================ */
 const GP_ECON = Object.freeze({ ticketsDay: 30, xpDay: 20 });
-const GP_GROUPS = Object.freeze([['games', 'Games'], ['fair', 'At the fair'], ['pet', 'With your pet'], ['world', 'In the garden'], ['make', 'Make and mend'], ['secret', 'Stories and finds'], ['stall', 'Prizes']]);
+const GP_GROUPS = Object.freeze([['games', 'To play'], ['fair', 'At the fair'], ['pet', 'With your pet'], ['world', 'In the garden'], ['make', 'Make and mend'], ['secret', 'Stories and finds'], ['stall', 'The prize stall']]);
 const _gpRows = [];
 const _gp = { hudAt: 0, ac: null, group: 'games' };
 /** (p7fair) A game that lives at the travelling fair's games booth (where: 'fair') shows in 'At the fair' while the booth stands, as a card
@@ -177,7 +177,7 @@ function gardenPlayTab(el) {
   el.textContent = '';
   const head = _gpPlayHead(groups, m, selected, activity, next), current = { group: _gp.group, ids, selected, headKey, head: [...head.childNodes], pager: null };
   el.appendChild(head);
-  current.pager = gardenPager(el, { key: 'play:' + _gp.group, items: rows, grid: 'gp-grid', row: 132, rowSm: 132, label: (r) => nameOf.get(_gpGroupOf(r, m)), draw: (r) => _gpPlayCard(r, current.selected) });
+  current.pager = gardenPager(el, { key: 'play:' + _gp.group, items: rows, grid: 'gp-grid', row: 118, rowSm: 118, label: (r) => nameOf.get(_gpGroupOf(r, m)), draw: (r) => _gpPlayCard(r, current.selected) });
   el._gpPlayView = current;
 }
 function gardenPlayOpen(id) {
