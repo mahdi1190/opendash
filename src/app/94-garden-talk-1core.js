@@ -72,7 +72,7 @@ function _tkFrom(id, r, o) {
 }
 /** What each of two answered, kept to the end of the place it led to: {a} and {b}. */
 const _tkName = (w) => (typeof withName === 'function' && w !== _tkMe() ? withName(w) : tkMyName());
-function tkMyName() { try { const A = _gll.actors.get(_tkMe()); const n = A && A.n ? String(A.n).trim().split(/\s+/)[0] : ''; if (n) return n; } catch (e) { /* alone */ } return 'you'; }
+function tkMyName() { try { const A = _gll.actors.get(_tkMe()); const n = A && A.n ? String(A.n).trim().split(/\s+/)[0] : ''; if (n) return n; const m = typeof _fr !== 'undefined' && _fr.data && _fr.data.me && _fr.data.me.name; if (m) return String(m).trim().split(/\s+/)[0]; } catch (e) { /* alone */ } return 'you'; }   /* (the name your friend sees over your head: a villager calls you the same on both pages) */
 function _tkText(S, t) { return t.replace(/\{(\w+)\}/g, (q, k) => k === 'one' ? _tkName(S.lead) : k === 'two' ? _tkName(S.two) : k === 'fish' ? _ctyName(S.sub).toLowerCase() : k === 'pet' ? String(S.sub).replace(/-/g, ' ') : k === 'a' ? S.ab && S.ab[0] || '' : k === 'b' ? S.ab && S.ab[1] || '' : q).replace(/^./, q => q.toUpperCase()); }
 /** What a place is, for this page: the answer just given, the lines I hear, the answers I may give. */
 function _tkView(S) {
