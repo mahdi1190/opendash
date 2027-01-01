@@ -3,7 +3,9 @@
      decor:  a row in GARDEN_DECOR with unlock: { won: '<prize>' }, its model in src/vale3d/65r-win-prizes.js. To ride it or set it off: a line in WIN_PLAY (94-garden-zz-win-3play.js)
      look:   a row in GARDEN_HELD with won: '<prize>', its shape in V.LOOK3 (65r-win-prizes.js)
      hat:    an option of the wardrobe with { won: '<prize>' }, its shape in WD.HATS (41-wardrobe.js, or 65r)
+     pethat: a hat of PET_ACC (97-pets-0kit.js) with { won: '<prize>' }, its drawing in _ptHat and its shape in V.PETHATS (65v-win-prizes-5.js)
      emote:  a row in GART_EMOTES with how: { won: '<prize>' }, its pose and a small figure for the card in 65r
+   game: one id or several (the travelling fair comes twelve days a year: what hangs on it hangs on a game in town as well). tools/prizes-check.mjs says whether each can be won, and how soon.
    hint: one line for somebody who has not won it yet. It says where, never more.
    ============================================================ */
 gardenPrizeSet('fair', 'The whole fair'); gardenPrizeSet('home', 'The whole house');
@@ -18,13 +20,13 @@ gardenPrizeAdd(
   { id: 'moon-lamp', name: 'Moon on a hook', item: 'decor:won-moon-lamp', tier: 'own', game: 'shadow-play', hint: 'For whoever is good with a light and a wall.' },
   { id: 'rocket-crate', name: 'Crate of rockets', item: 'decor:won-rockets', tier: 'both', game: 'strike-while', hint: 'Strike while it is hot, and not alone.' },
   { id: 'frog-trio', name: 'Clockwork trio', item: 'decor:won-frogs', tier: 'own', game: 'by-ear', hint: 'Three who can hold a tune are looking for a fourth.' },
-  { id: 'coconut-hat', name: 'Half a coconut', item: 'hat:coconut', tier: 'own', game: 'fair-coconut', set: 'fair', hint: 'Knock one down at the fair, and mind your head.' },
-  { id: 'toffee-apple', name: 'Toffee apple', item: 'look:hd-toffee', tier: 'own', game: 'fair-rings', set: 'fair', hint: 'Something sweet, for a steady throw at the fair.' },
-  { id: 'hooked-duck', name: 'The duck you hooked', item: 'look:hd-duckrod', tier: 'own', game: 'fair-ducks', set: 'fair', hint: 'The fair has a stall where they all look alike. They are not.' },
-  { id: 'little-bell', name: 'Strength tester', item: 'decor:won-bell', tier: 'own', game: 'fair-bell', set: 'fair', hint: 'Make the fair’s big bell ring, and a smaller one follows you home.' },
-  { id: 'fair-carousel', name: 'Carousel for two', item: 'decor:won-carousel', tier: 'set', set: 'fair', hint: 'When all four stalls have given you something, the fair gives you this.' },
+  { id: 'coconut-hat', name: 'Half a coconut', item: 'hat:coconut', tier: 'own', game: ['fair-coconut', 'shy'], set: 'fair', hint: 'Knock one down, at the fair or in the arcade, and mind your head.' },
+  { id: 'toffee-apple', name: 'Toffee apple', item: 'look:hd-toffee', tier: 'own', game: ['fair-rings', 'hoopla'], set: 'fair', hint: 'Something sweet, for a ring that lands where you meant it to.' },
+  { id: 'hooked-duck', name: 'The duck you hooked', item: 'look:hd-duckrod', tier: 'own', game: ['fair-ducks', 'crowd'], set: 'fair', hint: 'In a pond at the fair, or in a crowd in town, they all look alike. They are not.' },
+  { id: 'little-bell', name: 'Strength tester', item: 'decor:won-bell', tier: 'own', game: ['fair-bell', 'bowl'], set: 'fair', hint: 'Ring the big bell at the fair, or send the pins flying, and a smaller one follows you home.' },
+  { id: 'fair-carousel', name: 'Carousel for two', item: 'decor:won-carousel', tier: 'set', set: 'fair', hint: 'When all four little things of the fair are yours, the fair gives you this.' },
   { id: 'two-birds', name: 'Two on a branch', item: 'decor:won-birds', tier: 'both', game: 'song', hint: 'A song for two voices has two listeners.' },
-  { id: 'board-bench', name: 'Bench with a board', item: 'decor:won-board-bench', tier: 'both', game: 'four', hint: 'Play four in a row with somebody, and sit down to think about it.' },
+  { id: 'board-bench', name: 'Bench with a board', item: 'decor:won-board-bench', tier: 'both', game: ['table-four', 'fair-four'], hint: 'Play four in a row with somebody, and sit down to think about it.' },
   { id: 'trout-hat', name: 'Trout', item: 'hat:trout', tier: 'both', game: 'fish-two', hint: 'Land a big one between you. Then decide who wears it.' },
   { id: 'hot-popcorn', name: 'Popcorn', item: 'look:hd-popcorn', tier: 'both', game: 'room-corn', hint: 'One holds the pan, one holds the lid.' },
   { id: 'candle-hat', name: 'Bedtime candle', item: 'hat:candle', tier: 'both', game: 'room-lie', hint: 'For a story told all the way to the end.' },
@@ -61,5 +63,8 @@ gardenPrizeAdd(
   { id: 'odd-sock', name: 'The odd sock', item: 'hat:sock', tier: 'own', game: 'wash-day', hint: 'There is one in every load.' },
   { id: 'fly-carpet', name: 'A carpet with opinions', item: 'decor:won-carpet', tier: 'both', game: 'warp-weft', hint: 'Four hands at one loom, and do not let go of it afterwards.' },
   { id: 'other-face', name: 'Somebody else, on a stick', item: 'look:hd-tache', tier: 'own', game: 'three-witnesses', hint: 'One of them is lying. Find out what the face really looked like.' },
+  { id: 'pet-egg', name: 'Fried egg, for a pet', item: 'pethat:egg', tier: 'both', game: 'trick', hint: 'Teach one trick to two animals. Somebody will look ridiculous.' },
+  { id: 'pet-propeller', name: 'Propeller cap, for a pet', item: 'pethat:propeller', tier: 'own', game: 'fetch', hint: 'Throw a stick for somebody with four legs.' },
+  { id: 'whistle-tune', name: 'The long way home', item: 'emote:whistle', tier: 'both', game: 'room-ring', hint: 'There are bells and chimes in some houses. Two people can get a tune out of them.' },
   { id: 'golden-duck', name: 'The golden duck', item: 'decor:won-duck', tier: 'rare', hint: 'Turns up after a game, any game, when it feels like it.' },
 );
