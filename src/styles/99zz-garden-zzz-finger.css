@@ -1,7 +1,7 @@
 /* UNDER A FINGER, AND ON A SMALL SCREEN. The kit's measure (--fu) goes by the window; a finger does not. So what is pressed is never less than 44 dots high where the pointer is a finger, and names no keys.
    On a screen that stands upright there is no room beside the world: what you look at is above, and what lies to choose from below it, as wide as the screen. */
 @media (pointer: coarse) {
-  .vf-btn.vf-btn.vf-btn, .vs-rail.vs-rail, .vm-line.vm-line, .gd-mlist .gx-row.gx-row { min-height: 44px; } .vf-btn.vf-btn, .vs-rail.vs-rail { min-width: 44px; } .vf-btn > .vf-key { display: none; }
+  .vf-btn.vf-btn.vf-btn, .vs-rail.vs-rail, .vm-line.vm-line, .gd-mlist .gx-row.gx-row { min-height: 44px; } .vf-btn.vf-btn, .vs-rail.vs-rail { min-width: 44px; } .vf-btn > .vf-key { display: none; } .vs-find.vs-find { min-height: 44px; box-sizing: border-box; } .vs-find > input { align-self: stretch; }
   .vs-cols.vs-cols { gap: 10px; flex-wrap: wrap; } .vs-col.vs-col { width: 38px; height: 38px; }
 }
 @media (max-height: 430px) { .gd-page.gd-full { min-height: 0; } }
@@ -9,6 +9,8 @@
   .vs, .vs.is-solo, .vs.is-show { grid-template-rows: minmax(0, 45fr) minmax(0, 55fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--fu) * .8) calc(var(--fu) * .5); padding: calc(var(--fu) * .6); }
   .vs > .vs-mid, .vs.is-solo > .vs-mid { grid-area: 1 / 1 / 2 / 3; } .vs > .vs-shelf { grid-area: 2 / 1; } .vs > .vs-bag { grid-area: 2 / 2; } .vs.is-solo > .vs-bag { grid-area: 2 / 1 / 3 / 3; }
   .vs > .vs-bag { margin-top: calc(var(--fu) * 2.1); max-height: calc(100% - var(--fu) * 2.1); min-height: 0; } .vs.is-show > .vs-bag { margin-top: 0; max-height: 100%; } .vs.is-solo .vs-mine.vs-mine:not(.is-few) { --cols: 4; } .vs.is-solo .vs-mine.is-few { --cols: 3; }
+  .vs-rails.vs-rails { justify-content: safe center; overflow-x: auto; scrollbar-width: none; } .vs-bag .vs-rails.vs-rails { justify-content: flex-start; } .vs-rails > .vs-rail { flex: none; } .vs-shelf > .vf-plate { font-size: calc(var(--fu) * 1.3); padding-inline: calc(var(--fu) * .8); } .vs-shelf > .vf-plate::after { content: none; }
+  .gd-stagebox:has(> .gd-menu.is-open) > .gd-msgs { display: none; }   /* (the menu takes the whole width: what is said waits until it is shut) */
   .vs::before, .vs.is-solo::before, .vs.is-show::before { background: linear-gradient(180deg, transparent 40%, rgba(8, 18, 32, .5)); } .vs.is-show .vs-cap { padding-right: 0; }
   .vs.is-solo .vs-card, .vs .vs-card { width: min(100%, calc(var(--fu) * 29)); } .vs .vs-stand.vs-stand { flex: 1 1 40%; }
 }
