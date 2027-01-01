@@ -44,7 +44,6 @@
 body:has(.vsc-ui) .gd-msgs { opacity: 0; transition: opacity .4s; }   /* (the garden's passing words wait: a moment has the floor) */
 body:has(.gd-v3-held) .gd-msgs:not(.is-over) { opacity: 0; pointer-events: none; transition: opacity .3s; }   /* (what you are holding up has the floor) */
 /* the Journal's eighth ribbon (the Chronicle): eight fit as seven did */
-.gj-ribbons:has(> .gj-ribbon:nth-child(8)) .gj-ribbon { height: clamp(60px, calc((100vh - 300px) / 8), 96px); }
 /* Moments in the Journal, to watch again */
 .vsc-moments { display: grid; gap: 6px; margin: 4px 0 10px; }
 .vsc-moment { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(122, 90, 56, .08); }

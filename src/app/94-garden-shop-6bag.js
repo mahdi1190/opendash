@@ -5,7 +5,7 @@
    What can be done with a thing are the rows of GB2_SLOT_ACTS (94-garden-build2-1pockets.js), as before: the first is the brass button, and a click on the thing, or pulling it out of the bag, does the same. Pulled onto your friend: theirs.
      gardenBagOpen({store, rail})     gardenBagOn()          _gh.bag and _gb2.panel say what is open, as they always did: gardenB2Pockets calls _bagSync
    ============================================================ */
-function gardenBagOn() { return !!(_vs.on && _vs.on.shop.bag); }
+function gardenBagOn() { return !!(_vs.on && _vs.on.shop.bag && !_vs.on.shop.show); }   // (show: the shelves of games and prizes hang in the bag's place)
 /** Asked by the page whenever the bag may have changed, opened or closed. false: this is not ours (Build's panel). */
 function _bagSync(box) {
   const S = gardenBagOn() ? _vs.on : null; if (_gh.bag && _gb2.panel === 'build') { if (S) _bagShut(S); return false; } if (!_gh.bag) { if (S) _bagShut(S); _gb2.panel = 'pockets'; _gb2.at = null; return !box.querySelector(':scope > .gd-bagpop'); }

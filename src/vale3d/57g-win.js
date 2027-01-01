@@ -34,6 +34,7 @@ function step() {
 }
 function end(q, r) { if (r) { got.set(q.item, r); if (got.size > 12) got.delete(got.keys().next().value); } job = null; for (const f of q.done) try { f(r); } catch (e) { /* that card is gone */ } if (!queue.length && T9) { T9.rt.dispose(); T9 = null; } }
 function tick() { raf = 0; try { if (!job && queue.length) { job = queue.shift(); start(job); } else if (job && !job.wait) step(); } catch (e) { const q = job; console.warn('[prize picture]', q && q.item, e); if (q && q.done) end(q, null); else job = null; } if (job || queue.length) raf = requestAnimationFrame(tick); }
+V.prizeModel = model;   // (for the shelves: 93d-games.js)
 V.turn = (item, done) => { item = String(item); const g = got.get(item); if (g) { done(g); return; } if (!S.r) { done(null); return; } const q = [job, ...queue].find(x => x && x.item === item && x.done); if (q) q.done.push(done); else queue.push({ item, done: [done] }); if (!raf) raf = requestAnimationFrame(tick); };
 V.leave(() => { cancelAnimationFrame(raf); queue.length = 0; if (T9) T9.rt.dispose(); T9 = null; });
 }
