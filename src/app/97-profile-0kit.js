@@ -258,7 +258,8 @@ const PF_PARTS = Object.freeze([
     ['antlers', 'Antlers', { season: 'festive' }], ['flowers', 'Flower crown', { season: 'spring' }], ['bunny', 'Bunny ears', { season: 'spring' }],
     ['party', 'Party hat', { season: 'birthday' }],
     ['anglerhat', 'Angler’s hat', { ribbon: 'angler' }], ['pith', 'Explorer’s helmet', { ribbon: 'bug-catcher' }],   // 2.22: garden ribbons
-    ['flowercrown', 'Daisy crown', { craft: 'flower-crown' }], ['strawhat', 'Straw hat', { craft: 'straw-hat' }], ['hayhat', 'Hay meadow hat', { set: 'step' }], ['leafwreath', 'Herb wreath', { craft: 'herb-wreath' }], ['wildcirclet', 'Meadow circlet', { craft: 'meadow-circlet' }], ['beekeeper', 'Beekeeper’s hat', { craft: 'beekeeper-hat' }]]) },   // 2.23: made at the crafting bench
+    ['flowercrown', 'Daisy crown', { craft: 'flower-crown' }], ['strawhat', 'Straw hat', { craft: 'straw-hat' }], ['hayhat', 'Hay meadow hat', { set: 'step' }], ['leafwreath', 'Herb wreath', { craft: 'herb-wreath' }], ['wildcirclet', 'Meadow circlet', { craft: 'meadow-circlet' }], ['beekeeper', 'Beekeeper’s hat', { craft: 'beekeeper-hat' }],
+    ['teapot', 'Teapot', { won: 'teapot-hat' }], ['mirrorball', 'Mirror ball', { won: 'mirror-hat' }]]) },   // 2.23: made at the crafting bench
   { k: 'hatCol', tab: 'extras', label: 'Hat colour', colour: 'cloth' },
   { k: 'headphones', tab: 'extras', label: 'Headphones', opts: _pfO([['none', 'None'], ['over', 'Headphones'], ['buds', 'Earbuds'], ['gaming', 'Headset'], ['muffs', 'Ear muffs'],
     ['cat', 'Cat ears', { level: 12 }]]) },
@@ -366,6 +367,7 @@ function profileLockOf(k, id, ctx) {
     : colours && Object.prototype.hasOwnProperty.call(colours, id) && colours[id];
   if (!o) return 'Not available';
   if (o.set && !(typeof gardenSetGiven === 'function' && gardenSetGiven(o.set))) return 'Comes with a full set in the museum';   // (94-garden-grow-g3sets.js)
+  if (o.won && !(typeof gardenPrizeHas === 'function' && gardenPrizeHas(o.won))) return 'Won at a game in the garden';   // (94-garden-win-2prizes.js)
   if (typeof gardenAlphaAll === 'function' && gardenAlphaAll() && !(ctx && ctx.real)) return '';   // (ALPHA_ALL, 94-garden-grow-f0pace.js: the whole wardrobe is open; ctx.real asks what is really earned: the catalogue)
   ctx = ctx || {};
   if (o.season) {

@@ -33,6 +33,8 @@ function _rgSpot(R, S) {
 }
 const rgBest = (id) => Number(gpGet('rg.' + id, 0)) || 0, rgFound = (id) => !!gpGet('rg.f.' + id);
 const rgStars = (g, n) => (n >= g.stars[2] ? 3 : n >= g.stars[1] ? 2 : n >= g.stars[0] ? 1 : 0);
+/** The same as a part of one: a star is a third, and what lies between two stars counts. */
+const rgGood = (g, n) => { const S = [0, ...g.stars]; for (let i = 3; i > 0; i--) if (n >= S[i]) return i === 3 ? 1 : (i + (n - S[i]) / Math.max(1, S[i + 1] - S[i])) / 3; return Math.max(0, n / Math.max(1, S[1])) / 3; };
 /* eslint-disable no-func-assign */
 Promise.resolve().then(() => Promise.resolve()).then(function roomGamesHook() {
   if (typeof _grmAllSpots !== 'function') return; const all = _grmAllSpots, act = _grmExtraAct, blocks = _grmBlocksOf;

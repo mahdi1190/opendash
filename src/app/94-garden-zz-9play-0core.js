@@ -99,7 +99,9 @@ function playJoin(i) { const R = vnRound(i); if (!R) return; const T = _plTownOf
   /* eslint-enable no-func-assign */ }
 /** Am I in one of the open-air games. */
 function _plOut() { const R = playRound(); return !!(R && R.ph === 'play' && vnMe(R) >= 0 && /^out-/.test(R.i)); }
-function playPut(x, y, secs) { const on = _lp.r && _lp.r.kind === 'bike' ? _lp.r : null; if (on) { if (on.bike) _bkOff(); else _bkDown(); } try { Vale3D.dawn(secs || .7); } catch (e) { /* flat */ } if (gardenLayer() || _m6.ride) { _m6.ride = null; gardenLayerGo(0, x, y); } let p = { x, y }; try { if (!_gwFree(x, y)) p = _gwNearestFreePt(x, y, 6) || p; } catch (e) { /* as it is */ } _gw.path = []; _gw.then = null; _gw.hold = null; _gw.px = p.x; _gw.py = p.y; _gw.gq = null; _gw.reach = null; try { _gwSaveSoon(); } catch (e) { /* later */ } }
+/** Whatever you are in the middle of ends here (a glide, a slide, a climb, a leap), and the friend hears it: else it goes on by itself and puts you down where it would have ended. */
+function _plLetGo() { const R = _lp.r; if (!R || R.kind === 'shift') return; try { if (R.fly) _glTell(R.fly, 1); else if (R.sled) _sdTell(R.sled, 1); } catch (e) { /* alone */ } _lp.r = null; _lp.carry = 0; }
+function playPut(x, y, secs) { const on = _lp.r && _lp.r.kind === 'bike' ? _lp.r : null; if (on) { if (on.bike) _bkOff(); else _bkDown(); } else _plLetGo(); try { Vale3D.dawn(secs || .7); } catch (e) { /* flat */ } if (gardenLayer() || _m6.ride) { _m6.ride = null; gardenLayerGo(0, x, y); } let p = { x, y }; try { if (!_gwFree(x, y)) p = _gwNearestFreePt(x, y, 6) || p; } catch (e) { /* as it is */ } _gw.path = []; _gw.then = null; _gw.hold = null; _gw.px = p.x; _gw.py = p.y; _gw.gq = null; _gw.reach = null; try { _gwSaveSoon(); } catch (e) { /* later */ } }
 
 /* ---------- what I have done, for the achievements (71-ach-pack-b7-vale.js) ---------- */
 /** One more of k (n more). shared: a friend standing by counts it too. */

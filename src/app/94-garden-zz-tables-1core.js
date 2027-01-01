@@ -355,8 +355,8 @@ function _gtChanged(T) {
 /** The end of a game, on your own computer: each pays only themselves. */
 function _gtPay(T) {
   const key = T.id + '|' + T.n; if (_gt.paid.has(key)) return; _gt.paid.add(key); const r = GT_GAME.get(T.game).result(T.s), p = gtMyPlayer(T); if (!r || p < 0) return; T.xp = 0;
-  gpSet('tg.' + T.game + '.n', Number(gpGet('tg.' + T.game + '.n', 0)) + 1); if (!r.win.includes(p)) { if (r.win.length) gtSound('lose'); return; } gpSet('tg.' + T.game + '.w', Number(gpGet('tg.' + T.game + '.w', 0)) + 1);
-  const day = _gdToday(), n = Number(gpGet('tgd.' + day, 0)) + 1; gpSet('tgd.' + day, n); if (n <= 3 && !(GT_GAME.get(T.game).solo && T.order.length < 2)) { try { gpPay('table', { xp: 2 }); T.xp = 2; } catch (e) { /* fine */ } } gtSound('win');
+  gpSet('tg.' + T.game + '.n', Number(gpGet('tg.' + T.game + '.n', 0)) + 1); const won = r.win.includes(p), pals = T.order.map(i => T.seats[i]).filter((q, k) => q && !q.n && k !== p && Number.isInteger(q.w)).map(q => q.w); gardenWin({ game: 'table-' + T.game, round: T.id + '.' + (T.gid || '') + '.' + T.n, good: won ? 1 : pals.length ? .5 : r.win.length ? .15 : .5, won, with: pals }); if (!won) { if (r.win.length) gtSound('lose'); return; } gpSet('tg.' + T.game + '.w', Number(gpGet('tg.' + T.game + '.w', 0)) + 1);
+  gtSound('win');
 }
 gardenPlayAdd({ id: 'tables', name: 'Games table', icon: 'table-2', group: 'games', blurb: 'Chess, checkers, cards and more. Sit down with a friend, or call a villager over.',
   status: () => { let w = 0; for (const g of GT_GAMES) w += Number(gpGet('tg.' + g.id + '.w', 0)) || 0; return w ? `${w} ${w === 1 ? 'game' : 'games'} won` : `${GT_GAMES.length} games`; }, open: () => gardenTablesOpen() });

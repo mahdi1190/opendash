@@ -37,35 +37,51 @@ function sign(g, id, x, y, r, c, line) {
   g.restore();
 }
 roomGame({
-  id: 'tubes', name: 'The Tubes', at: ['post'], icon: 'mail', tip: 'Take a turn at the tubes', how: 'Click a brass elbow to turn it. Send every canister down to the box with the same sign.',
+  id: 'tubes', name: 'The Tubes', both: true, at: ['post'], icon: 'mail', tip: 'Take a turn at the tubes', how: 'Click a brass elbow to turn it. Send every canister down to the box with the same sign.',
   hint: 'In a post office the walls go whoosh.', unit: 'points', stars: [46, 68, 84], keeper: { score: 76, line: 'I lost a whole cheese in there once. It is still going round.' },
   lines: [['Everybody in town now has somebody else’s trousers.', 'It is not lost. It is simply living another life.'], ['Most of it arrived. Some of it arrived surprised.', 'The baker is reading the King’s letters. He says they are dull.'], ['A brisk day’s post. Only a few strangers have become friends by mistake.', 'The pipes are humming. That is a compliment.'], ['Not a stamp out of place. The duck has asked for you by name.', 'The King had his soup hot, by pipe, for the first time in his life.']],
   make(ctx) {
-    const { rand, sfx, bits, bake } = ctx, open = [0, 1, 0, 1, 0, 1, 0], G = { t: 0, C: [], J: JN.map((j, i) => ({ s: i === 0 || i === 1 ? 0 : 1, want: 0, a: 0, lid: i > 1 ? 1 : 0, fall: 0, hit: 0 })), phase: 0, next: .8, n: 0, right: 0, all: 0, box: SIGN.map(() => ({ shut: 1, k: 0, bad: 0, n: 0 })), out: [], clicks: 0, last: -1, run: 0, puff: 0, duck: null, two: 0, end: 0, cat: 0 };
-    G.J.forEach(j => { j.want = j.s; j.a = j.s ? 0 : -Math.PI / 2; }); G.sign = [0, 1, 2, 3, 4, 5, 6]; for (let i = 6; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [G.sign[i], G.sign[j]] = [G.sign[j], G.sign[i]]; }
+    const { rand, sfx, bits, bake } = ctx, two = ctx.two, open = [0, 1, 0, 1, 0, 1, 0], G = { t: 0, C: [], J: JN.map((j, i) => ({ s: i === 0 || i === 1 ? 0 : 1, want: 0, a: 0, lid: i > 1 ? 1 : 0, fall: 0, hit: 0 })), phase: 0, next: .8, n: 0, right: 0, all: 0, box: SIGN.map(() => ({ shut: 1, k: 0, bad: 0, n: 0 })), out: [], clicks: 0, last: -1, run: 0, puff: 0, duck: null, two: 0, said: 0, pi: 0, end: 0, cat: 0 };
+    G.J.forEach(j => { j.want = j.s; j.a = j.s ? 0 : -Math.PI / 2; }); G.sign = [0, 1, 2, 3, 4, 5, 6]; const deal = two ? two.rng('signs') : rand; for (let i = 6; i > 0; i--) { const j = Math.floor(deal() * (i + 1)); [G.sign[i], G.sign[j]] = [G.sign[j], G.sign[i]]; }
     /* what is open: the boxes, and the elbows that can be turned (the others are under a lid, and stay as they are) */
     const PH = [{ at: 0, box: [1, 3, 5], j: [0, 1], gap: 3.1, v: 175 }, { at: 21, box: [1, 3, 5, 0, 6], j: [0, 1, 2, 3], gap: 2.35, v: 190 }, { at: 46, box: [0, 1, 2, 3, 4, 5, 6], j: [0, 1, 2, 3, 4, 5], gap: 1.92, v: 205 }, { at: 74, box: [0, 1, 2, 3, 4, 5, 6], j: [0, 1, 2, 3, 4, 5], gap: 1.5, v: 226 }], LAST = 101;
     function phase(n, quiet) { G.phase = n; const P = PH[n]; for (const b of P.box) if (!open[b] || quiet) { open[b] = 1; } open.forEach((v, i) => { if (!P.box.includes(i)) open[i] = 0; }); P.j.forEach(i => { const j = G.J[i]; if (j.lid) { j.lid = 0; if (!quiet) { j.fall = .001; j.vx = (i % 2 ? 1 : -1) * 120; sfx.clink(1.2, 1500); bits.burst('spark', JN[i].x, JN[i].y, 14); } } }); if (!quiet) { ctx.shake(.7); sfx.bell(660, .8); G.puff = 1; } if (n === 2) G.two = 1; }
     [2, 3, 4, 5].forEach(i => { G.J[i].s = G.J[i].want = i === 2 ? 0 : 1; G.J[i].a = i === 2 ? -Math.PI / 2 : 0; }); phase(0, true); SIGN.forEach((_, i) => { G.box[i].shut = open[i] ? 0 : 1; });
-    function send() {
-      const L = open.map((v, i) => (v ? i : -1)).filter(i => i >= 0); let two = G.two && G.n % 3 === 2, M = two ? L.filter(i => i >= 4) : L, d; do d = M[Math.floor(rand() * M.length)]; while (d === G.last && rand() < .8); G.last = d; const king = G.phase > 0 && G.n % 9 === 7, duck = G.phase >= 3 && !G.duck || G.phase === 2 && G.n === 27; G.n++;
-      const c = { d, pipe: two ? 'in2' : 'in', s: 0, v: king ? 1.42 : 1, king, w: king ? 2 : 1, wob: 0, seed: rand() }; if (duck) { G.duck = c; c.duck = 1; c.king = 0; c.w = 3; c.v = .82; c.pipe = 'in'; c.stop = 0; c.look = 3; sfx.pop(1, 300); } G.all += c.w; G.C.push(c); sfx.thud(.35); if (king) sfx.chord([784, 988], .06);
+    /** The next one, of a day S (phase, n, last, duck). */
+    function pack(S, rand) {
+      const L = PH[S.phase].box.slice().sort((a, b) => a - b); let side = S.phase >= 2 && S.n % 3 === 2, M = side ? L.filter(i => i >= 4) : L, d; do d = M[Math.floor(rand() * M.length)]; while (d === S.last && rand() < .8); S.last = d; const king = S.phase > 0 && S.n % 9 === 7, duck = S.phase >= 3 && !S.duck || S.phase === 2 && S.n === 27, n = S.n++;
+      const c = { n, d, pipe: side ? 'in2' : 'in', s: 0, v: king ? 1.42 : 1, king, w: king ? 2 : 1, wob: 0, seed: rand() }; if (duck) { S.duck = c; c.duck = 1; c.king = 0; c.w = 3; c.v = .82; c.pipe = 'in'; c.stop = 0; c.look = 3; } return c;
+    }
+    function send(c) {
+      const king = c.king; if (c.duck) sfx.pop(1, 300); G.all += c.w; G.C.push(c); sfx.thud(.35); if (king) sfx.chord([784, 988], .06);
+    }
+    /* ---------- two at one board: the whole day's post is the same on both pages, an elbow turned is told (e<which>), and where each one came down is the lead's word (d<which>: the box, and what it counts) ---------- */
+    const PLAN = []; if (two) { const S = { phase: 0, n: 0, last: -1, duck: null }, R = two.rng('post'); for (let t = .8; t < LAST; t += PH[S.phase].gap * (.86 + R() * .28)) { while (PH[S.phase + 1] && t > PH[S.phase + 1].at) S.phase++; const c = pack(S, R); c.at = t; PLAN.push(c); } }
+    const count = () => { let n = 0; two.each((k, q) => { if (/^d\d+$/.test(k)) n += clamp(Number(q.v) || 0, 0, 3); }); G.right = n; };
+    function tell() { G.said = G.t; two.say(String(Math.round(G.t * 10))); }
+    /** Further on in the day at once: what is in the pipes just then is run through quickly. */
+    function jump(t) { const from = Math.max(0, t - 9), sm = (T) => { while (PH[G.phase + 1] && T > PH[G.phase + 1].at) phase(G.phase + 1, true); }; sm(from); G.t = from; G.C = []; G.all = 0; G.pi = 0; while (G.pi < PLAN.length && PLAN[G.pi].at < from) G.all += PLAN[G.pi++].w; G.fast = 1; for (let i = 0; i < 400 && G.t < t; i++) step(.025); G.fast = 0; }
+    function hear(what, a, b) {
+      if (what === 'set') { const i = Number(a.slice(1)); if (a[0] === 'd') count(); else if (a[0] === 'e' && G.J[i]) { const w = b.n ? 1 : 0; if (w !== G.J[i].want) { G.J[i].want = w; G.clicks++; sfx.clink(.8, 1300 + i * 90); bits.burst('steam', JN[i].x, JN[i].y - 30, 3); } } return; }
+      if (what !== 'say' || two.lead || G.fast) return; const t = Number(a) / 10, d = t - G.t; if (!Number.isFinite(d) || t > LAST + 60) return; if (d > 2.5) jump(t); else G.lag = d;
     }
     function land(c) {
-      const b = G.box[c.d === c.to ? c.d : c.to], i = c.to, x = DX[i]; b.k = 1; sfx.thud(.8);
-      if (i === c.d) { G.right += c.w; G.run++; b.n++; sfx.chime([523, 587, 659, 698, 784, 880][Math.min(5, G.run % 6)], 1.1); bits.burst(c.king ? 'star' : 'paper', x, BOXY + 26, c.king ? 14 : 7, { dir: -1.57, spread: 1.4, k: .7, c: [SIGN[G.sign[i]].c, '#efe3c4'] }); if (c.duck) { ctx.pop('Quack!', x, 660, { size: 60 }); sfx.chord([523, 659, 784, 1047], .08); bits.burst('leaf', x, 700, 16, { c: ['#fff6df', '#f2e6cf'] }); } else if (c.king) ctx.pop('By order!', x, 670, { c: '#ffe28a' }); }
+      if (two) { const k = 'd' + c.n, q = two.get(k); if (q) c.to = clamp(q.n, 0, 6); else if (two.lead) two.set(k, c.to, c.to === c.d ? c.w : 0); count(); }
+      const b = G.box[c.d === c.to ? c.d : c.to], i = c.to, x = DX[i]; b.k = 1; if (G.fast) return; sfx.thud(.8);
+      if (i === c.d) { if (!two) G.right += c.w; G.run++; b.n++; sfx.chime([523, 587, 659, 698, 784, 880][Math.min(5, G.run % 6)], 1.1); bits.burst(c.king ? 'star' : 'paper', x, BOXY + 26, c.king ? 14 : 7, { dir: -1.57, spread: 1.4, k: .7, c: [SIGN[G.sign[i]].c, '#efe3c4'] }); if (c.duck) { ctx.pop('Quack!', x, 660, { size: 60 }); sfx.chord([523, 659, 784, 1047], .08); bits.burst('leaf', x, 700, 16, { c: ['#fff6df', '#f2e6cf'] }); } else if (c.king) ctx.pop('By order!', x, 670, { c: '#ffe28a' }); }
       else { G.run = 0; b.bad = 1; G.cat = 1.6; sfx.knock(1, 200); ctx.pop(c.duck ? 'It is a DUCK' : SIGN[G.sign[i]].no, clamp(x, 190, 1410), 660, { size: 36, c: '#f7c2a0', life: 1.7 }); G.out.push({ c, x, y: BOXY - 10, vx: (x > 800 ? -1 : 1) * (60 + rand() * 90), vy: -430, a: 0, t: 0 }); ctx.shake(.5); }
     }
     const step = (dt) => {
-      G.t += dt; const P = PH[G.phase]; if (PH[G.phase + 1] && G.t > PH[G.phase + 1].at) phase(G.phase + 1); if (G.t < LAST) { G.next -= dt; if (G.next <= 0) { send(); G.next = P.gap * (.86 + rand() * .28); } } else if (!G.C.length && !G.end) { G.end = 1; ctx.after(1.1, () => ctx.finish(G.right / G.all * 100)); }
+      if (two && !G.fast) { if (two.lead) { G.lag = 0; if (G.t - G.said > .12) tell(); } else if (Math.abs(G.lag || 0) > .12) { const q = dt * clamp(G.lag, -.4, .5); G.lag -= q; dt += q; } }
+      G.t += dt; const P = PH[G.phase]; if (PH[G.phase + 1] && G.t > PH[G.phase + 1].at) phase(G.phase + 1); if (two && G.pi < PLAN.length) { while (G.pi < PLAN.length && PLAN[G.pi].at <= G.t) send(Object.assign({}, PLAN[G.pi++])); } else if (!two && G.t < LAST) { G.next -= dt; if (G.next <= 0) { send(pack(G, rand)); G.next = P.gap * (.86 + rand() * .28); } } else if (!G.C.length && !G.end && (!two || two.lead)) { G.end = 1; ctx.after(1.1, () => ctx.finish(G.right / G.all * 100)); }
       // the front ones first, so that nobody is run into
       const dist = (c) => PIPES[c.pipe].len - c.s, tail = new Map(); for (const c of G.C) { const q = tail.get(c.pipe); if (!q || c.s < q.s) tail.set(c.pipe, c); }
       const inside = [0, 0, 0, 0, 0, 0]; let flow = 0; for (const c of G.C) { const e = PIPES[c.pipe].elbow; if (e != null) inside[e]++; }
       for (const c of [...G.C].sort((a, b) => b.s - a.s)) {
-        let v = P.v * c.v; if (c.duck) { c.look -= dt; if (c.look < 0) { if (c.stop > 0) { c.stop = 0; c.look = 2.2 + rand() * 1.6; } else { c.stop = 1; c.look = .75; sfx.pop(.9, 260); const p = along(PIPES[c.pipe], c.s); ctx.pop('Quack', p.x + 60, p.y - 30, { size: 30, life: .9 }); } } if (c.stop) v *= .12; }
+        let v = P.v * c.v; if (c.duck) { c.look -= dt; if (c.look < 0) { if (c.stop > 0) { c.stop = 0; c.look = 2.2 + (two ? (c.seed * 7) % 1 : rand()) * 1.6; } else { c.stop = 1; c.look = .75; sfx.pop(.9, 260); const p = along(PIPES[c.pipe], c.s); ctx.pop('Quack', p.x + 60, p.y - 30, { size: 30, life: .9 }); } } if (c.stop) v *= .12; }
         const T = PIPES[c.pipe]; let room = 1e9; for (const o of G.C) if (o !== c && o.pipe === c.pipe && o.s > c.s) room = Math.min(room, o.s - c.s - GAP); let nx = T.next, el = -1; if (nx[0] === 'j') { el = +nx[1]; nx = 'a' + el + (G.J[el].s ? 'r' : 'l'); } if (PIPES[nx]) { const o = tail.get(nx); if (o && o !== c) room = Math.min(room, dist(c) + o.s - GAP); }
         const go = clamp(room, 0, v * dt); if (go < v * dt * .5 && !c.bump) { c.bump = 1; sfx.knock(.3, 700); c.wob = 1; } else if (go >= v * dt) c.bump = 0; c.s += go; flow += go; c.wob = Math.max(0, c.wob - dt * 3);
-        if (c.s >= T.len) { const over = c.s - T.len; if (T.next[0] === 'd') { c.to = +T.next[1]; c.gone = 1; land(c); } else { c.pipe = nx; c.s = over; if (el >= 0) { sfx.knock(.35, 420 + el * 40); G.J[el].hit = 1; inside[el]++; } } }
+        if (c.s >= T.len) { const over = c.s - T.len; if (T.next[0] === 'd') { c.to = +T.next[1]; if (two && !two.lead && !two.get('d' + c.n)) { c.s = T.len; continue; } c.gone = 1; land(c); } else { c.pipe = nx; c.s = over; if (el >= 0) { sfx.knock(.35, 420 + el * 40); G.J[el].hit = 1; inside[el]++; } } }
       }
       G.C = G.C.filter(c => !c.gone); sfx.hold('air', Math.min(1.1, .25 + G.C.length * .07), { f: 520 + G.C.length * 40 });
       G.J.forEach((j, i) => { if (j.want !== j.s && !inside[i]) { j.s = j.want; } K.spring(j, 'a', j.want ? 0 : -Math.PI / 2, dt, { k: 620, d: 30 }); j.hit = Math.max(0, j.hit - dt * 4); if (j.fall) j.fall += dt; }); G.box.forEach((b, i) => { b.shut = Math.max(0, open[i] ? b.shut - dt * 1.6 : 1); K.spring(b, 'k', 0, dt, { k: 260, d: 12 }); b.bad = Math.max(0, b.bad - dt * 1.1); });
@@ -73,8 +89,9 @@ roomGame({
       ctx.cursor(near(ctx.ptr.x, ctx.ptr.y) >= 0 ? 'pointer' : '');
     };
     const near = (x, y) => { let b = -1, bd = 92; JN.forEach((j, i) => { const d = Math.hypot(j.x - x, j.y - y); if (d < bd && !G.J[i].lid) { bd = d; b = i; } }); return b; };
-    return { dbg: G, PIPES, step,
-      down(x, y) { const i = near(x, y); if (i < 0) { sfx.knock(.3, 260); return; } const j = G.J[i]; j.want = 1 - j.want; G.clicks++; sfx.clink(.8, 1300 + i * 90); sfx.knock(.7, 330); bits.burst('steam', JN[i].x, JN[i].y - 30, 3); },
+    if (two) { two.each((k, q) => { const j = k[0] === 'e' && G.J[Number(k.slice(1))]; if (j) { j.want = j.s = q.n ? 1 : 0; } }); count(); }
+    return { two: hear, dbg: G, PIPES, JN, step,
+      down(x, y) { const i = near(x, y); if (i < 0) { sfx.knock(.3, 260); return; } const j = G.J[i]; j.want = 1 - j.want; if (two) two.set('e' + i, j.want); G.clicks++; sfx.clink(.8, 1300 + i * 90); sfx.knock(.7, 330); bits.burst('steam', JN[i].x, JN[i].y - 30, 3); },
       draw(g, W, H, v) {
         const t = G.t; bake('wall', v.x, v.y, v.w, v.h, (q) => paintWall(q, v)).draw(g); clock(g, t); cat(g, t); gauge(g); wheel(g, t);
         for (const c of G.C) { const p = along(PIPES[c.pipe], c.s); can(g, c, p.x, p.y, p.a, t); }

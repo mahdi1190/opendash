@@ -188,6 +188,8 @@ function* gardenFairPlanGen(ctx) {
     if (!best || score > best.score) best = Object.assign(r, { score, pack });
     if (!r.left.length) break;
   }
+  // (4.12) what found no room on its own ground is not left at home: it takes the nearest free ground round it that passes the same rules
+  if (best && best.left.length) { const r = yield* _faPlanOnce(ctx, best.pack, 'rest', best); best.rows = r.rows; best.left = r.left; }
   // (step 2) then, once, on the packing chosen: the pieces that may stand off the grounds (the yard, the Show), round what stands
   if (best && !ctx.noSpiral) { const r = yield* _faPlanOnce(ctx, best.pack, true, best); best.rows = r.rows; best.left = r.left; best.yard = true; }
   return best;
@@ -210,8 +212,8 @@ function* _faOpenTable(ctx) {
 }
 function* _faPlanOnce(ctx, pack, spiral, base) {
   const K = ctx.kinds || (typeof GARDEN_KINDS !== 'undefined' ? GARDEN_KINDS : {}), want = new Set(ctx.want || FAIR_PIECES.filter(p => p && p.when !== 'boat').map(p => p.id));
-  const rows = base ? base.rows.filter(q => !(FAIR_PIECE.get(q.id) || {}).spiral) : [], left = base ? base.left.filter(l => !(FAIR_PIECE.get(l.id) || {}).spiral) : [], tally = new Map();
-  const order = FAIR_PIECES.filter(p => p && want.has(p.id) && p.when !== 'boat' && !!p.spiral === !!spiral).sort((a, b) => a.pri - b.pri);
+  const rows = base ? base.rows.filter(q => !(FAIR_PIECE.get(q.id) || {}).spiral) : [], rest = spiral === 'rest', left = base && !rest ? base.left.filter(l => !(FAIR_PIECE.get(l.id) || {}).spiral) : [], tally = new Map();
+  const order = FAIR_PIECES.filter(p => p && want.has(p.id) && p.when !== 'boat' && (rest ? !p.spiral && !rows.some(q => q.id === p.id) : !!p.spiral === !!spiral)).sort((a, b) => a.pri - b.pri);
   // (step 2) the yard's search asks a whole footprint's cells at once first (a summed table of open cells), and only then the full rule
   if (spiral && ctx._open === undefined) ctx._open = yield* _faOpenTable(ctx);
   const open = spiral ? ctx._open : null;
@@ -231,7 +233,7 @@ function* _faPlanOnce(ctx, pack, spiral, base) {
     if (P.instead && rows.some(q => q.id === P.instead)) continue;   // (the Show's trestle tables stand only where its marquee found no room)
     const k = P.kind, D = K[k] || {}, w = Number(D.w) || 1.8, h = Number(D.h) || 1;
     const cands = [];
-    if (P.far) { /* (the far place: the near one has tried the grounds) */ }
+    if (P.far || rest) { /* (the far place, or what found no room: the grounds have been tried) */ }
     else if (grounds.length) {
       for (const g of grounds) {
         if (Array.isArray(g.pieces) && g.pieces.length && !g.pieces.includes(P.id)) continue;
@@ -259,13 +261,17 @@ function* _faPlanOnce(ctx, pack, spiral, base) {
     // (step 2) a piece that may stand off the grounds: after them, the open ground round the fair, nearest first (the middle of what step
     // 1 placed, else of the grounds, else the landing's walk), out to FAIR_YARD_R cells; each place still passes the same fault rule
     if (P.spiral) { const mid = _faMiddle(rows, grounds, ctx.route); if (mid) for (const q of _faSpiral(P.far ? FAIR_YARD_FAR : FAIR_YARD_R)) if (!P.far || q[2] > FAIR_YARD_R) cands.push({ x: r2(Math.round(mid.x * 2) / 2 + q[0]), y: r2(Math.round(mid.y * 2) / 2 + q[1]), s: 1000 + q[2] }); }
+    if (rest) {
+      const own = grounds.filter(g => !Array.isArray(g.pieces) || !g.pieces.length || g.pieces.includes(P.id)).map(g => ({ x: g.x, y: g.y - g.h / 2 })), mids = own.length ? own : [_faMiddle(rows, grounds, ctx.route)].filter(Boolean), had = new Set();
+      for (const mid of mids) for (const q of _faSpiral(FAIR_YARD_FAR)) { const x = r2(Math.round(mid.x * 2) / 2 + q[0]), y = r2(Math.round(mid.y * 2) / 2 + q[1]), key = x + ',' + y; if (had.has(key)) continue; had.add(key); cands.push({ x, y, s: 1000 + q[2] }); }
+    }
     if (Array.isArray(D.snap)) for (const c of cands) { c.x = Math.floor(c.x) + D.snap[0]; c.y = Math.floor(c.y) + D.snap[1]; }   // (a kind whose place must fall on a cell's middle)
     cands.sort((a, b) => a.s - b.s);
     let got = null, n = 0, skipped = 0;
     for (const c of cands) {
       // (the yard's spiral: a footprint not all on open cells is no place, asked at once from the table)
       if (open && c.s >= 1000 && !open(c.x - w / 2, c.y - h, c.x + w / 2, c.y)) { if (++skipped % 400 === 0) yield; continue; }
-      if (++n % (P.spiral ? 5 : 20) === 0) yield;
+      if (++n % (spiral ? 5 : 20) === 0) yield;
       const why = clash(k, c.x, c.y, w) || (ctx.fault ? ctx.fault(k, c.x, c.y, w, h, rows) : '');
       if (!why) { got = c; break; }
       const key = P.id + ': ' + why.replace(/\d+(\.\d+)?/g, '#'); tally.set(key, (tally.get(key) || 0) + 1);
