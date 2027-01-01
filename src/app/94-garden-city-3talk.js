@@ -28,9 +28,9 @@ const CTY_TWO = Object.freeze({
 const CTY_NEED = Object.freeze({ flower: 'a flower', fruit: 'some fruit', herb: 'a herb', veg: 'a vegetable', fish: 'a fish', bug: 'a bug', honey: 'honey' });
 const _ctySlotOf = () => { try { return vnSlot(); } catch (e) { return 0; } };
 const _ctyFavOf = (r, m) => (r.favours && m.a ? r.favours[(m.a.k || 0) % r.favours.length] : null), _ctyTwoOf = (f) => CTY_TWO[f.ask] || CTY_TWO[/^crop:/.test(f.ask) ? 'herb' : ''] || CTY_TWO.fruit, _ctyNeed = (q) => CTY_NEED[q] || _ctyName(q);
-const _ctyHas = (q) => _wdBagFor().find(b => (q.includes(':') ? b.item === q : _wkMatch(q, b.item)));
+const _ctyBagHas = (q) => _wdBagFor().find(b => (q.includes(':') ? b.item === q : _wkMatch(q, b.item)));
 /** What is still wanted for a favour for two, and what you have of it: [{ k: 'm' or 'n', q, give (from your own bag) }]. */
-function _ctyWants(r) { const m = _ctyMem(r.id), f = _ctyFavOf(r, m); if (!f || !m.a.t) return []; return [['m', f.ask], ['n', _ctyTwoOf(f)[0]]].filter(q => !m.a[q[0]]).map(([k, q]) => ({ k, q, give: _ctyHas(q) })); }
+function _ctyWants(r) { const m = _ctyMem(r.id), f = _ctyFavOf(r, m); if (!f || !m.a.t) return []; return [['m', f.ask], ['n', _ctyTwoOf(f)[0]]].filter(q => !m.a[q[0]]).map(([k, q]) => ({ k, q, give: _ctyBagHas(q) })); }
 /** You hand one of them over, out of your own bag. Says what the resident says to it. */
 function _ctyTwoGive(r, w) {
   const q = _ctyMem(r.id), f = _ctyFavOf(r, q); if (!f || !q.a.t || q.a[w.k] || !gardenHas(w.give.item)) return ''; _ctyLedger({ i: { [w.give.item]: -1 } }); _ctyGlad(r.id); if (typeof gardenLiveFx === 'function') gardenLiveFx('hall', 'gift', { i: r.id });

@@ -355,19 +355,31 @@ function _vgAskTick(m) {
   if (now - (_vgm.askAt || -1e9) < VG_ASK.gap) return;
   if (W.vtl && W.vtl.d === today && !W.vtl.done) { const V = _vf3V(W.vtl.id); if (V && V.visit) return; }   // (someone is on the way over with a story)
   if (W['vgi'] && W['vgi'].d === today && W['vgi'].n >= 2) return;   // (two asks a day at most)
-  for (const id of _vgAbout(VG_ASK.near)) {
+  const pal = (gardenHash('vgwho|' + today + ((W['vgi'] && W['vgi'].d === today && W['vgi'].n) || 0)) & 1) ? _vgAskPal() : null;   // (one of them goes to your friend as often as to you)
+  for (const id of pal ? _vgAbout(70) : _vgAbout(VG_ASK.near)) {
+    if (pal) { const q = _vf3V(id); if (!q || Math.hypot(q.x - pal.x, q.y - pal.y) > VG_ASK.near) continue; }
     const row = VALE_GAME_FOLK[id]; if (!row || !row.asks || W['vgi.' + id] === today) continue;
     if (gardenHash('vgask|' + today + id) % 3 === 0) continue;   // (not every day)
-    const game = row.asks.find(g => _vgm.impl.has(g) && !gardenGameCan(g)); if (!game) continue;
+    const game = row.asks.find(g => _vgm.impl.has(g) && !gardenGameCan(g, pal ? { x: pal.x, y: pal.y } : undefined)); if (!game) continue;
     const V = _vf3V(id); if (!V || V.visit || V.hold) continue;
-    const at = typeof _vfrTalkSpot === 'function' ? _vfrTalkSpot(V, _gw.px, _gw.py) : null; if (!at) continue;
+    const who = pal || { x: _gw.px, y: _gw.py }, at = typeof _vfrTalkSpot === 'function' ? _vfrTalkSpot(V, who.x, who.y) : null; if (!at) continue;
     _vgm.askAt = now; W['vgi.' + id] = today; W['vgi'] = { d: today, n: (W['vgi'] && W['vgi'].d === today ? W['vgi'].n : 0) + 1 }; _wdSave();
+    if (pal) { const I = _vgm.inv = { id, game, at: '', t0: now, w: pal.w }; gardenFolkDrive(id, { to: at, gait: id === 'pip' || id === 'quince' ? 'r' : 'w', by: 'game', face: { x: pal.x, y: pal.y }, then: () => { if (_vgm.inv !== I) return; gardenFolkPose(id, id === 'pip' ? 'point' : '', { x: pal.x, y: pal.y }); coBoth('vgask', id + '.' + game + '.' + pal.w); } }); setTimeout(() => { if (_vgm.inv === I) { _vgm.inv = null; gardenFolkRelease(id, 'game'); } }, 45000); return; }
     const words = _vgm.impl.get(game).askAt ? _vgm.impl.get(game).askAt({ x: _gw.px, y: _gw.py }) : '';
     _vgm.inv = { id, game, at: words, t0: now };
     gardenFolkDrive(id, { to: at, gait: id === 'pip' || id === 'quince' ? 'r' : 'w', by: 'game', face: { x: _gw.px, y: _gw.py }, then: () => _vgAskSay() });
     return;
   }
 }
+/** A friend who is about and standing still, for one of the folk to go and ask. */
+function _vgAskPal() { if (!_vgFriends()) return null; for (const A of _gll.actors.values()) if (!A.me && !A.away && !A.rm && !A.moving && !A.bk && A.bkOn == null && Number.isFinite(A.x)) return A; return null; }
+/* One of the folk has come to YOU, on a visit (who.game.slot), or your friend has said not now (who.no). */
+coBothOn('vgask', (v) => {
+  const [id, game, w] = String(v).split('.'), G = VALE_GAMES[game], row = VALE_FOLK_ROW.get(id); if (!row) return;
+  if (_vgHostSide()) { const I = _vgm.inv; if (game === 'no' && I && I.id === id && I.w != null) { _vgm.inv = null; gardenFolkRelease(id, 'game'); } return; }
+  if (!G || Number(w) !== _vgMeSlot()) return; const no = () => coBoth('vgask', id + '.no'), V = typeof _vfg !== 'undefined' ? _vfg.V.get(id) : null; if (!V || gardenGameBusy() || p3Busy() || typeof gardenWorldCovered === 'function' && gardenWorldCovered() || Math.hypot(V.x - _gw.px, V.y - _gw.py) > 8) { no(); return; } let yes = false;
+  wdTalk({ own: 1, name: row.name, art: gardenCastSvg(row.cast), lines: [vgLine(id, game, 'ask', 'the finish') || 'Fancy a game? ' + G.name], at: { x: V.x, y: V.y }, bye: VF3_SAY.notNow, actions: [{ label: VF3_SAY.yes, primary: true, run: () => { yes = true; wdTalkClose(true); _vgAskHost(game, id); } }], onClose: () => { if (!yes) no(); } });
+});
 function _vgAskSay() {
   const I = _vgm.inv; if (!I) return;
   const V = _vf3V(I.id); if (!V) { _vgm.inv = null; return; }
@@ -545,7 +557,7 @@ function gardenGameHeard(A, ev) {
   if (e === 'ask') {
     if (R) { if (!R.people.has(w) && R.phase !== 'result') { R.people.set(w, { w, me: false, score: 0, place: 0, done: false, n: 0 }); R.dirty = true; } return; }
     const game = String(ev.p || ''); if (!VALE_GAMES[game]) return;
-    const by = typeof ev.v === 'string' && VALE_FOLK_ROW.has(ev.v) ? ev.v : '';
+    const by = typeof ev.v === 'string' && VALE_FOLK_ROW.has(ev.v) ? ev.v : ''; if (_vgm.inv && _vgm.inv.w === w) { const id = _vgm.inv.id; _vgm.inv = null; gardenFolkRelease(id, 'game'); }
     gardenValeGameStart(game, { by, at: Number.isFinite(A.x) ? { x: A.x, y: A.y } : null, me: false, guest: w });
     return;
   }
