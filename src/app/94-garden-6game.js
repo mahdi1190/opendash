@@ -190,8 +190,8 @@ function gardenLevelUpCard(d) {
   let c = box.querySelector(':scope > .gx-news');
   if (d.kind === 'level') {
     if (c) c.remove();
-    c = document.createElement('div'); c.className = 'gx-panel gx-news'; c.setAttribute('role', 'status');
-    c.innerHTML = `<button type="button" class="gx-news-h" aria-expanded="false">${icon('sparkles')}<b>Something new</b>${icon('chevron-down')}</button><div class="gx-news-b" hidden><p>You have grown as a gardener.</p><ul></ul><button type="button" class="gx-btn">Lovely</button></div>`;   // (no level numbers: your title comes from the Field Journal's pages)
+    c = document.createElement('div'); c.className = 'vf-enamel gx-news'; c.setAttribute('role', 'status');
+    c.innerHTML = `<button type="button" class="gx-news-h" aria-expanded="false">${icon('sparkles')}<b>Something new</b>${icon('chevron-down')}</button><div class="gx-news-b" hidden><p>You have grown as a gardener.</p><ul></ul><button type="button" class="vf-btn">Lovely</button></div>`;   // (no level numbers: your title comes from the Field Journal's pages)
     if (typeof gardenSfx === 'function') gardenSfx('level');
     const h = c.firstChild, body = c.lastChild; let t = 0; const shut = () => { if (c.matches(':hover') || !body.hidden) { t = setTimeout(shut, 2000); return; } c.remove(); }; t = setTimeout(shut, 14000);
     h.onclick = () => { body.hidden = !body.hidden; h.setAttribute('aria-expanded', String(!body.hidden)); };

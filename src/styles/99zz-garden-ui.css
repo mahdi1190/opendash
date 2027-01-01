@@ -182,11 +182,6 @@ body:has(.modal) .gd-msgs:not(.is-over) { display: none; }
 .gd-catchcard, .gd-reel { color: var(--gx-ink); background: var(--gx-panel); border: 1px solid var(--gx-line); border-radius: var(--gx-r); box-shadow: var(--gx-shadow); }
 .gd-page .gd-catchcard .gb2-ccbtn { color: var(--gx-ink); background: var(--gx-panel-3); border: 0; border-radius: 8px; } .gd-page .gd-catchcard .gb2-ccnew { color: var(--gx-accent); }
 .gd-fishhud { color: var(--gx-ink); background: var(--gx-panel); border: 1px solid var(--gx-line); border-radius: var(--gx-r); box-shadow: var(--gu-shadow-sm); font-size: 13.5px; }
-/* something new: a small card under the menu button, opened by a click */
-.gd-stagebox > .gx-news { position: absolute; right: 12px; top: 60px; z-index: 7; width: 236px; padding: 4px; }
-.gx-news-h { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 0 8px; color: inherit; background: none; border: 0; border-radius: var(--gx-r-s); font: inherit; text-align: left; cursor: pointer; } .gx-news-h:hover { background: var(--gx-panel-3); }
-.gx-news-h b { flex: 1; font-weight: 600; } .gx-news-h .i { width: 17px; height: 17px; color: var(--gx-ink-2); } .gx-news-h .i:first-child { color: var(--gx-accent); } .gx-news-h[aria-expanded="true"] .i:last-child { transform: rotate(180deg); }
-.gx-news-b { padding: 4px 8px 8px; } .gx-news-b[hidden] { display: none; } .gx-news-b p { margin: 0 0 6px; font-size: 13px; color: var(--gx-ink-2); } .gx-news-b ul { margin: 0 0 10px; padding: 0; list-style: none; font-size: 13.5px; } .gx-news-b li + li { margin-top: 3px; }
 .gd-stagebox:has(> .gd-menu.is-open) > .gx-news { display: none; }
 
 /* a little bubble by the thing itself */
