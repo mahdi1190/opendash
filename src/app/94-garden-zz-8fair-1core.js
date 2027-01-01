@@ -65,7 +65,7 @@ function _gfaPlanKey() {
   let id = ''; try { id = gardenIslandData().id; } catch (e) { id = ''; }
   const g = _gfaGrounds().map(q => [q.id, q.x, q.y, q.w, q.h, (q.pieces || []).join('.')].join(',')).join(';');
   const sizes = FAIR_PIECES.filter(Boolean).map(p => { const K = GARDEN_KINDS[p.kind] || {}; return p.id + K.w + 'x' + K.h; }).join('');
-  let h = 0; const s = 'r6|' + id + '|' + g + '|' + sizes;   // (r6: the plan's own rules, step 2's yard and Show, and what found no room on its ground; a new rule works every plan out again)
+  let h = 0; const s = 'r7|' + id + '|' + g + '|' + sizes;   // (r7: the plan's own rules, step 2's yard and Show, and what found no room on its ground; a new rule works every plan out again)
   for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
@@ -126,6 +126,8 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   for (const t of ctx.trunks) if (t.y > y + 0.1 && t.y < y + 3.2 && Math.abs(t.x - x) < hw + 1) return 'under a tree';
   // (in 3D a big tree further in front stands between you and the whole of a stall)
   if (GARDEN_WORLD.v >= 6 || typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) for (const t of ctx.trunks) if (t.y > y && t.y < y + 4.4 && Math.abs(t.x - x) < hw * 0.5 + 0.45) return 'behind a tree';
+  // (a tent with its name over the front: no lamp of the map right before the name)
+  if (w > 4 && rise >= 3) for (const t of ctx.lamps || []) if (t[1] > y - 0.1 && t[1] < y + 3 && Math.abs(t[0] - x) < hw * 0.7) return 'behind a lamp';
   // (a tall piece, the bell's tower or the carousel's canopy, stands up into the crown of a tree just beside it: its scale was drawn over the leaves)
   if (rise >= 4) for (const t of ctx.trunks) if (Math.abs(t.y - y) <= 1.2 && Math.abs(t.x - x) < hw + 1.2) return 'against a tree';
   for (const q of rows) for (const sp of gardenKindSpots({ kind: q.kind, x: q.x, y: q.y, w: q.w })) if (Math.abs(sp.stand.x - x) < hw + 0.2 && sp.stand.y > y - h - 0.2 && sp.stand.y < y + 0.25) return 'where one stands for the ' + q.id;
@@ -136,6 +138,8 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   }
   return '';
 }
+/** The map's own lamps, [x, y] each. */
+function _gfaLamps() { try { const T = gardenIslandData().things, K = T.kinds.map(k => /lamp/.test(Array.isArray(k) ? k[0] : k)); return T.rows.filter(r => K[r[0]] && !r[4]).map(r => [r[1], r[2]]); } catch (e) { return []; } }
 function _gfaPlanCtx() {
   const st = (gardenIslandData().anchors || {}).start || GARDEN_WORLD.start;
   const things = gardenAffordThings().filter(t => t.src !== 'fair' && t.src !== 'decor' && !(GARDEN_KINDS[t.kind] && GARDEN_KINDS[t.kind].mark) && t.kind !== 'pier' && t.kind !== 'bridge');
@@ -144,7 +148,7 @@ function _gfaPlanCtx() {
   try { const w = window.GardenNative && GardenNative.world(), E = w && w.entities instanceof Map ? w.entities : null; if (E) for (const t of things) { if (!t.static) continue; const rec = E.get('prop:' + t.id), b = rec && rec.bounds; if (!b || !b.height) continue; const top = (b.y - W.sky) / W.cellH; if (t.y - top < 1.2) continue; pictures.push({ id: t.id, x0: b.x / W.cellW, x1: (b.x + b.width) / W.cellW, y: t.y, top }); } } catch (e) { /* not drawn yet */ }
   try { if (typeof _gwPaintedTrunks === 'function') for (const b of _gwPaintedTrunks(gardenIslandData()) || []) { if (b.sp && typeof gardenTreeKind === 'function' && !gardenTreeKind(b.sp)) continue; trunks.push({ x: (b.x0 + b.x1) / 2, y: b.y1 }); } } catch (e) { /* none painted */ }
   for (const t of things) if (/^(tree|fruit-tree|standing-tree)$/.test(t.kind)) trunks.push({ x: t.x, y: t.y });   // (the vale painter's own trees, found by their painted foot)
-  const c = { start: st, things, doors: _gfaDoors(), pictures, trunks };
+  const c = { start: st, things, doors: _gfaDoors(), pictures, trunks, lamps: _gfaLamps() };
   const L = _gfaLanding(), grounds = _gfaGrounds();
   const route = !grounds.length && L ? _gfaWalkPath({ x: L.x, y: L.box.y0 - 0.6 }, st) : null;
   // (step 2) an installation of the yard must also pass its own module's check where it would stand (the marble's handles, the court's
