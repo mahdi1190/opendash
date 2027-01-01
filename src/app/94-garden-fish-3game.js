@@ -347,7 +347,8 @@ function gardenFishClickPt(pt, m) {
   const rod = gardenRod(), reach = rod.st.range, W = GARDEN_WORLD;
   const dist = (x, y) => Math.hypot(x - pt.x, y - pt.y);
   const d0 = dist(_gw.px, _gw.py);
-  if (_gwFree(_gw.px, _gw.py) && d0 <= reach && d0 >= 0.6) { _gw.path = []; _gwFishCast(pt); return true; }
+  const afloat = typeof gardenRowing === 'function' && gardenRowing(); if (afloat && !(d0 <= reach && d0 >= 0.6)) { _gdpSay({ ok: false, msg: d0 < 0.6 ? 'Too close to the boat.' : 'Too far for this rod. Row a little nearer.' }); return true; }   /* (from a boat you row: 94-garden-ride-7row.js) */
+  if ((afloat || _gwFree(_gw.px, _gw.py)) && d0 <= reach && d0 >= 0.6) { _gw.path = []; _gwFishCast(pt); return true; }
   // the nearest place on the shore or the pier from which the rod reaches it
   const cands = [];
   for (let y = pt.y - reach; y <= pt.y + reach; y += 0.25) for (let x = pt.x - reach; x <= pt.x + reach; x += 0.25) {
@@ -394,7 +395,7 @@ function gardenFishAhead() {
   if (typeof _gwFree !== 'function' || !_gwFree(_gw.px, _gw.py)) return null;
   const m = gardenHere(), reach = gardenRod().st.range, q = typeof _GPL !== 'undefined' ? (_GPL.yaw == null ? gplDirYaw(_GPL.dir) : _GPL.yaw) : 0, a0 = q / 180 * Math.PI * (_gw.face < 0 ? -1 : 1);
   // the line goes over your own bank and the water, never through a bridge, nor across a quay or a spit of land, between you and the float
-  const clear = (t) => { const n = Math.ceil(Math.hypot(t.x - _gw.px, t.y - _gw.py) * 3); let off = !!_gw.boat || typeof _gsea !== 'undefined' && !!_gsea.me, wet = off, open = false; /* (in a boat you are over the water already) */ const L6 = GARDEN_MAP6 && typeof _m6Sdf === 'function' ? _m6Data().full : null; for (let i = 1; i <= n; i++) { const qx = _gw.px + (t.x - _gw.px) * i / n, qy = _gw.py + (t.y - _gw.py) * i / n, deck = typeof _ghtDeck6 === 'function' && _ghtDeck6(qx, qy) || gardenFishUnderDeck(qx, qy); if (!deck) off = true; else if (off || i === n) return false; if (!deck) { if (gardenWaterContainsPoint(qx, qy)) wet = true; else if (wet) return false; if (L6) { const s = _m6Sdf(L6, qx, qy); if (s < -.75) open = true; else if (open && s > -.55) return false; } } } return true; };
+  const clear = (t) => { const n = Math.ceil(Math.hypot(t.x - _gw.px, t.y - _gw.py) * 3); let off = !!_gw.boat || typeof gardenRowing === 'function' && gardenRowing() || typeof _gsea !== 'undefined' && !!_gsea.me, wet = off, open = false; /* (in a boat you are over the water already) */ const L6 = GARDEN_MAP6 && typeof _m6Sdf === 'function' ? _m6Data().full : null; for (let i = 1; i <= n; i++) { const qx = _gw.px + (t.x - _gw.px) * i / n, qy = _gw.py + (t.y - _gw.py) * i / n, deck = typeof _ghtDeck6 === 'function' && _ghtDeck6(qx, qy) || gardenFishUnderDeck(qx, qy); if (!deck) off = true; else if (off || i === n) return false; if (!deck) { if (gardenWaterContainsPoint(qx, qy)) wet = true; else if (wet) return false; if (L6) { const s = _m6Sdf(L6, qx, qy); if (s < -.75) open = true; else if (open && s > -.55) return false; } } } return true; };
   const at = (x, y) => { if (!gardenIsWater(Math.floor(x), Math.floor(y)) || gardenWaterNo(Math.floor(x), Math.floor(y), m) || !gardenWaterContainsPoint(x, y)) return null; const t = _gwFishTarget({ x, y }, m), far = t && Math.hypot(t.x - _gw.px, t.y - _gw.py); return t && far <= reach && far >= .9 && clear(t) ? { x: t.x, y: t.y } : null; };
   // a fish you are looking towards comes first: the float goes down a little short of it, near enough to be noticed and not on its head
   if (typeof _gfs !== 'undefined') {

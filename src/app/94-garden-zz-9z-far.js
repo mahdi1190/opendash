@@ -66,7 +66,7 @@ function gardenFarFrame() {
 }
 /** On nothing: there you go. Whatever you were sitting or dancing at ends, as it does with a key. */
 function gardenFarGround(ev) {
-  _fgo.go = null; if (!_gw.on || _ght.climb || !GARDEN_MAP6 || _gw.boat || _ride.on) return; const at = _gwPointAt(ev), V = _gtoV(); if (!at || at.sky || !Number.isFinite(at.x)) return; let x = at.x, y = at.y;
+  _fgo.go = null; if (!_gw.on || _ght.climb || !GARDEN_MAP6 || _gw.boat) return; if (_ride.on) { const R = gardenRowing(), p = R && _gwPointAt(ev); if (p && !p.sky && !gardenWaterContainsPoint(p.x, p.y) && !R.ashore(() => { if (!_ride.on && _gw.on && !_gw.keys.size) _fgoWalk(p.x, p.y, 8); })) _fgoDeny('Row to the bank first, or jump in.'); return; }   /* (from your oars: out on to the bank, and there) */ const at = _gwPointAt(ev), V = _gtoV(); if (!at || at.sky || !Number.isFinite(at.x)) return; let x = at.x, y = at.y;
   if (V && V.farUnder && _gto.hit && !gardenFloorOn()) { const b = _gw.box.getBoundingClientRect(), T = V.farUnder(ev.clientX - b.left, ev.clientY - b.top, _gto.hit), p = T && T.kind !== 'ride' ? T.kind === 'lot' ? T : _fgoStands(T).pop() : null; if (p) { x = p.x; y = p.y; } }   // (on a wall or a thing with no use: up to it, not to the ground behind it)
   const walk = () => { if (!_fgoWalk(x, y, 8)) _fgoDeny(_ght.swim ? 'You cannot swim there.' : 'You cannot get there.'); }, c = _ga.cur; if (c && c.doing) { gartActStop(); if (c.back) { setTimeout(walk, 1000); return; } } if (typeof _pe !== 'undefined' && _pe.hold) gartEmoteStop(); walk();
 }

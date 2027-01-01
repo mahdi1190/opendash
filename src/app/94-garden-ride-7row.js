@@ -9,6 +9,8 @@
      gardenRowed(kind)     a kind of the map's things that is such a boat (it is not "used" any more: you get in)
    ============================================================ */
 const ROWB = Object.freeze({ turn: 1.25, back: .45, both: 1.35, idle: 1.1, home: 200, away: 24, say: .3, sit: .35, out: .75 });
+/** Are you in one, sat down or on your feet? The boat, or null. */
+const gardenRowing = () => { const O = typeof _ride !== 'undefined' && (_ride.on || gardenFloorOn()); return O && O.R.rows && !O.leave ? O.R : null; };
 const _rowed = new Set(['rowing-boat', 'swan-boat', 'pedalo']), gardenRowed = (k) => _rowed.has(k);
 /** Said as whole numbers: x and z in fiftieths, the way she points in hundredths of a radian, her pace and turning in fiftieths, the moment in twentieths. */
 const _rwN = (v) => { const m = /^([0-9a-z]{1,4})-([0-9a-z]{1,4})-([0-9a-z]{1,2})-([0-9a-z]{1,2})-([0-9a-z]{1,2})-([0-9a-z]{1,9})$/.exec(v || ''); if (!m) return null; const n = m.slice(1).map(q => parseInt(q, 36)); return { x: n[0] / 50, z: n[1] / 50, yaw: Math.min(628, n[2]) / 100, v: Math.max(-4, Math.min(4, n[3] / 50 - 5)), w: Math.max(-2, Math.min(2, n[4] / 50 - 5)), t: n[5] / 20 }; };
@@ -31,6 +33,8 @@ function gardenRideRow(o) {
   const R = {
     id: 'rw-' + o.id, kind: o.kind, name: o.name, Name: o.name[0].toUpperCase() + o.name.slice(1), icon: 'ship', cars: 1, parts: [{ seats: o.seats, n: o.n, hx: o.half, hz: o.long }], stops: [{ id: 'by', name: 'The bank', x: H.x, z: H.z }], reach: 1.8, wait: 0, step: .5, solid: 1, floor: [o.floor], sit: o.sit || 'Take the oars', long: o.long, pad: {}, bumps: [], pull: 0, turn: 0,
     rows: () => g,
+    /** Out on to the bank she lies by, and on from there. False when there is none near. */
+    ashore(then) { const q = R.stops[0]; if (!still() || !bank().ok || !_gwFree(q.x, q.z / RIDE_ZS)) return false; gardenRideOff({ to: { x: q.x, y: q.z / RIDE_ZS } }); if (then) setTimeout(then, 700); return true; },
     place(c, p, T, q) { q = q || {}; const k = typeof gardenMotionOn === 'function' && !gardenMotionOn() ? 0 : 1; q.x = g.x; q.z = g.z; q.yaw = g.yaw; q.y = o.level(g.x, g.z) + Math.sin(T * 1.1 + H.x) * .014 * k; q.pitch = (Math.sin(T * .9 + H.z) * .012 + g.v * .012) * k; q.roll = (Math.sin(T * 1.3 + H.x) * .018 - g.w * .03) * k; return q; },
     state(c, T, q) { const m = still() && bank().ok; q.dir = 1; q.next = 0; q.v = g.v; q.s = 0; q.togo = 0; q.stop = m ? 0 : -1; q.left = m ? 1e6 : 0; q.stood = m ? Math.max(0, T - (R.since || 0)) : 0; return q; },
     due: () => (still() ? 0 : 60),
@@ -38,7 +42,7 @@ function gardenRideRow(o) {
       /** The keys you walk with are the oars'. */
       steers: () => true,
       on(O) { O.st = O.pd = 0; }, off() { },
-      frame(O, dt) { const st = _rideKey('left') - _rideKey('right'), pd = _rideKey('up') - _rideKey('down'); if (st !== O.st || pd !== O.pd) { O.st = st; O.pd = pd; _rideSay(); } /* (rowed up against a bank and still pulling: out you step) */ O.ash = pd && Math.abs(g.v) < .5 && g.hitT > gardenRideClock() - .5 && bank().ok ? (O.ash || 0) + dt : 0; if (O.ash > ROWB.out) { O.ash = 0; const q = R.stops[0]; if (Math.hypot(q.x - g.x, q.z - g.z) < o.long + 1.3 && _gwFree(q.x, q.z / RIDE_ZS)) gardenRideOff({ to: { x: q.x, y: q.z / RIDE_ZS } }); } },
+      frame(O, dt) { const fish = typeof _gwFishBusy === 'function' && _gwFishBusy() /* (with a line out the keys are the rod's; the other one may row) */, st = fish ? 0 : _rideKey('left') - _rideKey('right'), pd = fish ? 0 : _rideKey('up') - _rideKey('down'); if (st !== O.st || pd !== O.pd) { O.st = st; O.pd = pd; _rideSay(); } /* (rowed up against a bank and still pulling: out you step) */ O.ash = pd && Math.abs(g.v) < .5 && g.hitT > gardenRideClock() - .5 && bank().ok ? (O.ash || 0) + dt : 0; if (O.ash > ROWB.out) { O.ash = 0; const q = R.stops[0]; if (Math.hypot(q.x - g.x, q.z - g.z) < o.long + 1.3 && _gwFree(q.x, q.z / RIDE_ZS)) gardenRideOff({ to: { x: q.x, y: q.z / RIDE_ZS } }); } },
       wire: (O) => `${(O.st || 0) + 1}${(O.pd || 0) + 1}`,
       hear(d) { R.pad[d.seat] = [Math.max(-1, Math.min(1, (+d.more[0] || 0) - 1)), Math.max(-1, Math.min(1, (+d.more[1] || 0) - 1))]; },
       tick(dt) {
