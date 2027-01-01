@@ -10,6 +10,37 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.14.0] - 2027-01-01
+
+A new look, a world you can touch, and people worth talking to.
+
+**Your garden moves to a new map once.** What you planted waits at the top of your bag, bought land stays yours. Both of you need this version to visit each other.
+
+### Added
+- **A new shop**: what they sell on the shelves, your own bag beside it, and your friend at the counter with you. Buy something for them, or give them something of yours.
+- **New windows** for the bag, the menu, Games, Prizes and the moves, with the real things on shelves.
+- **Ferries, carts and boats carry you**: step or jump on, walk about, get off where you like. Rowing boats, pedalos, the swan and your own boat take you both.
+- **Click anything**: the ground, a person, a door, a boat. You walk there and it happens.
+- **Push carts, barrows and sledges**, with your friend in them, and use lamps, tables, bins and many more things.
+- **Talks with five people** who remember what you said: Billie, Hob, Harriet, Hanne and Bastian. With a friend beside you, both of you are in it.
+- **Chat with your friend**: words, "look here", a bow, or show what you hold.
+- **For two with the townspeople**: a race, putting up bunting, a bicycle for two.
+- **Thirty-six more prizes**, 57 in all, with a moon to swing in and hats for your pet.
+- **Halfway Common**: one open green where the whole fair stands together.
+- **Play with a controller**, menus and all.
+- Land for sale near nine towns.
+
+### Changed
+- Going below ground, the dark is about half as long.
+- Your friend's round picture is their own face, with hair and hat.
+
+### Fixed
+- **Every roof had a slit along its ridge.** Two chapels had no wall beside their tower, and the grand hotel's turrets were open at the back.
+- A tram track by the east gate ran over grass and through a plot for sale.
+- The windmill stood in a pit, and the sea cave's steps hung in the air.
+- The camera no longer stays behind a swing you only push.
+- An error at every start of 4.13.0, and a stray line in a friend's garden for each tree sawn together.
+
 ## [4.13.0] - 2027-01-01
 
 Rooms and garden jobs for two, and more to win.
