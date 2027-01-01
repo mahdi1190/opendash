@@ -56,7 +56,7 @@ function _ghMenu(box, m) {
   const el = _ghHost(box, 'gd-menu', 'nav'), open = !!_gh.menuOpen;
   if (_gh.menu !== html || !el.firstChild) {
     const at = el.contains(document.activeElement) ? document.activeElement.dataset.menu : '';
-    _gh.menu = html; el.setAttribute('aria-label', 'Garden menu'); el.classList.toggle('is-still', open); el.innerHTML = html; for (const p of el.querySelectorAll('[data-vpic]')) { const r = GH_BIG.find(q => q[0] === p.dataset.vpic); p.replaceWith(_gb2Pic('menu:', 'ware:' + r[4], () => icon(r[2]))); }   // (is-still: a change while it is open does not play its opening again)
+    _gh.menu = html; el.setAttribute('aria-label', 'Garden menu'); el.classList.toggle('is-still', open); el.innerHTML = html; for (const p of el.querySelectorAll('[data-vpic]')) { const r = GH_BIG.find(q => q[0] === p.dataset.vpic); p.replaceWith(_gb2RingPic('menu:', 'ware:' + r[4], () => icon(r[2]))); }   // (is-still: a change while it is open does not play its opening again)
     if (at) { const b = el.querySelector(`[data-menu="${at}"]`); if (b) b.focus({ preventScroll: true }); }
   }
   if (open && N.length) _gh.newsSeen = true; else if (_gh.newsSeen && !open) { _gh.newsSeen = false; gardenNewNews.read = true; gardenNewNews.list = []; const d = el.querySelector('.vm-dot'); if (d) d.remove(); }
