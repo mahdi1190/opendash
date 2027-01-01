@@ -1,6 +1,6 @@
 /* ============================================================
    CLICK WHAT YOU WANT. What you can use from where you stand has a very faint line round it; what the pointer is on has a clear one, and a small label says what a
-   click does. Left click does it. Right click (without turning the camera) lists everything else it offers. Bare ground does nothing: you walk with the keys.
+   click does. Left click does it. Right click (without turning the camera) lists everything else it offers. Bare ground: you walk there. What is further off: you go to it first (94-garden-zz-9z-far.js).
      The rows     come from gartActNearby (94-garden-zz-7act-1core.js), so anything that adds a row there can be clicked with nothing more to do. Which model a row is about,
                   what is under the pointer and the line round it are V.thingOf, V.hitThing and V.light (src/vale3d/83-glow.js).
      The rest     plants, creatures, water, land for sale: what gardenWorldPick says is under the pointer, when it is within reach.
@@ -60,7 +60,7 @@ function gardenPropActRows(px, py, rows) {
 const _gtoRow = (key, words, cur, run, o) => Object.assign({ key, rows: [{ key, act: key, now: 1, words, run: () => { run(); return true; } }], cur }, o);
 /** The one of a thing's rows a click does: the engine's best, and of a long seat's places the one nearest the pointer. */
 function _gtoBest(g, at) { const a = g.rows[0]; if (!at || !a || !a.seated) return a; let b = a, bd = 1e9; for (const r of g.rows) if (r.act === a.act && r.seated) { const p = r.stand || r, d = Math.hypot(p.x - at.x, p.y - at.y); if (d < bd) { bd = d; b = r; } } return b; }
-function _gtoLook(cx, cy) {
+function _gtoLook(cx, cy) { _gto.hit = null;
   const V = _gtoV(), b = _gw.box.getBoundingClientRect(), sx = cx - b.left, sy = cy - b.top, ev = { clientX: cx, clientY: cy, target: GardenNative.scene && GardenNative.scene() ? GardenNative.scene().game.canvas : null }, m = gardenHere(), at = _gwPointAt(ev);
   const me = V && V.live.me ? V.bodyThing('me', V.live.me, .3, 1.42) : null, onMe = () => (me ? V.hitThing([me], sx, sy, GTO.slack) : at && _gtoFar(at.x, at.y) < .8);
   if (typeof _gpx !== 'undefined' && _gpx.hold) { const n = _gpx.hold.K.name, run = _gw.keys.has('shift') && _gw.keys.size > 1; return _gtoRow('hands', run ? 'Throw ' + n : 'Put down ' + n, 'hand', () => gardenPhysHandsE(), { rows: gardenPhysRing().sort((p, q) => (run ? 0 : (p.key === 'phput' ? -1 : 1) - (q.key === 'phput' ? -1 : 1))) }); }
@@ -72,7 +72,7 @@ function _gtoLook(cx, cy) {
   const G = _gto.groups; let g = null;
   if (V) { const t = V.hitThing(G.filter(q => q.th && q.key !== 'water').map(q => q.th), sx, sy, GTO.slack); if (t) g = G.find(q => q.th === t); }
   else if (at) { let bd = .95; for (const q of G) { const r = q.rows[0], d = Math.min(Math.hypot(r.x - at.x, r.y - at.y), Math.hypot(r.x - at.x, r.y - .9 - at.y)); if (d < bd) { bd = d; g = q; } } }
-  const hit = V ? V.pick(sx, sy, V.actorBoxes()) : null, body = hit && /^(folk|friend|pet|sprite)$/.test(hit.kind);
+  const hit = _gto.hit = V ? V.pick(sx, sy, V.actorBoxes()) : null, body = hit && /^(folk|friend|pet|sprite)$/.test(hit.kind);
   // a door answers for the whole front of its house
   if (V && (!g || g.th.kind === 'tree' || g.th.kind === 'spot') && hit && !body && hit.kind !== 'ground') { const big = hit.item && hit.item.box, L = G.filter(q => q.door && (q.rows.some(r => r.src === hit.id) || big && q.th.box.min.x < big.max.x + .3 && q.th.box.max.x > big.min.x - .3 && q.th.box.min.z < big.max.z + .3 && q.th.box.max.z > big.min.z - .3)); if (L.length) g = L[0]; }
   if (V && !g && !body && V.lotUnder) { const L = G.filter(q => q.door && q.th.lot); if (L.length) { const lot = V.lotUnder(sx, sy, L.map(q => q.th.lot)); g = L.find(q => q.th.lot === lot) || null; } }
@@ -129,10 +129,10 @@ function _gtoSee(force) {
   const now = performance.now(), busy = _gtoShut() || gardenTouchOff() || typeof gardenCamBusy === 'function' && gardenCamBusy() || typeof _gwFishBusy === 'function' && _gwFishBusy() || _gtoTold() || _gto.menu || _gtoMode();
   if (busy || !_gto.on && !force) { _gto.hot = null; return; } if (!force && _gto.press) return;
   const C = _gw.cam || {}, cam = (C.cam || '') + Math.round((C.x || 0) / 4) + ',' + Math.round((C.y || 0) / 4); if (!force && (now - _gto.looked < 60 || now - _gto.looked < 220 && _gto.seen === _gto.moved && cam === _gto.cam)) return;
-  _gto.looked = now; _gto.seen = _gto.moved; _gto.cam = cam; let h = null; try { h = _gtoLook(_gto.x, _gto.y); } catch (e) { if (!_gto.bad2) { _gto.bad2 = 1; console.error('[garden touch]', e); } } if (h && !h.rows.length) h = null; _gto.hot = h;
+  _gto.looked = now; _gto.seen = _gto.moved; _gto.cam = cam; let h = null; try { h = _gtoLook(_gto.x, _gto.y); if (!h || !h.rows.length) h = gardenFarLook(_gto.x, _gto.y, force); } catch (e) { if (!_gto.bad2) { _gto.bad2 = 1; console.error('[garden touch]', e); } } if (h && !h.rows.length) h = null; _gto.hot = h;
 }
 function gardenTouchFrame() {
-  const box = _gw && _gw.box; if (!box) return; _gtoSee(false); const h = _gto.hot, V = _gtoV(), k = _gto.tab && !_gtoShut() && !_gto.menu ? _gto.tab : null, use = h || k;
+  const box = _gw && _gw.box; if (!box) return; gardenFarFrame(); _gtoSee(false); const e0 = _gto.hot && _gto.hot.far && performance.now() - _fgo.rested > 1800 ? gardenEnterRow() : null, h = e0 ? null : _gto.hot, V = _gtoV(), k = _gto.tab && !_gtoShut() && !_gto.menu ? _gto.tab : null, use = h || k;
   if (V) V.light(_gto.menu ? _gto.lit && _gto.lit.th || null : use && use.th || null, _gtoShut() || gardenTouchOff() || _ga.cur && _ga.cur.doing || typeof _gwFishBusy === 'function' && _gwFishBusy() || _gtoMode() ? null : _gto.near.filter(t => !use || t !== use.th && !(use.th && t.key === use.th.key)));
   if (!gardenTouchOff() || typeof gardenBuildOn === 'function' && gardenBuildOn()) { const cur = h && h.cur || ''; if (_gto.cur !== cur) { _gto.cur = cur; if (!gardenTouchOff()) gameCursor(box, cur); } }
   { const p = h && h.plant && !_gh.bubble ? h.plant : ''; if (p || _gto.card) gardenHoverCard({ clientX: _gto.x, clientY: _gto.y }, gardenHere(), p); _gto.card = p; } { const s = h && h.spot || null; if (s) gardenSpotMark(s); else if (_gto.spot && !_gh.bubble) gardenSpotMark(null); _gto.spot = s; }
@@ -158,7 +158,7 @@ function _gtoTold() { const T = typeof _wd !== 'undefined' && _wd.talk; return !
 /** While somebody talks to you: is the pointer on something else that can be used? (Then a click does that. On the one who talks, or on nothing, it is the next line.) */
 function _gtoElse(T) { if (_gtoTold()) return false; _gto.press = null; _gtoSee(true); const r = gardenHoverRow(); if (!r) return false; const a = T.o && T.o.at; return !(a && Number.isFinite(r.x) && Math.hypot(r.x - a.x, (r.y - a.y) * .8) < .9); }
 /** Do the first of a thing's rows, or this one. */
-function _gtoDo(row) { if (!row) return; if (_gh.bubble) gardenBubbleClose(); _gto.tab = null; try { if (row.now) row.run(); else gartActRun(row.act, row); } catch (e) { console.error('[garden touch]', row.key, e); } }
+function _gtoDo(row) { if (!row) return; if (_gh.bubble) gardenBubbleClose(); _gto.tab = null; _fgo.go = null; if (row._far) { gardenFarGo(row); return; } try { if (row.now) row.run(); else gartActRun(row.act, row); } catch (e) { console.error('[garden touch]', row.key, e); } }
 const _gtoKey = { key: 'e', click: true, repeat: false, preventDefault() { } };
 /** The left button or a finger goes down on the world. True: it is taken. */
 function gardenTouchDown(ev) {
@@ -183,7 +183,7 @@ function gardenTouchMove(ev) {
 /** The button came up. True: it is taken. */
 function gardenTouchUp(ev) {
   const P = _gto.press; if (!P) return false; _gto.press = null; clearTimeout(P.t); if (P.kind === 'farm') { gardenFarmRelease(); return true; } if (P.kind === 'fish') { _gwFishRelease(); return true; } if (P.kind === 'use') { gardenUse(false); return true; } if (P.kind === 'dig') { gardenDigKey(_gtoKey, false); return true; }
-  if (ev && !P.gone && P.h) _gtoDo(P.h.rows[0]); if (P.touch) _gto.hot = null; _gto.looked = 0; return true;
+  if (ev && !P.gone) { if (P.h) _gtoDo(P.h.rows[0]); else if (!P.touch) gardenFarGround(ev); } if (P.touch) _gto.hot = null; _gto.looked = 0; return true;
 }
 /** Let go of everything (another finger, another window). */
 function gardenTouchDrop() { gardenTouchUp(null); _gto.hot = null; _gto.on = false; }
