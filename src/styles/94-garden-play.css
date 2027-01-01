@@ -105,6 +105,7 @@ html.gp-away .gd-pet.is-me, html.gp-seeking .gd-pet.is-me, html.gp-away .gd-pet-
 .gp-potrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; } .gp-slots { display: flex; gap: 6px; }
 .gp-slotb { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; border: 2px dashed var(--border, rgba(0,0,0,.2)); background: transparent; color: inherit; }
 .gp-slotb.is-full { border-style: solid; border-color: #c88a4c; cursor: pointer; background: color-mix(in srgb, #c88a4c 14%, transparent); }
+.gp-slotb.is-theirs { border-color: #4f8fb8; cursor: default; background: color-mix(in srgb, #4f8fb8 16%, transparent); opacity: 1; }
 .gp-stir { max-width: 240px; margin: 0 auto; border-radius: 50%; }
 .gp-served { text-align: center; } .gp-served h3 { margin: 6px 0 2px; }
 .gp-dishes { display: grid; gap: 6px; } .gp-dish { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, #c88a4c 10%, transparent); } .gp-dish .gp-t { flex: 1 1 180px; }

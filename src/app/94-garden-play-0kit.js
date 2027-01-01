@@ -117,6 +117,7 @@ function gpBest(key, v, low) { const b = gpGet('best.' + key); if (v != null && 
  * current page connected; a real group/list/page change still uses the pager. */
 function _gpPlayCardPatch(b, r, selected) {
   let st = ''; try { st = r.status ? r.status() : ''; } catch (e) { st = ''; }
+  if (r.both && gpbWith(r.id)) st = `${gpbWith(r.id)} is at it now: come and join`;
   let fresh = false; try { fresh = !!(r.fresh && r.fresh()); } catch (e) { /* no */ }
   const active = r.group === 'world' && selected === r.id, cls = 'gp-card' + (fresh ? ' is-fresh' : '') + (active ? ' is-selected' : '');
   const fair = _gpAtFair(r) ? gardenFairPlayCard(r) : null;
@@ -190,8 +191,8 @@ function gardenPlayOpen(id) {
 }
 function gardenPlayBubble(d, items) {
   const r = _gpRows.find(x => x.id === (d.def.effect && d.def.effect.game)); if (!r) return;
-  items.unshift({ ic: r.icon, label: r.verb || r.name, cls: 'is-go', run: () => { gardenBubbleClose(); gardenPlayOpen(r.id); } });
-  if (r.bubble) r.bubble(d, items);
+  items.unshift({ ic: r.icon, label: (typeof r.verb === 'function' ? r.verb() : r.verb) || r.name, cls: 'is-go', run: () => { gardenBubbleClose(); gardenPlayOpen(r.id); } });
+  if (r.bubble && !gpVisiting()) r.bubble(d, items);
 }
 function _gpTidy() {
   const today = _gdToday(); if (_gp.tidied === today) return; _gp.tidied = today;

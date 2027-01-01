@@ -66,6 +66,7 @@ function gardenVisitDecorBubble(d, m, items) {
   const def = d.def;
   if (def.effect && def.effect.kind === 'sit') items.push({ ic: 'armchair', label: 'Sit down', cls: 'is-go', run: () => _glvSit(d) });
   if (def.effect && def.effect.kind === 'show') items.push({ ic: 'eye', label: `What ${_gdvFirst()} shows`, run: () => gardenPopupOpen('visit') });
+  if (def.effect && def.effect.kind === 'play' && coLinked() && typeof gardenPlayBubble === 'function' && gardenPlayBoth(def.effect.game)) gardenPlayBubble(d, items);   // (4.2) one pot for both: 94-garden-play-0both.js
   if (d.pend || !gardenVisitMay('move', d)) return;
   if (def.rot) items.push({ ic: 'rotate-cw', label: 'Turn', run: () => _ghDoTo(d.uid, gardenRotateDecor(d.uid)) });
   if (def.v > 1) items.push({ ic: 'palette', label: 'Restyle', run: () => _ghDoTo(d.uid, gardenStyleDecor(d.uid)) });
