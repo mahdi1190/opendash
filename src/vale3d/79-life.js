@@ -28,7 +28,7 @@ function* sides(q, m) {
 VB.sides = sides;
 VB.frames.push(function talking(dt, t) {
   const T = typeof _wd !== 'undefined' && _wd.talk && _wd.talk.el.isConnected ? _wd.talk : null; if (tk && tk.T !== T) { if (tk.a) V.express(tk.a, null); V.express(LV.me, null); if (tk.cam) V.shotEnd(.8); document.documentElement.classList.remove('v3-talk'); tk = null; } if (!T || !LV.me) return;
-  if (!tk) { const at = T.o.at || { x: _gw.px, y: _gw.py }, a = T.o.name ? whoIsBy(at.x, at.y) : null; tk = { T, a, text: '', until: 0, cam: false, t0: t }; }
+  if (!tk) { const at = T.o.at || { x: _gw.px, y: _gw.py }, st3 = T.o.who && V.street3 && V.street3.on && V.street3.M.get(T.o.who), a = T.o.name ? st3 && st3.a || whoIsBy(at.x, at.y) : null; tk = { T, a, text: '', until: 0, cam: false, t0: t }; }
   const off = LV.me.s.speed > .5; if (off && tk.cam) { V.shotEnd(.6); tk.cam = false; document.documentElement.classList.remove('v3-talk'); }   // (you walk on, still talking: the picture goes with you)
   // once both of them have stopped moving (they step over to you first), and again if either has shifted since the picture was chosen
   if (tk.a && tk.a.root.parent && !tk.look && !off && !(VB.lensT > tk.t0) && !VB.calm() && !VB.holding()) { const p = tk.a.root.position, m = LV.me.root.position, was = tk.seen || (tk.seen = { p: p.clone(), m: m.clone(), t }); if (was.p.distanceTo(p) + was.m.distanceTo(m) > .02) { was.p.copy(p); was.m.copy(m); was.t = t; } else if (t - was.t > .16 && (!tk.from || tk.from[0].distanceTo(p) + tk.from[1].distanceTo(m) > .45)) { tk.from = [p.clone(), m.clone()]; tk.look = sides(p, m); } }

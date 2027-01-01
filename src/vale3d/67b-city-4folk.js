@@ -72,7 +72,7 @@ const faceOf = (a) => { const E = V.WD, j = a.J.head; SZ.set(0, E ? E.CY : .2, 0
 /** What it costs to look at a face from the side a: nothing from before it to a little past the side of it, much from behind. */
 const backOf = (h, a) => { const q = Math.abs(Math.atan2(Math.sin(a - h[4]), Math.cos(a - h[4]))); return Math.max(0, q - .9) * 2.4; };
 /** Where the words stand: the upper edge of the talk's card in the picture, -1 the lower edge of the picture, 1 the upper. */
-const cardTop = () => { const T = typeof _wd !== 'undefined' && _wd.talk, c = S.r && S.r.domElement; if (!T || !T.el || !c) return -.5; const b = T.el.getBoundingClientRect(), o = c.getBoundingClientRect(); return b.height && o.height ? clamp(1 - (b.top - o.top) / o.height * 2, -1, .3) : -.5; };
+const cardTop = () => { const T = typeof _wd !== 'undefined' && _wd.talk, c = S.r && S.r.domElement; if (!T || !T.el || !c) return -.5; if (T.el.classList.contains('tkw')) return -.62;   /* (no card: the words stand by the heads) */ const b = T.el.getBoundingClientRect(), o = c.getBoundingClientRect(); return b.height && o.height ? clamp(1 - (b.top - o.top) / o.height * 2, -1, .3) : -.5; };
 /** Everything that could stand before a face: things, gadgets, the game, the creature, whoever else is there (but: the faces you want to see). [x, z, half its width, half its depth, cos, sin, from, to] */
 const bodies = (R, but) => {
   const P = R.P, L = []; for (const i of P.items) { const T = C.THINGS[i.t]; if (!T || T.wall || T.hang || T.flat || !T.size) continue; const at = C.place(P, i), y = at.y || 0; if (y + T.size[2] > .7) L.push([at.x, at.z, T.size[0] / 2 + .06, T.size[1] / 2 + .05, Math.cos(at.ry || 0), Math.sin(at.ry || 0), y, y + T.size[2]]); }
