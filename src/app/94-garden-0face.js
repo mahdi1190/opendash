@@ -45,6 +45,13 @@ function faceFly(el, from, to, o) {
   o = o || {}; if (!from || !to || _faceCalm()) { if (o.done) o.done(); return; } const n = o.n || 1, z = o.size || Math.min(from.width, 90), x0 = from.left + from.width / 2 - z / 2, y0 = from.top + from.height / 2 - z / 2, dx = to.left + to.width / 2 - z / 2 - x0, dy = to.top + to.height / 2 - z / 2 - y0; let left = n;
   for (let i = 0; i < n; i++) { const e = i ? el.cloneNode(true) : el, k = i - (n - 1) / 2, bow = -Math.min(160, 50 + Math.abs(dx) * .16) + k * 12; e.classList.add('vf-fly'); Object.assign(e.style, { left: x0 + 'px', top: y0 + 'px', width: z + 'px', height: z + 'px' }); document.body.appendChild(e); const a = e.animate([{ transform: 'translate(0,0) scale(1)', offset: 0 }, { transform: `translate(${dx * .5 + k * 14}px, ${dy * .5 + bow}px) scale(${o.mid || 1.12})`, offset: .5, easing: 'cubic-bezier(.4,0,.8,.6)' }, { transform: `translate(${dx}px, ${dy}px) scale(${o.end || .6})`, offset: 1 }], { duration: o.ms || 430, delay: i * 46, fill: 'both', easing: 'cubic-bezier(.2,.4,.5,1)' }); a.onfinish = a.oncancel = () => { e.remove(); if (--left === 0 && o.done) o.done(); }; }
 }
+/** A pad for a window of the kit: asked once a picture by the window that is open. {step: [dx, dy] | null (stick or cross, again while it is held), down: [names], up: [names]}; names: a b x y lb rb. What is held as the window opens counts only once it has been let go. */
+const _FACE_PAD = ['a', 'b', 'x', 'y', 'lb', 'rb'], _facePadNo = Object.freeze({ step: null, down: [], up: [] });
+function facePad(st) {
+  let p = null; try { for (const q of navigator.getGamepads()) if (q && q.connected) { p = q; break; } } catch (e) { return _facePadNo; } if (!p) return _facePadNo; const t = performance.now(), on = (i) => !!(p.buttons[i] && p.buttons[i].pressed), ax = (i) => Math.abs(p.axes[i] || 0) > .5 ? Math.sign(p.axes[i]) : 0, was = st.was, now = _FACE_PAD.map((_, i) => on(i)); st.was = now; if (!was) return _facePadNo;
+  let dx = on(14) ? -1 : on(15) ? 1 : ax(0), dy = on(12) ? -1 : on(13) ? 1 : ax(1), step = null; if (dx && dy) dy = 0; const k = dx + ',' + dy; if (k !== st.k) { st.k = k; st.t = t + 380; if (dx || dy) step = [dx, dy]; } else if ((dx || dy) && t > st.t) { st.t = t + 120; step = [dx, dy]; }
+  return { step, down: _FACE_PAD.filter((_, i) => now[i] && !was[i]), up: _FACE_PAD.filter((_, i) => !now[i] && was[i]) };
+}
 /** The one measure of the kit (--fu) for a window of w by h. */
 const faceUnit = (w, h) => Math.max(11.5, Math.min(w * .0102 + 3.2, h * .015 + 4, 46));
 /** The browser makes itself a tool for each new kind of thing it paints, the first time it paints it: with all of this kit at once that stopped the garden for a whole second as the first shop opened.
