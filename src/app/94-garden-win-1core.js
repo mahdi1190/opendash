@@ -57,6 +57,7 @@ coOn('win', { ok: (k, q, w) => { const r = q.o === 'set' && q.n >= 0 && q.n <= 1
 const _gwnNames = (out) => { const L = []; for (const w of out.with) { const A = _gll.actors.get(w); if (A && A.n) L.push(String(A.n).split(/\s+/)[0]); } return L.length ? L.slice(0, 3).join(' and ') : 'a friend'; };
 /** What a prize is for, in a few words: where you find it now. */
 function gardenPrizeUse(r) { return r.item.startsWith('decor:') ? 'In your bag, to set out' : r.item.startsWith('look:') ? 'To carry: Garden menu, Looks' : r.item.startsWith('emote:') ? 'To do: among your moves' : 'To wear: in your wardrobe'; }
+const gardenPrizeVerb = (r) => (r.item.startsWith('decor:') ? 'Set it out' : r.item.startsWith('look:') ? 'Carry it' : r.item.startsWith('emote:') ? 'Do it' : 'Put it on');
 /** Use it now: set it out, take it in your hand, put it on. */
 function gardenPrizeTry(r) { const i = r.item.indexOf(':'), k = r.item.slice(0, i), id = r.item.slice(i + 1); if (k === 'decor') return gardenHas(r.item) > 0 && gardenB2Hold(r.item); if (k === 'look') return gardenLookWear(gardenLookDef(id).kind, gardenLookWorn('held') === id ? '' : id).ok; if (k === 'emote') { _peUsed(id); gartEmoteRun(id); return true; } gardenCraftWearToggle({ make: { wear: [k, id] } }); return true; }
 /** The thing itself, turning in the light: a canvas that plays what the 3D garden has drawn of it (src/vale3d/57g-win.js). */
@@ -79,6 +80,6 @@ function _gwnHide() { clearTimeout(_gwn.t); const e = _gwn.el; _gwn.el = null; i
 /** By itself: over whatever is on, in nobody's way (only its own two buttons take a click), gone after a while. */
 function _gwnShow(out) {
   if (!out.coins && !out.prizes.length) return; _gwnHide(); const e = _gwn.el = gpEl('div', 'gwin-pop'), r = out.prizes[out.prizes.length - 1]; e.append(gardenWinCard(out));
-  if (r) { const q = gpEl('div', 'gwin-do'), go = gpEl('button', '', r.item.startsWith('decor:') ? 'Set it out' : r.item.startsWith('look:') ? 'Carry it' : r.item.startsWith('emote:') ? 'Do it' : 'Put it on'), no = gpEl('button', '', 'Later'); go.type = no.type = 'button'; go.onclick = () => { _gwnHide(); try { gardenPrizeTry(r); } catch (err) { console.error('[prizes]', err); } }; no.onclick = _gwnHide; q.append(go, no); e.append(q); for (const t of ['pointerdown', 'click']) q.addEventListener(t, (ev) => ev.stopPropagation()); }
+  if (r) { const q = gpEl('div', 'gwin-do'), go = gpEl('button', '', gardenPrizeVerb(r)), no = gpEl('button', '', 'Later'); go.type = no.type = 'button'; go.onclick = () => { _gwnHide(); try { gardenPrizeTry(r); } catch (err) { console.error('[prizes]', err); } }; no.onclick = _gwnHide; q.append(go, no); e.append(q); for (const t of ['pointerdown', 'click']) q.addEventListener(t, (ev) => ev.stopPropagation()); }
   (document.fullscreenElement || document.body).append(e); requestAnimationFrame(() => e.classList.add('is-on')); gardenSfx(r ? 'unwrap' : 'coin'); _gwn.t = setTimeout(() => { if (_gwn.el === e) _gwnHide(); }, r ? 12000 : 4500);
 }
