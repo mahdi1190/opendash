@@ -13,6 +13,7 @@
   --fu: clamp(14px, min(.94vw + 4px, 1.5vh + 4px), 46px);     /* THE measure: 16 at 1280 x 800, 20 at 1920 x 1080, 40 at 4K. All sizes of the kit are in it */
   --f-ease: cubic-bezier(.2, .85, .25, 1);
 }
+:is(.gd-page, .modal.gd-popup, .gwin-pop, .us-root) { font-synthesis-weight: none; }   /* (the signs' letters have one weight: never a thickened copy of it) */
 /* ---------- the enamel plate: a name, a window's head, the ground of a whole side ---------- */
 .vf-enamel {
   --e: var(--f-navy); --e-lo: var(--f-navy-lo); --e-hi: var(--f-navy-hi);

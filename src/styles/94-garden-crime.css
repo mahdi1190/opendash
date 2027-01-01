@@ -1,6 +1,6 @@
 /* THE CITY AFTER DARK: things you do with your hands in a case, and the line about whoever you follow. Paper and ink as in 94-garden-zz-story.css. */
 .cr-hands { position: absolute; inset: 0; z-index: 6; cursor: default; color: #f6ecd2; font-size: clamp(16px, .4vw + 13px, 24px); }
-.cr-title { position: absolute; top: clamp(36px, 8.4vh, 104px); left: 50%; transform: translateX(-50%); margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: 1.12em; text-shadow: 0 1px 8px #000, 0 0 2px #000; white-space: nowrap; }
+.cr-title { position: absolute; top: clamp(36px, 8.4vh, 104px); left: 50%; transform: translateX(-50%); margin: 0; font-family: var(--f-sign); font-size: 1.12em; text-shadow: 0 1px 8px #000, 0 0 2px #000; white-space: nowrap; }
 .cr-say { position: absolute; left: 50%; bottom: clamp(104px, 18.500vh, 212px); transform: translateX(-50%); width: max-content; max-width: min(40em, 90vw); margin: 0; padding: .6em 1em; text-align: center; line-height: 1.42; background: rgb(20 14 10 / .8); border-radius: 12px; text-wrap: pretty; }
 .cr-row { position: absolute; left: 50%; bottom: clamp(40px, 9vh, 116px); transform: translateX(-50%); display: flex; gap: 14px; align-items: center; white-space: nowrap; }
 .cr-count { font-size: .84em; opacity: .92; text-shadow: 0 1px 5px #000; font-variant-numeric: tabular-nums; }

@@ -3,7 +3,7 @@
   background: rgba(28, 21, 15, .86); color: #eadfc6; font-size: 13px; line-height: 1.35; box-shadow: 0 0 0 1px rgba(216, 190, 140, .22), 0 8px 24px rgba(0, 0, 0, .35); display: grid; gap: 7px; justify-items: center; }
 .vn-hud[data-ph='pick'], .vn-hud[data-ph='open'], .vn-hud[data-ph='end'] { padding: 13px 20px 14px; gap: 10px; }
 .vn-top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.vn-top b { font-family: var(--font-serif, Georgia, serif); font-size: 18px; font-weight: 600; color: #f4e8cc; }
+.vn-top b { font-family: var(--f-text); font-size: 18px; font-weight: 600; color: #f4e8cc; }
 .vn-top span { color: #bfae8c; }
 .vn-who { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
 .vn-p { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 4px; color: #d2c4a4; }
@@ -31,7 +31,7 @@
 .gd-stagebox.gd-native-indoor > .gtt-dim.gtt-dim.gtt-dim { display: block !important; z-index: 44; }
 .gd-stagebox.gd-native-indoor > .gtt-pill.gtt-pill.gtt-pill { display: block !important; z-index: 45; }
 .ev-hud .ev-did { opacity: .62; }
-.ev-ten { position: absolute; left: 50%; bottom: calc(100% + 26vh); transform: translateX(-50%); font: 600 clamp(72px, 13vh, 150px)/1 var(--font-display, Georgia, serif); color: #fff3d2; text-shadow: 0 2px 26px rgba(20, 14, 6, .75), 0 0 2px rgba(20, 14, 6, .9); pointer-events: none; }
+.ev-ten { position: absolute; left: 50%; bottom: calc(100% + 26vh); transform: translateX(-50%); font: 400 clamp(72px, 13vh, 150px)/1 var(--f-sign); color: #fff3d2; text-shadow: 0 2px 26px rgba(20, 14, 6, .75), 0 0 2px rgba(20, 14, 6, .9); pointer-events: none; }
 /* While you play, the tools are put away: the strip has the bottom of the picture. An evening leaves them where they are and sits above. */
 .gd-stagebox:has(> .vn-hud:not(.ev-hud)) .gd-hotbar { opacity: 0 !important; pointer-events: none !important; }
 .ev-hud.ev-hud { bottom: 96px; }

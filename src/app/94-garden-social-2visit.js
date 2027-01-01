@@ -528,6 +528,10 @@ function _gsvFillTab(body) {
   body.textContent = '';
   const d = gardenSocialView();
   const friends = _gscFriendList();
+  // friends' gardens first: that is what the page is opened for
+  const gal = _gsvSec("Friends' gardens", 'sprout');
+  gal.appendChild(_gsvGallery({ crop: 'wide' }));
+  body.appendChild(gal);
   // visits to your garden
   const inbox = _gsvSec('Visits to your garden', 'footprints');
   if (!d) inbox.appendChild(_gsvEl('p', 'muted gsv-small', _gsc.err ? 'Could not load just now.' : 'Loading…'));
@@ -555,7 +559,7 @@ function _gsvFillTab(body) {
     }
     inbox.appendChild(ul);
   }
-  body.appendChild(inbox);
+  if (friends.length || (d && d.inbox.length)) body.appendChild(inbox);   // (no friends yet: nothing to tell, the gallery says how to add one)
   // your guestbook
   const book = _gsvSec('Your guestbook', 'feather');
   if (d && d.book.length) {
@@ -576,11 +580,7 @@ function _gsvFillTab(body) {
     const hidden = d.book.filter(a => a.hid).length;
     if (hidden) book.appendChild(_gsvEl('p', 'muted gsv-small', `${hidden} hidden ${hidden === 1 ? 'line' : 'lines'}.`));
   } else book.appendChild(_gsvEl('p', 'muted gsv-small', 'No signatures yet. Friends who visit can leave you a line here.'));
-  body.appendChild(book);
-  // friends' gardens
-  const gal = _gsvSec("Friends' gardens", 'sprout');
-  gal.appendChild(_gsvGallery({ crop: 'wide' }));
-  body.appendChild(gal);
+  if (d && d.book.length) body.appendChild(book);
   // who sees yours
   if (friends.length) body.appendChild(_gsvSharing(friends, d));
   const mm = document.getElementById('main'); if (mm && y != null) mm.scrollTop = y;
