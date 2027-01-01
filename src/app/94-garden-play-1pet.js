@@ -106,24 +106,25 @@ function _gpAwayMark(on) {
   _gpAw.S = gardenWorldAdd({ id: 'gp-away', x: p.x, y: p.y, svg: _gpAwaySvg(), still: true, hit: 0.8, hitUp: 14, label: `${pet ? pet.name : 'Your pet'} is away`, cursor: 'hand', onClick: () => _gpAwayBubble() });
 }
 function _gpHoursWord(ms) { const h = Math.max(0, ms) / 3600000; return h < 1 ? 'less than an hour' : h < 1.5 ? 'about an hour' : `about ${Math.round(h)} hours`; }
-function gpCardSvg(placeId, n, look, w) {
+function gpCardSvg(placeId, n, look, w, pal) {
   const p = _GP_PLACE.get(placeId); if (!p) return '';
-  const uid = 'gpc' + placeId + n, peta = look ? petSvg(look, { size: 90, pose: n === 2 ? 'walk' : 'sit', mood: { eyes: n === 1 ? 'open' : 'happy', mouth: 'smile' } }).replace('<svg ', `<svg x="${n === 1 ? 26 : 200}" y="${n === 2 ? 108 : 104}" `) : '';
-  return `<svg class="gp-card-art" viewBox="0 0 320 200" width="${w || 320}" role="img" aria-label="${escAttr(p.name)}"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient></defs><rect width="320" height="200" fill="url(#${uid})"/>${p.art}${peta}</svg>`;
+  const uid = 'gpc' + placeId + n, peta = look ? petSvg(look, { size: 90, pose: n === 2 ? 'walk' : 'sit', mood: { eyes: n === 1 ? 'open' : 'happy', mouth: 'smile' } }).replace('<svg ', `<svg x="${n === 1 ? 26 : 200}" y="${n === 2 ? 108 : 104}" `) : '', palA = pal ? petSvg(pal, { size: 84, pose: 'sit', mood: { eyes: 'happy', mouth: 'smile' } }).replace('<svg ', `<svg x="${n === 1 ? 108 : 122}" y="110" `) : '';
+  return `<svg class="gp-card-art" viewBox="0 0 320 200" width="${w || 320}" role="img" aria-label="${escAttr(p.name)}"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient></defs><rect width="320" height="200" fill="url(#${uid})"/>${p.art}${palA}${peta}</svg>`;
 }
 function _gpPickPlace(kind, seed) {
   const pool = kind === 'dish' ? GP_PLACES : GP_PLACES.filter(p => p.for === kind), seen = (p) => [0, 1, 2].filter(i => gpGet(`pc.${p.id}.${i}`)).length;
   const min = Math.min(...pool.map(seen)), low = pool.filter(p => seen(p) === min);
   return low[gardenHash(seed) % low.length];
 }
-function gpJourneyStart(item) {
+/** o: { seed, kinds, pal: { n, look } } two pets go together: the same place, the same card, home at the same time */
+function gpJourneyStart(item, o) {
   const pet = gpPet(), kind = _gpLunchKind(item);
   if (!pet || !kind || gardenHas(item) < 1 || gpJourney()) return false;
-  const now = _gdNow(), seed = 'gpj|' + now, place = _gpPickPlace(kind, seed), seen = [0, 1, 2].filter(i => !gpGet(`pc.${place.id}.${i}`));
+  const now = _gdNow(), seed = 'gpj|' + (o ? o.seed : now), pool = o && GP_PLACES.filter(p => o.kinds.includes('dish') || o.kinds.includes(p.for)), place = o ? pool[gardenHash(seed) % pool.length] : _gpPickPlace(kind, seed), seen = o ? [] : [0, 1, 2].filter(i => !gpGet(`pc.${place.id}.${i}`));
   const n = seen.length ? seen[gardenHash(seed + 'n') % seen.length] : gardenHash(seed + 'n') % 3;
-  const hours = 2 + gardenHash(seed + 'h') % 5;
+  const hours = o ? 1 + gardenHash(seed + 'h') % 3 : 2 + gardenHash(seed + 'h') % 5;   // (in company the road is shorter)
   _gdLed('pl', { i: { [item]: -1 }, n: 1 });
-  gpSet('jr', { at: now, back: now + hours * 3600000, place: place.id, n, lunch: item, sp: pet.look.species });
+  gpSet('jr', { at: now, back: now + hours * 3600000, place: place.id, n, lunch: item, sp: pet.look.species, ...(o ? { seed: o.seed, pal: o.pal } : {}) });
   _gpSyncAway();
   return true;
 }
@@ -138,27 +139,43 @@ function gpJourneyHome() {
   const j = gpJourney(); if (!j || _gdNow() < j.back) return false;
   const p = _GP_PLACE.get(j.place), first = !gpGet(`sv.${j.place}`), items = {};
   if (first && p) { items['decor:play-sv-' + j.place] = 1; gpSet(`sv.${j.place}`, _gdToday()); }
-  else items.ptreat = 1;
+  else items.ptreat = j.pal ? 2 : 1;
+  if (j.pal) gpSet(`pp.${j.place}.${j.n}`, j.pal.look || null);
   gpSet(`pc.${j.place}.${j.n}`, _gdToday());
   gpSet('new', { place: j.place, n: j.n, sv: first }); gpSet('jr', null);
   _gdLed('pl', { i: items, x: 3, n: 1 }); _gdSave();
   try { if (typeof petBondGive === 'function') petBondGive('play'); } catch (e) { /* fine */ }
   _gpSyncAway();
   const pet = gpPet();
-  if (pet) gpNote(`${pet.name} is home, with a postcard. It is under Play.`);
+  if (pet) gpNote(j.pal ? `${pet.name} is home from its journey with ${j.pal.n}’s pet, with a postcard of the two of them. It is under Play.` : `${pet.name} is home, with a postcard. It is under Play.`);
+  if (j.pal) gpWin('deed-journey', { good: 1, with: 1, round: 'jr' + j.seed });
   return true;
 }
 function _gpPostcard(el, placeId, n, o) {
   o = o || {};
   const p = _GP_PLACE.get(placeId), pet = gpPet(); if (!p) return;
   const c = gpEl('div', 'gp-postcard');
-  c.innerHTML = gpCardSvg(placeId, n, pet ? pet.look : null, o.w || 340);
+  c.innerHTML = gpCardSvg(placeId, n, pet ? pet.look : null, o.w || 340, gpGet(`pp.${placeId}.${n}`));
   const back = gpEl('div', 'gp-card-back');
   back.appendChild(gpEl('b', '', p.name));
   back.appendChild(gpEl('p', '', p.notes[n]));
   back.appendChild(gpEl('span', 'gp-sign', pet ? `Love, ${pet.name}` : 'Love, your pet'));
   c.appendChild(back); el.appendChild(c);
 }
+/* ---------- two pets on one journey ----------
+   Row: journey.l<slot>  the lunch that is packed (v), and a number of its own (n). When two are packed both pets go: where to comes from the two numbers, so both send the same card. */
+const _gpjt = { done: '' };
+const _gpjMine = () => gpbGet('journey.l' + gpbMe());
+const _gpjOff = () => gpbDel('journey.l' + gpbMe());
+function _gpjPack(item) { gpbSet('journey.l' + gpbMe(), 1 + Math.floor(Math.random() * 999998), item, 600); _gpjGo(); }
+function _gpjGo() {
+  const me = gpbMe(), L = gpbRows('journey.l').map(([k, r]) => ({ w: Number(k), n: r.n, item: r.v })).filter(q => _gpLunchKind(q.item)).sort((a, b) => a.w - b.w), mine = L.find(q => q.w === me), his = L.find(q => q.w !== me); if (!mine || !his || gpJourney()) return;
+  const two = [mine, his].sort((a, b) => a.w - b.w), seed = two.map(q => q.n).join('-'); if (_gpjt.done === seed) return; _gpjt.done = seed; const A = _gll.actors.get(his.w), n = gpbName(his.w);
+  let look = null; try { look = A && A.pet ? _gllPetLook(A.pet, _gllFriendView(A)) : null; } catch (e) { /* no picture of it, then */ }
+  if (gpJourneyStart(mine.item, { seed, kinds: two.map(q => _gpLunchKind(q.item)), pal: { n, look } })) { const pet = gpPet(); gpNote(`${pet ? pet.name : 'Your pet'} and ${n}’s pet have gone off together.`); }
+  setTimeout(_gpjOff, 4000);   // (the friend's page must have seen it first)
+}
+gpbOn('journey', (k, r) => { if (r && /^l\d/.test(k)) _gpjGo(); });
 function _gpJourneyOpen() {
   gpStage('Little journeys', (el) => {
     const paint = () => {
@@ -175,18 +192,21 @@ function _gpJourneyOpen() {
       }
       if (j) {
         const r = gpEl('div', 'gp-away-note');
-        r.innerHTML = `<div class="gp-away-pic">${icon('luggage')}</div><div><b>${esc(pet.name)} is away.</b><p class="muted">It should be back in ${esc(_gpHoursWord(j.back - _gdNow()))}. You will not know where until the postcard comes. There is nothing to do but carry on.</p></div>`;
+        r.innerHTML = `<div class="gp-away-pic">${icon('luggage')}</div><div><b>${esc(pet.name)} is away.</b><p class="muted">It should be back in ${esc(_gpHoursWord(j.back - _gdNow()))}. You will not know where until the postcard comes. There is nothing to do but carry on.${j.pal ? ` It went with ${esc(j.pal.n)}’s pet.` : ''}</p></div>`;
         r.appendChild(uiButton({ label: 'Call it home now', icon: 'undo-2', size: 'sm', tip: 'No postcard, and the lunch comes back', run: () => { gpJourneyCall(); paint(); } }));
         el.appendChild(r);
       } else {
         el.appendChild(gpEl('p', 'gp-lead', `Pack ${pet.name} a lunch and it will go off on its own for a few hours. It is really gone from the garden. What you pack decides where it ends up.`));
+        const pal = gpbWith('journey'), mine = _gpjMine();
+        gpbAskRow(el, 'journey', 'Your pet and %’s can go together: one postcard, with both of them on it.', 'Send it with %’s pet');
+        if (pal) { const row = el.appendChild(gpEl('div', 'gp-row')); row.appendChild(gpEl('p', 'gp-with', mine ? `${_gpLunchName(mine.v)} is packed. They leave together when ${pal} has packed too.` : `${pal} is packing too. Choose a lunch, and the two pets go together.`)); if (mine) row.appendChild(uiButton({ label: 'Go alone now', size: 'sm', kind: 'ghost', run: () => { const it = mine.v; _gpjOff(); gpJourneyStart(it); paint(); } })); }
         const list = _gpLunches();
         if (!list.length) el.appendChild(emptyLine('Nothing to pack yet. A crop, a fish, an egg, a jar of honey or a cooked meal all work.'));
         const grid = gpEl('div', 'gp-lunches');
         for (const L of list.slice(0, 24)) {
           const b = gpEl('button', 'gp-lunch'); b.type = 'button'; b.setAttribute('data-tip', GP_LUNCH_WORDS[L.kind] || '');
           b.innerHTML = `<span class="gp-lunch-art">${_gpLunchSvg(L.item, 44)}</span><b>${esc(_gpLunchName(L.item))}</b><span class="muted">${L.n} in your bag</span>`;
-          b.onclick = () => { if (gpJourneyStart(L.item)) { gardenToast(`${pet.name} has gone off with it`, { icon: 'luggage', action: { label: 'Call it home', run: () => { gpJourneyCall(); } } }); paint(); } };
+          b.onclick = () => { if (gpbWho('journey').length) { _gpjPack(L.item); paint(); return; } if (gpJourneyStart(L.item)) { gardenToast(`${pet.name} has gone off with it`, { icon: 'luggage', action: { label: 'Call it home', run: () => { gpJourneyCall(); } } }); paint(); } };
           grid.appendChild(b);
         }
         el.appendChild(grid);
@@ -196,16 +216,16 @@ function _gpJourneyOpen() {
       const alb = gpEl('div', 'gp-album');
       for (const p of GP_PLACES) for (let i = 0; i < 3; i++) {
         const have = !!gpGet(`pc.${p.id}.${i}`), c = gpEl('button', 'gp-mini' + (have ? '' : ' is-blank')); c.type = 'button';
-        if (have) { c.innerHTML = gpCardSvg(p.id, i, pet.look, 104); c.setAttribute('aria-label', p.name); c.onclick = () => { openDialog({ title: p.name, size: 'sm', className: 'gd-popup', body: (e) => _gpPostcard(e, p.id, i, { w: 380 }), actions: [{ label: 'Back to the album', run: () => { setTimeout(_gpJourneyOpen, 0); } }] }); }; }
+        if (have) { c.innerHTML = gpCardSvg(p.id, i, pet.look, 104, gpGet(`pp.${p.id}.${i}`)); c.setAttribute('aria-label', p.name); c.onclick = () => { openDialog({ title: p.name, size: 'sm', className: 'gd-popup', body: (e) => _gpPostcard(e, p.id, i, { w: 380 }), actions: [{ label: 'Back to the album', run: () => { setTimeout(_gpJourneyOpen, 0); } }] }); }; }
         else { c.disabled = true; c.innerHTML = i === 0 ? `<span>${esc(GP_LUNCH_WORDS[p.for] || '')}</span>` : '<span>?</span>'; }
         alb.appendChild(c);
       }
       el.appendChild(alb);
     };
-    paint();
+    gpbOpen('journey', el, { paint, leave: _gpjOff }); paint();
   }, { size: 'lg' });
 }
-gardenPlayAdd({ id: 'journey', name: 'Little journeys', icon: 'luggage', group: 'pet', blurb: 'Pack a lunch. Your pet goes away for hours, and writes.',
+gardenPlayAdd({ id: 'journey', both: true, asks: 'wants to send your two pets on a journey together', name: 'Little journeys', icon: 'luggage', group: 'pet', blurb: 'Pack a lunch. Your pet goes away for hours, and writes. With a friend here, both pets go together.',
   status: () => { const j = gpJourney(), p = gpPet(); if (j) return _gdNow() >= j.back ? 'Home, with a postcard' : `${p ? p.name : 'Your pet'} is away`; return `${_gpCards().length} of ${GP_PLACES.length * 3} postcards`; },
   fresh: () => !!gpGet('new') || (!!gpJourney() && _gdNow() >= gpJourney().back),
   hud: () => { _gpSyncAway(); gpJourneyHome(); if (!_gpSeek.on || gpVisiting() && !_gpSeek.r || !_gwSprites.has(_gpSeek.S)) gardenPlaySeekStop(); },
@@ -317,6 +337,11 @@ function _gpKnackGift(kind) {
   if (kind === 'fish') { const pool = GARDEN_FISH.filter(f => f.cat === 'fish' && f.rarity === 'common'); const f = pool[h % pool.length]; return { items: { [`fish:${f.id}-0`]: 1 }, what: `a small ${f.name}` }; }
   return { items: { 'mat:stone': 1 }, what: 'a smooth stone, from who knows where' };
 }
+/** What a friend's pet finds while you are here, it finds for you too: once a day from each friend. */
+gpbOn('knack', (k, r, mine) => {
+  const m = /^f(\d)$/.exec(k), K = r && GP_KNACK[r.v], key = m && `knf.${_gdToday()}.${m[1]}`; if (mine || !m || !K || gpGet(key)) return;
+  const G = _gpKnackGift(K.give); gpSet(key, 1); _gdLed('pl', { i: G.items, x: 1, n: 1 }); _gdSave(); gpNote(`${gpbName(Number(m[1]))}’s pet ${K.did}, and brought you one: ${G.what}.`);
+});
 function _gpKnackGo() {
   const pet = gpPet(); if (!pet) { gpStage('Your pet’s knack', gpNeedPet); return; }
   const day = _gdToday(), kind = _gpKnackOf(pet), K = GP_KNACK[kind];
@@ -328,7 +353,8 @@ function _gpKnackGo() {
     const G = _gpKnackGift(GP_KNACK[kind].give);
     gpSet('kn.' + day, 1); _gdLed('pl', { i: G.items, x: 1, n: 1 }); _gdSave();
     try { petBondGive('play'); } catch (e) { /* fine */ }
-    gpNote(`${pet.name} ${K.did}: ${G.what}.`);
+    gpNote(`${pet.name} ${K.did}: ${G.what}.${gpbHere().length ? ' There was one for your friend too.' : ''}`);
+    if (gpbHere().length) gpbSet('knack.f' + gpbMe(), 1 + Math.floor(Math.random() * 999998), kind, 30);
   };
   const P = gpInWorld() ? gpPetMe() : null;
   if (!P) { finish(); gpStage('Your pet’s knack', (el) => { const r = gpEl('div', 'gp-sv'); r.innerHTML = `${gpPetSvg(pet, 72)}<span>${esc(pet.name)} went off and ${esc(K.did)}. It is in your bag.</span>`; el.appendChild(r); }); return; }

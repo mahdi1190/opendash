@@ -109,6 +109,7 @@ function _gckServe(S) {
   if (!_gpb.at.has('cook')) gpNote(`${d.name} is ready: ${n === 1 ? 'yours is' : n + ' are'} in your bag.`);
 }
 gpbOn('cook', (k, r) => {
+  if (k === 'm' && r) { gardenGrowPotMade(r); return; }   // (preserves and tea made by two, 94-garden-grow-6larder.js)
   if (k !== 's') return; const S = _gckRow(); if (!S) return; const sig = S.id + S.ph + S.hits; if (sig === _gck.seen) return; _gck.seen = sig; _gck.turnAt = performance.now();
   if (S.ph === 's' && _gck.round !== S.id) { _gck.round = S.id; _gck.mine = gpCookIn().filter(q => q.w === gpbMe()).map(q => q.item); }   // (what is mine in it, as it was when the stirring began)
   if (S.hits) gpTone(S.hits.endsWith('1') ? [659] : [262], { len: .14, vol: .05 });
@@ -122,14 +123,14 @@ function _gpCookOpen() {
       if (_gck.got) { if (mode !== 'd' + _gck.got.id) { mode = 'd' + _gck.got.id; _gpServed(el, () => { _gck.got = null; mode = ''; paint(); }); } return; }
       mode = ''; const keep = el.scrollTop; _gpCookPaint(el, paint); el.scrollTop = keep;
     };
-    gpbOpen('cook', el, { paint, leave: () => { const S = _gckRow(); if (!S || S.ph !== 's') _gckEmpty(); } }); paint();
+    gpbOpen('cook', el, { paint, leave: () => { const S = _gckRow(); if (!S || S.ph !== 's') _gckEmpty(); if (typeof _gwlEmpty === 'function') _gwlEmpty(); } }); paint();
   });
 }
 function _gpCookPaint(el, paint) {
   el.textContent = '';
+  gpbAskRow(el, 'cook', '% can cook with you. Some dishes only come out for two.', 'Cook with %');
   if (typeof gardenGrowPotSides === 'function' && gardenGrowPotSides(el, paint)) return;   // (Phase 5) the pot's Preserve and Tea sides (94-garden-grow-6larder.js)
   const chosen = gpCookIn(), me = gpbMe(), pal = gpbWith('cook');
-  gpbAskRow(el, 'cook', '% can cook with you. Some dishes only come out for two.', 'Cook with %');
   el.appendChild(gpEl('p', 'gp-lead', pal ? `You and ${pal} are at the pot together. Four things go in, from either of you. You stir in turns, and everybody gets a full share and one more.` : 'Choose up to four things and put them in. There is no wrong answer, only mash. Eggs come from a hen coop, flour from the mill.'));
   const pot = gpEl('div', 'gp-potrow'), slots = gpEl('div', 'gp-slots');
   for (let i = 0; i < 4; i++) {

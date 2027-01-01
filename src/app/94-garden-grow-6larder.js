@@ -15,7 +15,34 @@
    wd 'gw.ck.<cask>' { t, f, y, s }, wd 'gw.dr.<rack>.<n>' { h, at }, wd 'gw.tea' { k, until, at, used? }, wd 'gw.pk.<kind>' (made
    first), wd 'gw.vn' (vintages drawn), ledger lines 'gw.<day>.*'. A friend key (by) never leaves this device.
    ============================================================ */
-const _gwl = { side: 'cook', pick: [], shelf: null, open: null, made: null, lastUndo: null, teaPick: [] };
+const _gwl = { side: 'cook', shelf: null, open: null, made: null, lastUndo: null, doneAt: -1e9 };
+/* ---------- the two sides are one pot as well (4.2) ----------
+   Rows: cook.p<slot>.<n> put in to preserve, cook.t<slot>.<n> put in for tea (v: the thing); cook.m what was made of it: '<p or t>.<what>.<who was there>'. Everybody who was there gets a full share and one more. */
+function _gwlIn(side) { const me = gpbMe(), at = new Set(gpbWho('cook').concat(me)), ok = side === 'p' ? (x) => _gwlTagOf(x).size : (x) => _gwlDryTag(x), L = []; for (const [k, r] of gpbRows('cook.' + side)) { const w = Number(k[0]); if (at.has(w) && ok(r.v)) L.push({ w, k, n: r.n, item: r.v }); } return L.sort((a, b) => a.n - b.n || a.w - b.w || (a.k < b.k ? -1 : 1)).slice(0, side === 'p' ? 4 : 3); }
+const _gwlOwn = (side) => gpbRows('cook.' + side + gpbMe() + '.');
+function _gwlPut(side, item) { const own = _gwlOwn(side).map(([k]) => Number(k)); let n = 0; while (own.includes(n)) n++; gpbSet(`cook.${side}${gpbMe()}.${n}`, gpbDs(), item); gpbAct('scoop', .8); }
+function _gwlEmpty(side) { for (const s of side ? [side] : ['p', 't']) for (const [k] of _gwlOwn(s)) gpbDel(`cook.${s}${gpbMe()}.${k}`); }
+/** Make it: alone at once; with friends at the pot everybody's page is told, and each takes its own things out of its own bag. */
+function _gwlMake(side, what, items) {
+  const who = gpbWho('cook'); if (who.length) { gpbSet('cook.m', 1 + Math.floor(Math.random() * 999998), [side, what, [gpbMe(), ...who].sort((a, b) => a - b).join('')].join('.'), 20); return null; }
+  const r = side === 'p' ? gardenGrowPreserve(items) : gardenGrowTeaBrew(items); if (r && r.ok) _gwlEmpty(side); return r;
+}
+/** (from the pot's rows, 94-garden-play-3cook.js) something was made by more than one. */
+function gardenGrowPotMade(row) {
+  const q = row && /^([pt])\.([a-z0-9_-]+)\.(\d+)$/.exec(row.v), me = gpbMe(); if (!q || performance.now() - _gwl.doneAt < 2500) return; const who = [...q[3]].map(Number); if (!who.includes(me)) return; _gwl.doneAt = performance.now();
+  const items = _gwlOwn(q[1]).map(([, r]) => r.v), names = who.filter(w => w !== me).map(gpbName).join(' and '); let r = null;
+  if (q[1] === 'p') { const K = GROW_PRESERVES.kinds.find(k => q[2].startsWith(k.id + '-')); if (K) r = gardenGrowPreserve(items, { kind: K.id, def: K, main: q[2].slice(K.id.length + 1), id: q[2], jars: K.jars + 1 }, names); }
+  else r = gardenGrowTeaBrew(items, q[2].split('_').filter(h => gardenPlant(h)), names);
+  _gwlEmpty(q[1]); if (!r || !r.ok) return; gpWin('deed-larder', { good: 1, with: who, round: 'pot' + row.n }); if (q[1] === 't' || !_gpb.at.has('cook')) gardenMessage(r.msg, { ambient: true, source: 'gw-pot', icon: q[1] === 't' ? 'coffee' : 'archive' });
+}
+/** The places in the pot, with what is in them: your own may come out again, a friend's has their colour. */
+function _gwlSlots(pot, side, n, L) {
+  const slots = pot.appendChild(gpEl('div', 'gp-slots')), me = gpbMe();
+  for (let i = 0; i < n; i++) {
+    const q = L[i], s = slots.appendChild(gpEl('button', 'gp-slotb' + (q ? ' is-full' : '') + (q && q.w !== me ? ' is-theirs' : ''))); s.type = 'button'; if (!q) { s.disabled = true; continue; }
+    const tip = q.w === me ? 'Take it out' : gpbName(q.w) + ' put this in'; s.innerHTML = _gwlItemArt(q.item, 40); s.setAttribute('data-tip', tip); s.setAttribute('aria-label', `${_gwlItemName(q.item)}. ${tip}`); if (q.w === me) s.onclick = () => gpbDel(`cook.${side}${q.k}`); else s.disabled = true;
+  }
+}
 
 /* ---------- what each thing is ---------- */
 function gardenGrowShelfCap(def) { return def ? GROW_SHELVES[def.id] || 0 : 0; }
@@ -68,12 +95,12 @@ function _gwlShelve(m, ids, o) {
 const GWL_SIDES = Object.freeze([['cook', 'Cook', 'utensils'], ['preserve', 'Preserve', 'archive'], ['tea', 'Tea', 'coffee']]);
 function gardenGrowPotSides(el, paint) {
   try {
-    if (_gwl.potEl !== el) { _gwl.potEl = el; _gwl.made = null; _gwl.pick = []; _gwl.teaPick = []; }   // (the pot opened afresh: nothing left over from last time)
+    if (_gwl.potEl !== el) { _gwl.potEl = el; _gwl.made = null; }   // (the pot opened afresh: nothing left over from last time)
     const row = el.appendChild(gpEl('div', 'gw-potsides')); row.setAttribute('role', 'tablist'); row.setAttribute('aria-label', 'What to make at the pot');
     for (const [id, name, ic] of GWL_SIDES) {
       const b = row.appendChild(gpEl('button', 'gw-potside' + (_gwl.side === id ? ' is-on' : ''))); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(_gwl.side === id));
       b.innerHTML = `${typeof icon === 'function' ? icon(ic) : ''}<span>${esc(name)}</span>`;
-      b.onclick = () => { if (_gwl.side === id) return; _gwl.side = id; _gwl.pick = []; _gwl.teaPick = []; _gwl.made = null; paint(); };
+      b.onclick = () => { if (_gwl.side === id) return; _gwl.side = id; _gwlEmpty(); _gwl.made = null; paint(); };
     }
     if (_gwl.side === 'preserve') { _gwlPreserveSide(el, paint); return true; }
     if (_gwl.side === 'tea') { _gwlTeaSide(el, paint); return true; }
@@ -100,34 +127,29 @@ function _gwlIngredients(tagFn) {
 function _gwlItemName(item) { const n = typeof gardenGrowItemName === 'function' ? gardenGrowItemName(item) : ''; return n || (typeof _gpIngName === 'function' ? _gpIngName(item) : item); }
 function _gwlItemArt(item, px) { const s = typeof gardenGrowItemSvg === 'function' ? gardenGrowItemSvg(item, px) : ''; return s || (typeof _gpLunchSvg === 'function' ? _gpLunchSvg(item, px) : ''); }
 function _gwlPreserveSide(el, paint) {
+  const pal = gpbWith('cook');
   const m = gardenModel(), shelves = gardenGrowShelves(m), free = shelves.reduce((s, x) => s + x.free, 0), setting = shelves.reduce((s, x) => s + x.jars.filter(j => !_gwlSet(j, m.now)).length, 0);
-  el.appendChild(gpEl('p', 'gp-lead', 'Put in what you would like to keep. Jam, chutney, pickles or cordial: the jars set on your larder shelf overnight.'));
+  el.appendChild(gpEl('p', 'gp-lead', 'Put in what you would like to keep. Jam, chutney, pickles or cordial: the jars set on your larder shelf overnight.' + (pal ? ` ${pal} can put things in too: everybody gets all the jars, and one more.` : '')));
   if (_gwl.made) {   // what just came out of the pot
     const M = _gwl.made, J = gardenGrowJar(M.id, M.nm), card = el.appendChild(gpEl('div', 'gw-made'));
     card.innerHTML = `<span class="gw-made-art">${gardenGrowJarSvg3(M.id, 96, { setting: M.shelved > 0, nm: M.nm })}</span><span><b>${esc(J ? J.name : 'Jars')}, ${M.n} jar${M.n === 1 ? '' : 's'}</b><small class="gj-hand">${esc(M.line)}</small></span>`;
     const r = card.appendChild(gpEl('span', 'gw-made-btns'));
-    r.appendChild(uiButton({ label: 'Undo that', size: 'sm', kind: 'ghost', icon: 'undo-2', run: () => { if (_gd.undo[_gd.undo.length - 1] === _gwl.lastUndo) gardenUndo(); _gwl.made = null; paint(); } }));
+    if (!M.both) r.appendChild(uiButton({ label: 'Undo that', size: 'sm', kind: 'ghost', icon: 'undo-2', run: () => { if (_gd.undo[_gd.undo.length - 1] === _gwl.lastUndo) gardenUndo(); _gwl.made = null; paint(); } }));
     r.appendChild(uiButton({ label: 'Make more', size: 'sm', kind: 'primary', run: () => { _gwl.made = null; paint(); } }));
     return;
   }
-  const res = gardenGrowPreserveOf(_gwl.pick, _gwlTagOf), pot = gpEl('div', 'gp-potrow'), slots = gpEl('div', 'gp-slots');
-  for (let i = 0; i < 4; i++) {
-    const it = _gwl.pick[i], s = gpEl('button', 'gp-slotb' + (it ? ' is-full' : '')); s.type = 'button';
-    if (it) { s.innerHTML = _gwlItemArt(it, 40); s.setAttribute('data-tip', 'Take it out'); s.setAttribute('aria-label', 'Take out ' + _gwlItemName(it)); s.onclick = () => { _gwl.pick.splice(i, 1); paint(); }; } else s.disabled = true;
-    slots.appendChild(s);
-  }
-  pot.appendChild(slots);
+  const chosen = _gwlIn('p'), pick = chosen.map(q => q.item), mine = chosen.filter(q => q.w === gpbMe()).map(q => q.item), res = gardenGrowPreserveOf(pick, _gwlTagOf), pot = gpEl('div', 'gp-potrow'); _gwlSlots(pot, 'p', 4, chosen);
   const J = res ? gardenGrowJar(res.id, _gwlVarietyName(res.main)) : null;
-  pot.appendChild(uiButton({ label: res ? `Make ${J ? J.name.toLowerCase() : res.def.name}` : 'Put in what it needs', icon: 'archive', kind: 'primary', disabled: !res, run: () => { const r = gardenGrowPreserve(_gwl.pick.slice()); if (r && r.ok) { _gwl.pick = []; } else if (r && r.msg) gardenMessage(r.msg, { ambient: true, source: 'gw-pot', icon: 'archive' }); paint(); } }));
+  pot.appendChild(uiButton({ label: res ? `Make ${J ? J.name.toLowerCase() : res.def.name}` : 'Put in what it needs', icon: 'archive', kind: 'primary', disabled: !res, run: () => { const r = _gwlMake('p', res.id, pick); if (r && !r.ok && r.msg) gardenMessage(r.msg, { ambient: true, source: 'gw-pot', icon: 'archive' }); paint(); } }));
   el.appendChild(pot);
   el.appendChild(gpEl('p', 'gw-pot-note muted', res ? `${J ? J.name : 'It'}: ${res.jars} jars.${shelves.length ? free >= res.jars ? ' They set on your shelf overnight.' : free > 0 ? ` Room for ${free} on your shelves; the rest go in your bag.` : ' Your shelves are full: they go in your bag.' : ' No larder shelf yet: they go in your bag.'}` : shelves.length ? `On your shelves: ${shelves.reduce((s, x) => s + x.jars.length, 0)} jar${shelves.reduce((s, x) => s + x.jars.length, 0) === 1 ? '' : 's'}${setting ? `, ${setting} still setting` : ''}. Room for ${free} more.` : 'No larder shelf yet. Thistle may have one spare; the shop has them too.'));
   const ing = _gwlIngredients(_gwlTagOf);
   if (!ing.length) el.appendChild(emptyLine('Nothing to preserve yet. Fruit, vegetables, flowers and honey all keep: pick some and come back.'));
   const grid = gpEl('div', 'gp-lunches is-small');
   for (const L of ing.slice(0, 40)) {
-    const left = L.n - _gwl.pick.filter(x => x === L.item).length, b = gpEl('button', 'gp-lunch'); b.type = 'button'; b.disabled = left < 1 || _gwl.pick.length >= 4;
+    const left = L.n - mine.filter(x => x === L.item).length, b = gpEl('button', 'gp-lunch'); b.type = 'button'; b.disabled = left < 1 || pick.length >= 4;
     b.innerHTML = `<span class="gp-lunch-art">${_gwlItemArt(L.item, 36)}</span><b>${esc(_gwlItemName(L.item))}</b><span class="muted">${left}</span>`;
-    b.onclick = () => { _gwl.pick.push(L.item); paint(); };
+    b.onclick = () => _gwlPut('p', L.item);
     grid.appendChild(b);
   }
   el.appendChild(grid);
@@ -142,12 +164,12 @@ function _gwlPreserveSide(el, paint) {
 }
 /** A named tree's variety, if that fruit came from it: 'The Patient Pear' (wd 'gw.vf.<plant>', on this screen only). */
 function _gwlVarietyName(main) { const v = _gdG().wd['gw.vf.' + main]; return v && typeof v === 'object' && v.n && Number(v.left) > 0 ? String(v.n) : ''; }
-/** Make a preserve: the ingredients out, the jars onto your shelves to set (or into your bag). One step of Undo. */
-function gardenGrowPreserve(items) {
-  if (typeof gardenVisitOn === 'function' && gardenVisitOn()) return _gdNo('Preserve at home, at your own pot');
-  const res = gardenGrowPreserveOf(items, _gwlTagOf); if (!res) return _gdNo('That does not make a preserve: look at the hints below');
+/** Make a preserve: the ingredients out, the jars onto your shelves to set (or into your bag). One step of Undo.
+ *  made, names: it was made together, `items` are only yours and `made` is what came of everybody's. */
+function gardenGrowPreserve(items, made, names) {
+  const res = made || gardenGrowPreserveOf(items, _gwlTagOf); if (!res) return _gdNo('That does not make a preserve: look at the hints below');
   const need = {}; for (const it of items) need[it] = (need[it] || 0) + 1;
-  for (const [it, n] of Object.entries(need)) if (gardenHas(it) < n) return _gdNo(`Not enough ${_gwlItemName(it).toLowerCase()} in your bag`);
+  for (const [it, n] of Object.entries(need)) if (gardenHas(it) < n) { if (made) need[it] = gardenHas(it); else return _gdNo(`Not enough ${_gwlItemName(it).toLowerCase()} in your bag`); }
   const m = gardenModel(), g = _gdG(), W = g.wd, today = m.today, lk = 'gw.' + today + '.pv.' + _gdUid(''), pk = 'gw.pk.' + res.kind, vk = 'gw.vf.' + res.main;
   const mark = _gdMark([['led', lk], ['wd', pk], ['wd', vk]]);
   const nm = _gwlVarietyName(res.main);
@@ -163,32 +185,26 @@ function gardenGrowPreserve(items) {
   const r = _gdDone(`${J ? J.name : 'Jars'}: ${res.jars} jars`, 'making ' + (J ? J.name.toLowerCase() : 'preserves'), mark, { icon: 'archive', quiet: true });
   _gwl.lastUndo = typeof _gd !== 'undefined' ? _gd.undo[_gd.undo.length - 1] : null;
   gartPlayerAct('pick', 900);   // (a friend sees you at the jars)
-  _gwl.made = { id: res.id, n: res.jars, shelved, nm, line: (first ? 'New in your larder. ' : '') + line };
+  _gwl.made = { id: res.id, n: res.jars, shelved, nm, both: !!names, line: (names ? `${names} has the same. ` : '') + (first ? 'New in your larder. ' : '') + line };
   return r;
 }
 /* the Tea side: dried herbs in, cups out; teas you have, and a cup now */
 function _gwlDryTag(item) { const mm = /^dry:([a-z0-9-]+)$/.exec(String(item || '')); return mm && gardenPlant(mm[1]) ? new Set(['dry']) : null; }
 function _gwlTeaSide(el, paint) {
   const W = _gdG().wd, now = _gdNow(), T = W['gw.tea'];
-  el.appendChild(gpEl('p', 'gp-lead', 'Dried herbs from the drying rack make tea. One, two or three in the pot. Teas never matter much: they are a nice cup.'));
+  el.appendChild(gpEl('p', 'gp-lead', 'Dried herbs from the drying rack make tea. One, two or three in the pot. Teas never matter much: they are a nice cup.' + (gpbWith('cook') ? ` ${gpbWith('cook')} can put herbs in too, and everybody gets three cups.` : '')));
   if (T && T.until > now) el.appendChild(gpEl('p', 'gw-tea-now gj-hand', `You had ${_gwlTeaName(T.k).toLowerCase()}. ${GROW_TEAS[_gwlTeaFirst(T.k)] ? GROW_TEAS[_gwlTeaFirst(T.k)].line : ''} (${Math.max(1, Math.round((T.until - now) / 60000))} more minutes.)`));
-  const pot = gpEl('div', 'gp-potrow'), slots = gpEl('div', 'gp-slots');
-  for (let i = 0; i < 3; i++) {
-    const it = _gwl.teaPick[i], s = gpEl('button', 'gp-slotb' + (it ? ' is-full' : '')); s.type = 'button';
-    if (it) { s.innerHTML = _gwlItemArt(it, 40); s.setAttribute('aria-label', 'Take out ' + _gwlItemName(it)); s.onclick = () => { _gwl.teaPick.splice(i, 1); paint(); }; } else s.disabled = true;
-    slots.appendChild(s);
-  }
-  pot.appendChild(slots);
-  const blend = _gwl.teaPick.length ? 'tea:' + [...new Set(_gwl.teaPick.map(x => x.slice(4)))].sort().join('_') : '';
-  pot.appendChild(uiButton({ label: blend ? `Brew ${_gwlTeaName(blend.slice(4)).toLowerCase()}` : 'Put in a dried herb', icon: 'coffee', kind: 'primary', disabled: !blend, run: () => { const r = gardenGrowTeaBrew(_gwl.teaPick.slice()); if (r && r.ok) { _gwl.teaPick = []; gardenMessage(r.msg, { ambient: true, source: 'gw-tea', icon: 'coffee' }); } else if (r && r.msg) gardenMessage(r.msg, { ambient: true, source: 'gw-tea', icon: 'coffee' }); paint(); } }));
+  const chosen = _gwlIn('t'), pick = chosen.map(q => q.item), mine = chosen.filter(q => q.w === gpbMe()).map(q => q.item), pot = gpEl('div', 'gp-potrow'); _gwlSlots(pot, 't', 3, chosen);
+  const blend = pick.length ? 'tea:' + [...new Set(pick.map(x => x.slice(4)))].sort().join('_') : '';
+  pot.appendChild(uiButton({ label: blend ? `Brew ${_gwlTeaName(blend.slice(4)).toLowerCase()}` : 'Put in a dried herb', icon: 'coffee', kind: 'primary', disabled: !blend, run: () => { const r = _gwlMake('t', blend.slice(4), pick); if (r && r.ok) { gardenMessage(r.msg, { ambient: true, source: 'gw-tea', icon: 'coffee' }); } else if (r && r.msg) gardenMessage(r.msg, { ambient: true, source: 'gw-tea', icon: 'coffee' }); paint(); } }));
   el.appendChild(pot);
   const ing = _gwlIngredients(_gwlDryTag);
   if (!ing.length) el.appendChild(emptyLine('No dried herbs yet. Hang a bunch of mint, sage or chamomile on a drying rack: it is dry in half a day.'));
   const grid = gpEl('div', 'gp-lunches is-small');
   for (const L of ing.slice(0, 24)) {
-    const left = L.n - _gwl.teaPick.filter(x => x === L.item).length, b = gpEl('button', 'gp-lunch'); b.type = 'button'; b.disabled = left < 1 || _gwl.teaPick.length >= 3;
+    const left = L.n - mine.filter(x => x === L.item).length, b = gpEl('button', 'gp-lunch'); b.type = 'button'; b.disabled = left < 1 || pick.length >= 3;
     b.innerHTML = `<span class="gp-lunch-art">${_gwlItemArt(L.item, 36)}</span><b>${esc(_gwlItemName(L.item))}</b><span class="muted">${left}</span>`;
-    b.onclick = () => { _gwl.teaPick.push(L.item); paint(); };
+    b.onclick = () => _gwlPut('t', L.item);
     grid.appendChild(b);
   }
   el.appendChild(grid);
@@ -210,19 +226,19 @@ function _gwlTeaName(blend) {
   const w = hs.length === 1 ? hs[0] : hs.length === 2 ? hs[0] + ' and ' + hs[1] : hs[0] + ', ' + hs[1] + ' and ' + hs[2];
   return w.charAt(0).toUpperCase() + w.slice(1) + ' tea';
 }
-/** Brew: the dried herbs out, two cups of that blend in. */
-function gardenGrowTeaBrew(items) {
-  const herbs = [...new Set((items || []).filter(x => /^dry:/.test(String(x))).map(x => String(x).slice(4)))].filter(h => gardenPlant(h)).sort().slice(0, 3);
+/** Brew: the dried herbs out, two cups of that blend in. made, names: brewed together (its herbs, and with whom): three cups for everybody. */
+function gardenGrowTeaBrew(items, made, names) {
+  const herbs = made || [...new Set((items || []).filter(x => /^dry:/.test(String(x))).map(x => String(x).slice(4)))].filter(h => gardenPlant(h)).sort().slice(0, 3);
   if (!herbs.length) return _gdNo('Put in a dried herb first');
   const need = {}; for (const it of items) need[it] = (need[it] || 0) + 1;
-  for (const [it, n] of Object.entries(need)) if (gardenHas(it) < n) return _gdNo(`Not enough ${_gwlItemName(it).toLowerCase()} left`);
+  for (const [it, n] of Object.entries(need)) if (gardenHas(it) < n) { if (made) need[it] = gardenHas(it); else return _gdNo(`Not enough ${_gwlItemName(it).toLowerCase()} left`); }
   const g = _gdG(), today = _gdToday(), lk = 'gw.' + today + '.tb.' + _gdUid(''), item = 'tea:' + herbs.join('_'), spend = {};
   for (const [it, n] of Object.entries(need)) spend[it] = -n;
-  spend[item] = 2;
+  spend[item] = made ? 3 : 2;
   const mark = _gdMark([['led', lk]]);
   g.led[lk] = { d: today, k: 'gw', i: spend, x: 0, n: 1 };
   try { if (typeof gpTone === 'function') gpTone([392, 523], {}); } catch (e) { /* quiet */ }
-  return _gdDone(`Two cups of ${_gwlTeaName(item.slice(4)).toLowerCase()}, in your bag.`, 'brewing tea', mark, { icon: 'coffee', quiet: true });
+  return _gdDone(`${made ? 'Three' : 'Two'} cups of ${_gwlTeaName(item.slice(4)).toLowerCase()}, in your bag.${names ? ` ${names} has the same.` : ''}`, 'brewing tea', mark, { icon: 'coffee', quiet: true });
 }
 /** Drink a cup: its small effect starts (one tea at a time: a new cup takes the place of the last). */
 function gardenGrowTeaDrink(item) {
