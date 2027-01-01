@@ -1396,8 +1396,8 @@ function gardenRemoveDecor(uid) {
   return r;
 }
 /** The price of something in the shop (null = not for sale now) and why not. */
-function gardenPriceOf(item, mArg) {
-  const m = mArg || gardenModel(), uc = gardenUnlockCtx(m);
+function gardenPriceOf(item, mArg, ucArg) {   // (ucArg: one gardenUnlockCtx for a whole shelf)
+  const m = mArg || gardenModel(), uc = ucArg || gardenUnlockCtx(m);
   const [kind, id] = String(item).includes(':') ? String(item).split(':') : ['tool', String(item)];
   if (kind === 'seed') {
     const p = gardenPlant(id); if (!p) return { price: null, why: 'Unknown' };
