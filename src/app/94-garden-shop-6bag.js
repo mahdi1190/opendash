@@ -25,11 +25,16 @@ function _bagRows(v) {
 const _bagTab = (key) => { const r = key.startsWith('kept:') ? null : gardenB2Class(key); return r ? r.tab : 'kept'; };
 function _bagByTab(L) { const G = GB2_TABS.map(t => ({ name: t.name, keys: L.filter(q => _bagTab(q.key) === t.id).map(q => q.key) })); G.push({ name: 'Kept whole', keys: L.filter(q => _bagTab(q.key) === 'kept').map(q => q.key) }); return G.filter(g => g.keys.length); }
 function _bagGroups(S) {
-  const v = S.bagV = gardenB2View(); if (S.capE) S.capE.textContent = `${v.used} of ${v.size}`; if (S.rail && S.rail.wares) { const W = S.rail.wares(S.m); S.have = new Map(); for (const g of W) g.keys = g.keys.filter(k => { const w = shopWare(k, S.m); if (!w || !w.mine && !w.have) return false; S.have.set(k, { key: k, n: w.have || 1, home: 0, at: 0, tag: w.worn ? 'In use' : '', ware: w }); return true; }); return W.filter(g => g.keys.length); }
+  const v = S.bagV = gardenB2View(); if (S.capE) S.capE.textContent = v.free > 3 ? '' : v.free ? `Room for ${v.free} more` : 'Full'; if (S.rail && S.rail.wares) { const W = S.rail.wares(S.m); S.have = new Map(); for (const g of W) g.keys = g.keys.filter(k => { const w = shopWare(k, S.m); if (!w || !w.mine && !w.have) return false; S.have.set(k, { key: k, n: w.have || 1, home: 0, at: 0, tag: w.worn ? 'In use' : '', ware: w }); return true; }); return W.filter(g => g.keys.length); }
   const L = _bagRows(v), R = S.rank, got = (q) => _gb2.got.get(q.key) || 0; if (!R.size) L.slice().sort((a, b) => got(b) - got(a) || a.s - b.s).forEach((q, i) => R.set(q.key, i)); else for (const q of L) if (!R.has(q.key)) R.set(q.key, --S.late); L.sort((a, b) => R.get(a.key) - R.get(b.key)); S.have = new Map(L.map(q => [q.key, q]));
   const mine = L.filter(q => !q.lent), lent = L.filter(q => q.lent), fresh = S.shop.store ? [] : mine.filter(q => _gb2.fresh.has(q.key)), rest = mine.filter(q => !fresh.includes(q)), G = []; if (fresh.length) G.push({ name: 'New', keys: fresh.map(q => q.key) }); const T = _bagByTab(rest); if (T.length > 1 && rest.length > 6 || fresh.length) G.push(...T); else if (rest.length) G.push({ name: '', keys: rest.map(q => q.key) }); if (lent.length) G.push({ name: 'From the storeroom', keys: lent.map(q => q.key) }); return G;
 }
 function _bagThing(key, q) { const R = _bagKept(key); if (R) return { key, name: R.name, pic: _bagKeptPic(R), svg: R.svg, n: 1, home: 0 }; if (q && q.ware) return { key, name: q.ware.name, pic: q.ware.pic, svg: q.ware.svg, n: q.n, home: 0 }; return shopThing(key, q ? q.n : 0, 0); }
+/** The pictures of what lies in it are taken before it is opened, a few at a time behind everything else; the menu's own too. */
+let _bagAheadKey = ''; setInterval(() => {
+  const V = window.Vale3D, F = V && V.found; if (!F || !F.ahead || !V.playing || V.covered || V.t < 6 || document.hidden || gardenShopOn() || !gardenB2On()) return; const v = gardenB2View(), K = [...new Set(v.slots.filter(Boolean).map(e => (e.u ? 'kept:' + e.u : e.i)))], key = K.join(); if (key === _bagAheadKey) return; const first = !_bagAheadKey; _bagAheadKey = key;
+  if (first) for (const k of GH_PICS) _faceLater(() => F.ahead([k])); for (const k of K) _faceLater(() => { const t = _bagThing(k, null); if (t && t.pic) F.ahead([t.pic]); });
+}, 2500);
 /* ---------- what you can do with it ---------- */
 /** [{id, label, run(n), main, each (sold for, so held: more), out (the bag closes first)}], the one you most likely want first. */
 function _bagActs(S, key) {

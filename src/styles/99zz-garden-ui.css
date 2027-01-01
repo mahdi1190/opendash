@@ -183,7 +183,6 @@ body:has(.modal) .gd-msgs:not(.is-over) { display: none; }
 .gd-catchcard, .gd-reel { color: var(--gx-ink); background: var(--gx-panel); border: 1px solid var(--gx-line); border-radius: var(--gx-r); box-shadow: var(--gx-shadow); }
 .gd-page .gd-catchcard .gb2-ccbtn { color: var(--gx-ink); background: var(--gx-panel-3); border: 0; border-radius: 8px; } .gd-page .gd-catchcard .gb2-ccnew { color: var(--gx-accent); }
 .gd-fishhud { color: var(--gx-ink); background: var(--gx-panel); border: 1px solid var(--gx-line); border-radius: var(--gx-r); box-shadow: var(--gu-shadow-sm); font-size: 13.5px; }
-.gd-stagebox:has(> .gd-menu.is-open) > .gx-news { display: none; }
 
 /* a little bubble by the thing itself */
 .gd-page .gd-stagebox .gd-bubble { padding: 9px; color: var(--gx-ink); background: var(--gx-panel); border: 1px solid var(--gx-line); border-radius: var(--gx-r); box-shadow: var(--gx-shadow); }
