@@ -46,7 +46,7 @@ function gardenSeaHomes() {
   let things = []; try { things = typeof gardenAffordThings === 'function' ? gardenAffordThings() : []; } catch (e) { things = []; }
   const W = GARDEN_WORLD;
   for (const [type, T] of Object.entries(GARDEN_BOATS)) {
-    let t = null, td = 1e9; for (const q of things) if (q.kind === T.home) { const d = Math.hypot(q.x - _gw.px, q.y - _gw.py); if (d < td || !(d === d)) { td = d; t = q; } } if (!t) continue;   // (more than one landing: the nearest)
+    let t = null, td = 1e9; for (const q of things) if (q.kind === T.home) { if (T.water.includes('still')) gardenSeaLandingBy(q.x, q.y); const d = Math.hypot(q.x - _gw.px, q.y - _gw.py); if (d < td || !(d === d)) { td = d; t = q; } } if (!t) continue;   // (more than one landing: the nearest)
     const key = T.letter + (typeof gardenHash === 'function' ? gardenHash(String(t.id)) : 0).toString(36).slice(0, 4);
     if (T.home === 'boat') {   // the moored boat: she rides at her post, bow to the east as her painter draws her; you step out where you got in
       const out0 = typeof GARDEN_CATCH_CELLS !== 'undefined' && GARDEN_CATCH_CELLS.boatOut ? GARDEN_CATCH_CELLS.boatOut : { x: t.x + 1, y: t.y - 1.5 };

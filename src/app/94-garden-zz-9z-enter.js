@@ -10,13 +10,13 @@
    ============================================================ */
 const GNE = Object.freeze({ far: 6.6, face: .8, walk: 2.4, after: 350 });
 /** What sends off a ride that waits for you. */
-const GNE_GO = Object.freeze({ balloon: 'It goes up when you pull the burner', raft: 'It goes when somebody takes a paddle' });
+const GNE_GO = Object.freeze({ balloon: 'It goes up when you pull the burner', raft: 'It goes when somebody takes a paddle', ferry: 'It sets off with you', cart: 'It sets off with you', rowboat: 'It goes where you row it' });
 const _gne = { key: '', at: 0, go: 0, say: '' };
 function gardenAfoot() {
   return typeof _gw !== 'undefined' && _gw.on && !_gw.boat && !(typeof _tops !== 'undefined' && _tops.on) && !(typeof _lp !== 'undefined' && _lp.r) && !gardenRiding() && !gardenFloorOn() && !(typeof _m6 !== 'undefined' && _m6.ride);
 }
 /** Can be done anywhere: it gives way to a place. (A find under your spade, a hole you have begun: those are places.) */
-const _gneSpare = (r) => r.src === 'tree' || r.act === 'dig' && (r.pri || 0) < 0;
+const _gneSpare = (r) => r.src === 'tree' || r.spare || r.act === 'dig' && (r.pri || 0) < 0;
 /** How far a row is, and how squarely you face it (1: right before you). */
 function _gneTo(r) {
   const dx = r.x - _gw.px, dy = r.y - _gw.py, d = Math.hypot(dx, dy), h = typeof _gmv !== 'undefined' && Number.isFinite(_gmv.h) ? _gmv.h * Math.PI / 180 : null;
@@ -78,9 +78,10 @@ function _gneGate(R) {
 }
 /** In by the gate on your own feet; whoever is held up on the last steps, whatever stands there, is set down inside. A key of your own calls it off. */
 function _gneBoard(R) {
+  if (R.wheels) return R.board(); if (R.hopIn && R.hopIn()) return true;
   const q = _gneGate(R); if (!q) return false; const n = ++_gne.go, p = _gwFree(q.out[0], q.out[1]) ? { x: q.out[0], y: q.out[1] } : _gwNearestFreePt(q.out[0], q.out[1], 1.6);
   /* (straight to it, or not at all: where the landing could not be reached the way led you off along the bank and the boat left without you) */
-  let step = 2.4; if (p && Math.hypot(p.x - _gw.px, (p.y - _gw.py) * RIDE_ZS) > .3) { const ok = gardenWalkToPoint(p, null, { radius: 1 }); let l = 0, a = _gw.px, b = _gw.py; for (const w of _gw.path || []) { l += Math.hypot(w.x - a, (w.y - b) * RIDE_ZS); a = w.x; b = w.y; } if (ok === false || l > q.d * 1.8 + 2.5) { _gw.path = []; _gw.then = null; if (q.d > 3.4) { gardenToast('There is no way aboard from here', { icon: 'map-pin' }); return true; } step = 3.5; } }
+  let step = 2.4; if (p && Math.hypot(p.x - _gw.px, (p.y - _gw.py) * RIDE_ZS) > .3) { const ok = gardenWalkToPoint(p, null, { radius: 1 }); let l = 0, a = _gw.px, b = _gw.py; for (const w of _gw.path || []) { l += Math.hypot(w.x - a, (w.y - b) * RIDE_ZS); a = w.x; b = w.y; } if (ok === false || q.left < 1e5 && l > q.d * 1.8 + 2.5) { _gw.path = []; _gw.then = null; if (q.d > 3.4) { gardenToast('There is no way aboard from here', { icon: 'map-pin' }); return true; } step = 3.5; } }
   let x = 1e9, y = 0, still = 0, inn = false; const t = setInterval(() => {
     if (n !== _gne.go || _ride.on || gardenFloorOn() || !_gw.on || _gw.keys.size) { clearInterval(t); return; }
     still = Math.hypot(_gw.px - x, _gw.py - y) < .03 ? still + 1 : 0; x = _gw.px; y = _gw.py; if (still < 2 && _gw.path && _gw.path.length) return;
@@ -90,17 +91,20 @@ function _gneBoard(R) {
 }
 /** For how long one of its cars still stands at a stop. */
 function _gneStands(R, i) { const S = {}; let b = 0; for (let c = 0; c < R.cars; c++) { const s = R.state(c, _rideT(R, c), S); if (s.stop === i) b = Math.max(b, s.left); } return b; }
-const _gneIn = (R) => (/balloon|cable/.test(R.kind) ? 'Get in ' : 'Get on ') + R.name;
+/** Does a friend stand or sit on it? (Then you need not look at it: it is offered from a few steps off.) */
+const _gneMate = (R) => { if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.away && (A.flo && A.flo.R === R || A.rd && A.rd.id === R.id)) return true; return false; };
+const _gneIn = (R) => (R.fair && R.words ? R.words(0) : _gneOn(R));
+const _gneOn = (R) => (R.wheels ? R.say() : /balloon|cable|rowboat/.test(R.kind) ? 'Get in ' : 'Get on ') + (R.name === 'the carter' ? 'the cart' : R.name);   // (the carter is who drives it)
 /** One line for every ride you walk aboard whose stop, or whose side, you are at (off: or that you face from a few steps away). */
 function _gneRides(off) {
   const out = []; if (_ride.on || gardenFloorOn() || !_ride.rides.size || _gw.px >= GARDEN_ROOM_X) return out; const x = _gw.px, z = _gw.py * RIDE_ZS, L = _rideLayer();
   for (const R of _ride.rides.values()) {
-    if (!R.floor || (R.layer || 0) !== L || R.fair || R.open || gardenRests(R)) continue; const shut = !!R.shut && R.shut(_rideT(R, 0)); let i = R.stops.findIndex(q => Math.hypot(q.x - x, q.z - z) < (R.wait || 2.6)); const by = _fl.near.some(n => n.R === R), way = i < 0 && !by && off && R.stops.some(q => Math.hypot(q.x - x, q.z - z) < GNE.far + 1.5); if (i < 0 && (shut || !by && !way)) continue;
-    const row = (o) => out.push(Object.assign({ src: 'rdw:' + R.id, act: 'way', kind: R.kind, name: '', x: _gw.px, y: _gw.py - .4, ride: 1 }, o)), g = shut ? null : _gneGate(R); if (way) { if (!g) continue; const t = _gneTo({ x: g.out[0], y: g.out[1] }); if (t.d > GNE.far || t.f < GNE.face) continue; }
-    if (g && g.left > g.d / GNE.walk + 1.2 && g.d < 9) { row({ key: 'rdg:' + R.id, first: 1, words: _gneIn(R) + (g.left > 1e5 ? '. ' + (GNE_GO[R.kind] || 'It waits for you') : ', it leaves ' + (g.left < 12 ? 'any moment now' : g.left < 95 ? `in ${Math.floor(g.left / 10) * 10} seconds` : _rideSoon(g.left))), run: () => _gneBoard(R) }); continue; }
+    if (R.wheels) { if ((R.layer || 0) === L) out.push(...R.offers()); continue; } if (!R.floor || (R.layer || 0) !== L || R.fair || R.open || gardenRests(R)) continue; const shut = !!R.shut && R.shut(_rideT(R, 0)); let i = R.stops.findIndex(q => Math.hypot(q.x - x, q.z - z) < (R.wait || 2.6)); const by = _fl.near.some(n => n.R === R), way = i < 0 && !by && (off || _gneMate(R)) && R.stops.some(q => Math.hypot(q.x - x, q.z - z) < GNE.far + 1.5); if (i < 0 && (shut || !by && !way)) continue;
+    const row = (o) => out.push(Object.assign({ src: 'rdw:' + R.id, act: 'way', kind: R.kind, name: '', x: _gw.px, y: _gw.py - .4, ride: 1 }, o)), g = shut ? null : _gneGate(R); if (way) { if (!g) continue; const t = _gneTo({ x: g.out[0], y: g.out[1] }); if (t.d > GNE.far || t.f < GNE.face && !_gneMate(R)) continue; }
+    if (g && g.left > g.d / GNE.walk + 1.2 && g.d < 9) { row({ key: 'rdg:' + R.id, first: 1, gd: g.d + (way ? 9 : 0), words: _gneIn(R) + (g.left > 1e5 ? '. ' + (GNE_GO[R.kind] || 'It waits for you') : ', it leaves ' + (g.left < 12 ? 'any moment now' : g.left < 95 ? `in ${Math.floor(g.left / 10) * 10} seconds` : _rideSoon(g.left))), run: () => _gneBoard(R) }); continue; }
     if (i < 0) continue; const N = _rideNext(R, i); row({ key: 'rdw:' + R.id, note: true, words: shut ? R.Name + (R.frozen && R.frozen() ? ' is frozen in. It goes again when the ice melts' : R.kind === 'balloon' ? ' is up. It comes down ' + _rideSoon(Math.max(2, N.d)) : ' is out. It comes back soon') : N.d < 1.5 ? N.name + ((b) => (b > 3 ? ' is here. Walk aboard' : b > 0 ? ' is just leaving' : ' is just coming. Wait here'))(_gneStands(R, i)) : N.name + (N.d < 9 ? ' is just coming' : ' comes ' + _rideSoon(N.d)) + '. Wait here', run: () => { gardenRideTimes(R, i); return true; } });
   }
-  return out;
+  return out.length > 1 ? out.map((r, i) => [r.gd == null ? r.first ? 0 : 1e3 : r.gd, i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2]) : out;   // (two boats of one kind side by side: the one you stand by, not the next one along)
 }
 
 /* ---------- the order ---------- */
@@ -110,15 +114,17 @@ if (typeof gartActNearby === 'function') {
     const L = near0(); if (!GARDEN_MAP6 || typeof _gw === 'undefined' || !_gw.on || _gw.boat || _ride.on) return L;
     if (gardenFloorOn()) { _gne.say = ''; return L.filter(r => !_gneSpare(r) && r.kind !== 'room' && !r.open && r.src !== 'water'); }   // (on board: no trees, holes or doors going by; over the side you go with a jump)
     _gne.say = ''; if (!gardenAfoot()) return L;
-    const under = L.find(r => !_gtoMove(r) && !r.note), u = under && _gneSpare(under) && _gneTo(under), off = u && !(u.d < 1.2 && u.f > .8), rides = _gneRides(off), told = rides.some(r => r.note), have = new Set(rides.map(r => r.src)), first = [], spare = []; for (const r of L) if (!have.has(r.src)) (_gneSpare(r) || told && r.src === 'water' ? spare : first).push(r);
+    const under = L.find(r => !_gtoMove(r) && !r.note && r.act !== 'friend') /* (a friend beside you takes nothing away: the boat you both stand before is offered all the same) */, u = under && _gneSpare(under) && _gneTo(under), off = !under || u && !(u.d < 1.2 && u.f > .8), rides = _gneRides(off), told = rides.some(r => r.note), have = new Set(rides.map(r => r.src)), first = [], spare = []; for (const r of L) if (!have.has(r.src)) (_gneSpare(r) || told && r.src === 'water' ? spare : first).push(r);
     const go = rides.filter(r => !r.note), say = rides.filter(r => r.note); _gne.say = say.length && !go.length ? say[0].words : ''; const real = first.filter(r => !_gtoMove(r) && !r.note);
-    const door = off && !go.length && !real.length ? _gneDoor() : null;
+    const door = under && off && !go.length && !real.length ? _gneDoor() : null;
     // (a door you stand at, a person before you: those are nearer than a car some steps off)
-    const close = go.length && real[0] && _gneTo(real[0]).d < 1.1 && _gneTo(real[0]).f > .5 && _gneGateFar(go[0]) ? 1 : 0;
+    const close = go.length && real[0] && _gneTo(real[0]).d < 1.1 && _gneTo(real[0]).f > .5 && _gneGateFar(go[0], real[0].kind === 'rest' ? 2.6 : 1.6) && !_gneWaits(go[0]) ? 1 : 0;   // (a mere place to sit down, the edge of the quay: only where the boat is a few steps off)
     return (close ? [real[0]] : []).concat(go, close ? first.filter(r => r !== real[0]) : first, door ? [door] : [], say, spare);
   };
 }
-function _gneGateFar(r) { const R = _ride.rides.get(r.key.slice(4)), g = R && _gneGate(R); return !g || g.d > 1.6; }
+/** Your friend is aboard: then it comes before a seat or a thing half a step nearer. */
+function _gneWaits(r) { const R = _ride.rides.get(r.key.slice(r.key.indexOf(':') + 1)); return !!R && _gneMate(R); }
+function _gneGateFar(r, far) { const R = _ride.rides.get(r.key.slice(4)), g = R && _gneGate(R); return !g || g.d > far; }
 
 /* ---------- the line ---------- */
 /** The row Enter does, once it has stayed the same for a moment; null while something else has the keys. */

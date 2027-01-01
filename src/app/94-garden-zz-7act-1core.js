@@ -269,7 +269,7 @@ function gartActNearby() {
   const score = new Map(); for (const r of rows) { r.sc = dsr(r) + (r.src === 'tree' ? 0.7 : 0) + (r.stranger ? 0.9 : r.loose && d(r) > 0.3 ? 0.3 : 0) - (r.pri || 0) + back(r); score.set(r, r.sc); }
   // a friend's greeting waits: with a tool out, or with a bed, a stall, a door in front of you, Enter is for that, however close the friend stands
   if (rows.some(r => r.act === 'friend')) {
-    const tool = typeof gardenB2RingTool === 'function' ? gardenB2RingTool() : 'hands', other = (r) => r.act !== 'friend' && r.act !== 'goose' && r.kind !== 'folk' && !r.folk;
+    const tool = typeof gardenB2RingTool === 'function' ? gardenB2RingTool() : 'hands', other = (r) => r.act !== 'friend' && !r.spare && r.act !== 'goose' && r.kind !== 'folk' && !r.folk;
     if (rows.some(r => other(r) && (tool !== 'hands' || Math.hypot(r.x - px, r.y - py) > .12 && back(r) < .75))) for (const r of rows) if (r.act === 'friend') { r.sc += 4; score.set(r, r.sc); }
   }
   // and so does a word with whoever happens by: at a door or a seat you have walked up to, Enter is for that, unless it is them you turn to (Tab has them still)
