@@ -499,7 +499,7 @@ function* _gwReachRows(grid) {
     const st = (D && D.anchors && D.anchors.start) || W.start || { x: C / 2, y: R / 2 };
     let s0 = -1; for (let r = 0; r <= 6 && s0 < 0; r++) for (let dy = -r; dy <= r && s0 < 0; dy++) for (let dx = -r; dx <= r; dx++) { const cx = Math.floor(st.x) + dx, cy = Math.floor(st.y) + dy; if (cx >= 0 && cy >= 0 && cx < C && cy < R && !grid[cy * C + cx]) { s0 = cy * C + cx; break; } }
     const seen = new Uint8Array(C * R), edge = grid.shoreCells, anch = grid.anchors, plain = (i) => !(edge && edge[i]) && !(anch && anch.has(i));   // (between two plain cells the way is always clear: the same answer _gwRouteEdgeClear gives, without asking it half a million times)
-    if (s0 >= 0) { const stack = [s0]; seen[s0] = 1; while (stack.length) { if (!(++turns & 63)) yield; const i = stack.pop(), qx = i % C, qy = (i - qx) / C; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= R) continue; const j = ny * C + nx; if (seen[j] || grid[j]) continue; if (!(plain(i) && plain(j)) && !_gwRouteEdgeClear({ x: qx, y: qy }, { x: nx, y: ny }, grid)) continue; seen[j] = 1; stack.push(j); } } }
+    if (s0 >= 0) { const stack = [s0]; seen[s0] = 1; while (stack.length) { if (++turns > 63) { turns = 0; yield; } const i = stack.pop(), qx = i % C, qy = (i - qx) / C; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= R) continue; const j = ny * C + nx; if (seen[j] || grid[j]) continue; if (!(plain(i) && plain(j))) { turns += 8; /* (a dear question: by a shore or a step) */ if (!_gwRouteEdgeClear({ x: qx, y: qy }, { x: nx, y: ny }, grid)) continue; } seen[j] = 1; stack.push(j); } } }
     return seen;
 }
 function _gwNearestFree(x, y, maxR) {
@@ -536,7 +536,10 @@ function _gwFree0(x, y, m) {
 /** Can the feet go in a straight line from a to b? (`m`: with that much room to spare.) Sampled finer than a corner can hide in. */
 function _gwLos(a, b, m) {
   const W = GARDEN_WORLD, n = Math.max(1, Math.ceil(Math.hypot((b.x - a.x) * W.cellW, (b.y - a.y) * W.cellH) / 3));
-  for (let i = 1; i <= n; i++) { const t = i / n; if (!_gwFree(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, m)) return false; }
+  // (near you it is asked of the models themselves, thirty times as dear: so first all that lies further off, and only when nothing stands there the rest. The same answer)
+  const near = i => Math.abs(a.x + (b.x - a.x) * i / n - _gw.px) < 6 && Math.abs(a.y + (b.y - a.y) * i / n - _gw.py) < 7; let some = false;
+  for (let i = 1; i <= n; i++) { if (near(i)) { some = true; continue; } const t = i / n; if (!_gwFree(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, m)) return false; }
+  if (some) for (let i = 1; i <= n; i++) { if (!near(i)) continue; const t = i / n; if (!_gwFree(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, m)) return false; }
   return true;
 }
 /**
@@ -881,8 +884,8 @@ function _gwNearestFreePt(x, y, maxR) {
 /** A stable frontier for the two route searches. Each cell has one live slot;
  * lowering its cost updates that slot rather than scanning or queuing copies.
  * Equal costs keep first-in order, as in the earlier array frontier. */
-function _gwPathFrontier(cost, capacity) {
-  const heap = new Int32Array(capacity), positions = new Int32Array(capacity).fill(-1), order = new Uint32Array(capacity);
+function _gwPathFrontier(cost, capacity, own) {
+  const heap = own ? own.heap : new Int32Array(capacity), positions = own ? own.positions : new Int32Array(capacity).fill(-1), order = own ? own.order : new Uint32Array(capacity);
   let length = 0, serial = 0;
   const before = (a, b) => cost[a] < cost[b] || cost[a] === cost[b] && order[a] < order[b];
   const swap = (a, b) => { const value = heap[a]; heap[a] = heap[b]; heap[b] = value; positions[heap[a]] = a; positions[heap[b]] = b; };
@@ -903,17 +906,37 @@ function _gwPathFrontier(cost, capacity) {
     },
   };
 }
+/** The lists of the search over the whole map, kept from one to the next: four MB made anew for every step somebody takes are most of what the page has to clear away. */
+let _gwPathKept = null;
+function _gwPathLists(n) {
+  const K = _gwPathKept; _gwPathKept = null; if (!K || K.n !== n) return { n, came: new Int32Array(n).fill(-1), gs: new Float32Array(n).fill(1e9), closed: new Uint8Array(n), f: new Float32Array(n).fill(1e9), heap: new Int32Array(n), positions: new Int32Array(n).fill(-1), order: new Uint32Array(n) };
+  K.came.fill(-1); K.gs.fill(1e9); K.closed.fill(0); K.f.fill(1e9); K.positions.fill(-1); return K;
+}
 /** The cells A* goes through, eight ways, no cutting corners (raw: every cell; else string-pulled by cell). null when there is no way. */
-function gardenPath(from, to, raw) {
+function gardenPath(from, to, raw) { const K = _gwPathLists(GARDEN_WORLD.cols * GARDEN_WORLD.rows); try { return _gwPathIn(K, from, to, raw); } finally { _gwPathKept = K; } }
+function _gwPathIn(K, from, to, raw) {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows, grid = _gwGrid(gardenHere());
   const sx = Math.max(0, Math.min(C - 1, Math.floor(from.x))), sy = Math.max(0, Math.min(R - 1, Math.floor(from.y)));
   const tx = to.x, ty = to.y;
   if (sx === tx && sy === ty) return [];
-  const idx = (x, y) => y * C + x, came = new Int32Array(C * R).fill(-1), gs = new Float32Array(C * R).fill(1e9), closed = new Uint8Array(C * R);
+  const idx = (x, y) => y * C + x, { came, gs, closed, f } = K;
   const hcost = (x, y) => Math.hypot((x - tx) * W.cellW, (y - ty) * W.cellH) / 40 * 1.6;   // (vale final: weighted, so a long way round the north range is found in a few thousand cells, not the whole map; the legs are straightened after)
   gs[idx(sx, sy)] = 0;
-  const f = new Float32Array(C * R).fill(1e9), open = _gwPathFrontier(f, C * R); f[idx(sx, sy)] = hcost(sx, sy); open.lower(idx(sx, sy));
+  const open = _gwPathFrontier(f, C * R, K); f[idx(sx, sy)] = hcost(sx, sy); open.lower(idx(sx, sy));
   const free = (x, y) => x >= 0 && y >= 0 && x < C && y < R && !grid[idx(x, y)];
+  { // No way there? Said at once where it can be: a cell that is shut, or a small place shut off all round (looked for from its own end). To find that out from here the whole country was gone through, a tenth of a second up to more than one, and whoever hosts paid it for every such step of a friend.
+    const goal = idx(tx, ty), home = idx(sx, sy); if (!(tx >= 0 && ty >= 0 && tx < C && ty < R) || grid[goal]) return null;
+    const seen = new Set([goal]), Q = [goal]; let met = false;
+    for (let i = 0; i < Q.length && !met && Q.length < 500; i++) {
+      const cx = Q[i] % C, cy = (Q[i] - cx) / C;
+      for (let dy = -1; dy <= 1 && !met; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy, ni = idx(nx, ny); if (ni === home) { met = true; break; }
+        if (!free(nx, ny) || seen.has(ni) || dx && dy && (!free(cx + dx, cy) || !free(cx, cy + dy)) || !_gwRouteEdgeClear({ x: nx, y: ny }, { x: cx, y: cy }, grid)) continue;
+        seen.add(ni); Q.push(ni);
+      }
+    }
+    if (!met && Q.length < 500) return null;
+  }
   let guard = 0;
   while (open.length && guard++ < C * R) {   // (vale final: the whole map, not 4000 cells: the way round the north range to the warren bank and the moor gate needs more)
     const cur = open.take();
@@ -1053,6 +1076,11 @@ function gardenWalkToPoint(pt, then, o) {
   if (!route.length && typeof then === 'function') { _gw.then = null; then(true); }
   _gwEnsureLoop();
   return true;
+}
+/** Under the cover, before the garden is seen: a few ways are looked for and thrown away. The first one ever asked costs the page thirty thousandths of a second (all it runs through is met for the first time), and that was your first click. */
+function gardenWayLearn() {
+  if (_gw.boat || window.GardenNative && GardenNative.inRoom()) return;
+  for (const [dx, dy] of [[14, 9], [-15, 8], [-9, -14], [12, -12]]) { const t = _gwNearestFreePt(_gw.px + dx, _gw.py + dy, 3); if (!t) continue; if (typeof gardenWayAcross === 'function') gardenWayAcross(t.x, t.y, _m6.pl); /* (which places hang together, over every floor) */ _gwRoute({ x: _gw.px, y: _gw.py }, t); }
 }
 function gardenWorldFace(cell) { if (!cell) return; _gwFacePt({ x: cell.x + 0.5, y: cell.y + 0.5 }); }
 function _gwFacePt(pt) { const dx = pt.x - (pt.x >= GARDEN_ROOM_X && _grm.me ? gardenRoomMeCell().x : _gw.px); if (Math.abs(dx) > 0.05) _gw.face = dx > 0 ? 1 : -1; _gwBody(); }
@@ -1970,8 +1998,10 @@ const _gwSprites = new Set();
 function _gwSpritesFrame(dt) {
   if (typeof gardenTravellersFrame === 'function') gardenTravellersFrame(dt);
   if (!_gwSprites.size || !_gw.svg) return;
-  const W = GARDEN_WORLD, unseen = !!(window.GardenVale3D && GardenVale3D.on && GardenVale3D.on()); let drawing = 0;
+  const W = GARDEN_WORLD, unseen = !!(window.GardenVale3D && GardenVale3D.on && GardenVale3D.on()), V = unseen ? gardenLean() : null; let drawing = 0, k = 0;
   for (const S of _gwSprites) {
+    // (under the 3D picture nobody sees the painted ones: they are laid every eighth picture. And who is some way off and out of the picture lives on every fifth, with all the seconds since)
+    const turn = V ? V.frame + ++k : 0, go = V && S.node ? gardenLeft(V, S, dt, k) : dt; if (!go) continue;
     if (S.simulationOnly) { if (typeof S.update === 'function' && !gardenRests(S)) { try { S.update(dt, S); } catch (e) { if (gardenStumbles(S, e, 'sprite') > 6 && !S.keep) S.remove(); } } continue; }
     if (!S.node || !S.node.isConnected) {
       // (in the 3D garden nobody sees the painted ones, yet they are made: a few at a time, a whole street of them took 80 ms)
@@ -1986,12 +2016,12 @@ function _gwSpritesFrame(dt) {
       drawing += performance.now() - began;
       S.node = g; S.zk = null; S.tf = null;   // (a new node has no place yet: without this, someone standing still after a redraw sat at the world's top-left corner until they next moved)
     }
-    if (typeof S.update === 'function' && !gardenRests(S)) { try { S.update(dt, S); } catch (e) { if (gardenStumbles(S, e, 'sprite') > 6 && !S.keep) { S.remove(); continue; } } }   // (it used to be taken away at its first error, and a friend stood frozen for good: 94-garden-live-0guard.js)
-    if (!S.node) continue;
+    if (typeof S.update === 'function' && !gardenRests(S)) { try { S.update(go, S); } catch (e) { if (gardenStumbles(S, e, 'sprite') > 6 && !S.keep) { S.remove(); continue; } } }   // (it used to be taken away at its first error, and a friend stood frozen for good: 94-garden-live-0guard.js)
+    if (!S.node || V && turn % 8 && S.node.parentNode) continue;
     const culled = gardenCull(S, S.node, S.x, S.y);
     if (culled && S.node.parentNode) continue;   // out of the view: it goes on living (update above), and nothing is drawn or moved on the page
     const tf = `translate(${(S.x * W.cellW).toFixed(1)} ${(W.sky + S.y * W.cellH - S.lift).toFixed(1)})`;
-    if (S.tf !== tf) { S.tf = tf; S.quiet = 0; S.node.setAttribute('transform', tf); } else S.quiet = (S.quiet || 0) + dt;
+    if (S.tf !== tf) { S.tf = tf; S.quiet = 0; S.node.setAttribute('transform', tf); } else S.quiet = (S.quiet || 0) + (V ? dt * 8 : dt);
     const z = S.z != null ? S.z : S.y, zk = S.z != null ? 'z' + S.z.toFixed(3) : Math.floor(z * 3);   // (a depth of its own, a friend up on a floor behind a lamp room: to the hundredth)
     if (S.zk !== zk || !S.node.parentNode) { S.zk = zk; S.node.setAttribute('data-z', z.toFixed(2)); _gwPlace(S.node, z); }
   }
@@ -2011,7 +2041,7 @@ function _gwSpriteAt(pt) {
 }
 /* ---------- start, stop, paint ---------- */
 function gardenWorldStart(root, m) {
-  gardenWorldStop(true); { const mm = m || gardenHere(); if (typeof gardenIceSet === 'function' && mm && mm.season) gardenIceSet(mm.season === 'winter'); }   // (the ice first: the walking grid is made once, with it)
+  gardenWorldStop(true); { const mm = m || gardenHere(); if (typeof gardenIceSet === 'function' && mm && mm.season) gardenIceSet(gardenIceLies(mm)); }   // (the ice first, by the season's own rule: the waters and the walking grid are made once, with it. By 'winter' alone they were made again in the first pictures you saw, whenever no snow lay)
   _gw.on = true; _gw.root = root; _gw.box = root.querySelector('.gd-stagebox'); _gw.cam.init = false; _gw.cam.dirty = true; _gw.t = 0; _gw.sizeOk = false;
   // where you stood: this page's own position if the garden is drawn again (another tab wrote, the state was replaced), else the last one on this device
   const again = !!_gw.placed && (GARDEN_WORLD.v < 3 || _gw.positionLayout === _gwPositionKey());

@@ -66,6 +66,7 @@ function gardenVisitDecorBubble(d, m, items) {
   const def = d.def;
   if (def.effect && def.effect.kind === 'sit') items.push({ ic: 'armchair', label: 'Sit down', cls: 'is-go', run: () => _glvSit(d) });
   if (def.effect && def.effect.kind === 'show') items.push({ ic: 'eye', label: `What ${_gdvFirst()} shows`, run: () => gardenPopupOpen('visit') });
+  if (def.effect && def.effect.kind === 'play' && coLinked() && typeof gardenPlayBubble === 'function' && gardenPlayBoth(def.effect.game)) gardenPlayBubble(d, items);   // (4.2) one pot for both: 94-garden-play-0both.js
   if (d.pend || !gardenVisitMay('move', d)) return;
   if (def.rot) items.push({ ic: 'rotate-cw', label: 'Turn', run: () => _ghDoTo(d.uid, gardenRotateDecor(d.uid)) });
   if (def.v > 1) items.push({ ic: 'palette', label: 'Restyle', run: () => _ghDoTo(d.uid, gardenStyleDecor(d.uid)) });
@@ -202,7 +203,7 @@ function gardenVisitClickNo(p, tool) { return _gdvDeny(_gdvActOf(p, tool), _ghNo
 function _gdvDo(t, f, debit, target) {
   const how = _gdvHow(t);
   if (!how) return _gdvDeny(t, target);
-  if (how === 'live') { _glvIntent(t, f, debit); return { ok: true, msg: '' }; }
+  if (how === 'live') { const i = _glvIntent(t, f, debit); return { ok: true, msg: '', i }; }
   if (how === 'queue') return _gdvQueue(t, f, debit, target);
   return _gdvSmallWater(f, target);
 }
@@ -387,12 +388,14 @@ function gardenVisitUnmount() {
   _gd.memoKey = '';   // (your own land again, the next time your garden is worked out)
 }
 const _GDV_STATE = Object.freeze({ look: 'Look', help: 'Help', play: 'Play' });
+/** Why you are outside, when it is nobody's doing and goes on by itself: said on the tag, not only when you point at it. */
+const _GDV_WAIT = Object.freeze({ gate: 'Too many visits', rest: 'The relay rests', unsent: 'Knock not delivered', road: 'The way did not open' });
 /** One small tag: whose garden this is, how you are here, and the way home. Names go in with textContent. */
 function gardenVisitTagPaint(box, m) {
   let el = box.querySelector(':scope > .gd-visittag');
   if (!m.visit) { if (el) el.remove(); return; }
   box.classList.add('is-visit');
-  const name = m.visit.name, live = m.visit.live && !(typeof _glvUnseen === 'function' && _glvUnseen()), knock = _glv.state === 'knocking', note = live || knock ? '' : _GLV_NOTES[_glv.why] || '', hint = live ? (_GDV_STATE[_glv.lv] || '') : m.visit.live ? 'Reconnecting…' : knock ? 'Knocking…' : 'As they last shared it';
+  const name = m.visit.name, live = m.visit.live && !(typeof _glvUnseen === 'function' && _glvUnseen()), knock = _glv.state === 'knocking', note = live || knock ? '' : _GLV_NOTES[_glv.why] || '', hint = live ? (_GDV_STATE[_glv.lv] || '') : m.visit.live ? 'Reconnecting…' : knock ? 'Knocking…' : _GDV_WAIT[_glv.why] ? _GDV_WAIT[_glv.why] + (_glv.next - Date.now() > 50000 /* clock-ok: a time to read */ ? `, next try at ${_calTime(new Date(_glv.next))}` : '') : 'As they last shared it';
   const key = [name, live, hint, note, _glv.road, _glv.state, _glv.why, typeof spotifyLinked === 'function' && spotifyLinked() ? 'sp' : ''].join('|');
   if (el && _gdv.tagKey === key) return;
   _gdv.tagKey = key;

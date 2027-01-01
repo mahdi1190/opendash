@@ -19,8 +19,25 @@ function gardenLooseTop(x, z, most, s, h) {
 }
 function gardenRestTop(x, z, most, s) {
   const V = window.Vale3D; let h = _gpxFloor(x, z, 99, s || 0); if (h > most) h = _gpxFloor(x, z, most, s || 0); if (!s && _gpxWet(x, z)) h = Math.max(h, Math.min(most, V.waterY(x, z / .8))); const t = V.physTop(x, z, most); if (t != null && t > h) h = t;
-  return gardenLooseTop(x, z, most, s, h);
+  if (!s) h = _rstSetTop(x, z, most, h); return gardenLooseTop(x, z, most, s, h);
 }
+/* The seats set out in this garden by hand. They stand in the pool of the street's things (54-street-0pool.js), which physTop does not know: their tops are asked of their real shape (V.solid), each spot once. */
+const _rstSet = { at: 0, list: [] };
+function _rstSeats() {
+  const now = performance.now(); if (now < _rstSet.at) return _rstSet.list; _rstSet.at = now + 900; const was = new Map(_rstSet.list.map(q => [q.id, q])), L = [];
+  for (const k of foKeys('t.')) { const v = foGet(k), id = k + '=' + v, had = was.get(id); if (had) { L.push(had); continue; } const o = foThing(v), d = o && gardenDecor(o.kind); if (o && (d ? d.effect && d.effect.kind === 'sit' : /bench|seat|chair|stool/.test(o.kind))) L.push({ id, x: o.x / 100, y: o.y / 100, z: o.y / 125, tops: new Map() }); }
+  return (_rstSet.list = L);
+}
+function _rstSetTop(x, z, most, h) {
+  for (const q of _rstSeats()) {
+    if (Math.abs(q.x - x) > 1.2 || Math.abs(q.z - z) > 1.2) continue; const V = window.Vale3D; if (!V.solid) return h; const i = Math.round((x - q.x) / .03), j = Math.round((z - q.z) / .03), k = i * 200 + j, X = q.x + i * .03, Z = q.z + j * .03; let t = q.tops.get(k);
+    if (t === undefined) { if (!V.solid.ready(X, Z, .3)) continue; const g = V.stand(X, Z / .8, 0), r = V.solid.top(X, Z, g + 3, g); t = r ? r.h : -99; q.tops.set(k, t); }
+    if (t > most) { const g = V.stand(X, Z / .8, 0), r = V.solid.top(X, Z, most, Math.min(g, most - .01)); t = r && !r.in ? r.h : -99; } if (t > h && t <= most) h = t;
+  }
+  return h;
+}
+/** The one of them that P is a place on. */
+function _rstSeatAt(P) { let b = null, bd = .9; for (const q of _rstSeats()) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; b = q; } } return b; }
 function gardenRestAt(x, z, yaw, h, s) {
   const fx = Math.sin(yaw), fz = Math.cos(yaw), T = (a, b, m) => gardenRestTop(x + fx * a + fz * b, z + fz * a - fx * b, h + (m || 1.05), s);   // a ahead, b to the side
   for (const [a, b] of [[0, 0], [-.07, 0], [.05, .07], [.05, -.07]]) if (Math.abs(T(a, b, .5) - h) > .075) return null; const f = Math.min(T(.36, 0), T(.47, 0)), g = T(.27, .1), e = T(.27, -.1), drop = h - f; if (drop < REST.low) return null;   // (on a stair your feet are two steps down)
@@ -82,6 +99,7 @@ function gardenRestHere(fresh) {
 function gardenRestRows(rows, px, py) {
   if (!_rstV()) return; const seats = rows.filter(r => r.act === 'sit' && r.seated && !r.boat && !r.hop && !r.run && !/swing|hammock/.test(r.kind || '')), still = !_gw.moving && !(_gw.keys && _gw.keys.size); if (!seats.length && !still) return; const P = gardenRestHere(); if (!P) return; let best = null, bd = 1.35;
   for (const r of seats) { const d = Math.hypot(r.stand.x - P.x, r.stand.y * .8 - P.z); if (d < bd) { bd = d; best = r; } } if (best) { for (let i = rows.length - 1; i >= 0; i--) if (seats.includes(rows[i]) && rows[i].src === best.src) rows.splice(i, 1); rows.push(_rstRow(P, best)); return; }
+  const put = still ? _rstSeatAt(P) : null; if (put) { rows.push(Object.assign(_rstRow(P), { x: put.x, y: put.y })); return; }   // (a seat you set out yourself is a seat, whatever else is within reach: the nearest to you and to where you face is offered)
   if (!rows.length && _gpx.t - _rst.still > .5 && P.cost < 1) rows.push(_rstRow(P));   // (a wall or a step is offered when there is nothing else to do and you have stopped by it; the ring always has it)
 }
 function gardenRestSit(o) { const P = gardenRestHere(true); if (!P || o && o.near && P.cost > o.near) return false; const seats = (_ga.list || []).filter(r => r.act === 'sit' && r.seated && Math.hypot(r.stand.x - P.x, r.stand.y * .8 - P.z) < 1.2 && !gartActHidden(r.src)); return gartActRun('sit', _rstRow(P, seats[0])); }
@@ -95,7 +113,7 @@ function gardenRestOff(c) {
 function gardenRestKeys(dt) {
   if (_gw.moving || _gw.px !== _rst.px || _gw.py !== _rst.py) { _rst.px = _gw.px; _rst.py = _gw.py; _rst.still = _gpx.t; } const c = gardenRestOn(); if (!c || !_rstV()) return false; if (c.spot.rest.lie) { if (_gw.keys.size && (performance.now() - c.t0 > 350 || _gw.freshAt > c.t0)) { gardenRestOff(c); return true; } return false; } const K = _gw.keys, dx = (K.has('right') ? 1 : 0) - (K.has('left') ? 1 : 0), dz = (K.has('down') ? 1 : 0) - (K.has('up') ? 1 : 0), P = c.spot.rest, s = gardenLayer(), now = performance.now();
   if (_rst.need && now - _rst.slid > 180) { _rst.need = 0; if (typeof gartActDoingPush === 'function') gartActDoingPush(true); }
-  if (now - _rst.clash > 280) { _rst.clash = now; const L = _rstOthers(s), q = gardenRestTaken(P.x, P.z, s, L, 1); _rst.tight = q && q[4] ? (_rst.tight || 0) + 1 : 0; if (_rst.tight && _rst.tight < 9 && (q[3] < 0 || q[3] < _gpxMine() || _rst.tight > 1)) { const n = _rstBeside(P, s, L, 2.4); if (n) _rst.to = n; } const top = gardenRestTop(P.x, P.z, P.h + .2, s); if (Math.abs(top - P.h) > .12) { gardenRestOff(c); return true; } }   // (two in one place: the later one makes room. And what you sat on has gone: up you get)
+  if (now - _rst.clash > 280) { _rst.clash = now; const L = _rstOthers(s), q = gardenRestTaken(P.x, P.z, s, L, 1); _rst.tight = q && q[4] ? (_rst.tight || 0) + 1 : 0; if (_rst.tight && _rst.tight < 9 && (q[3] < 0 || q[3] < _gpxMine() || _rst.tight > 1)) { const n = _rstBeside(P, s, L, 2.4); if (n) _rst.to = n; } const top = gardenRestTop(P.x, P.z, P.h + .2, s); if (Math.abs(top - P.h) <= .12) c.lost = 0; else if ((c.lost = (c.lost || 0) + 1) > 3) { const n = gardenRestAt(P.x, P.z, P.yaw, top, s); if (!n || Math.abs(n.h - P.h) > .4) { gardenRestOff(c); return true; } c.lost = 0; _rstPut(c, n); _rst.need = 1; } }   // (two in one place: the later one makes room. And what you sat on has gone: up you get, but only when four feels in a row say so. One alone was a bench being built again round you, and it stood you up with no key pressed)
   if (_rst.to) { const n = _rst.to, d = Math.hypot(n.x - P.x, n.z - P.z), st = REST.pace * dt; if (d < st + .01 || d > 3) { _rstPut(c, n); _rst.to = null; } else { const k = ((n.x - P.x) * Math.cos(P.yaw) - (n.z - P.z) * Math.sin(P.yaw)) > 0 ? 1 : -1, q = _rstSlide(P, st * k, s); if (q) _rstPut(c, q); else { _rstPut(c, n); _rst.to = null; } } _rst.need = 1; return true; }
   if (!dx && !dz) { _rst.edge = 0; return false; } const yawCam = window.Vale3D.stage && window.Vale3D.camYaw ? window.Vale3D.camYaw() : 0, wx = dx * Math.cos(yawCam) + dz * Math.sin(yawCam), wz = -dx * Math.sin(yawCam) + dz * Math.cos(yawCam), l = Math.hypot(wx, wz) || 1, side = (wx * Math.cos(P.yaw) - wz * Math.sin(P.yaw)) / l;
   if (now - c.t0 < 350 && !(_gw.freshAt > c.t0)) return true; if (Math.abs(side) > .6) { const L = _rstOthers(s), q = _rstSlide(P, REST.pace * dt * Math.sign(side), s), hit = q && gardenRestTaken(q.x, q.z, s, L); if (q && (!hit || Math.hypot(hit[0] - q.x, hit[1] - q.z) >= Math.hypot(hit[0] - P.x, hit[1] - P.z))) { _rstPut(c, q); _rst.need = 1; _rst.edge = (_rst.edge || 0) + dt; if (_rst.edge > .32) { _rst.edge = 0; gardenRestOff(c); } } else { _rst.edge = 0; gardenRestOff(c); } return true; }

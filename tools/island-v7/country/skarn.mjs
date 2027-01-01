@@ -73,7 +73,7 @@ export const LINES = [
   // the fold: a round pen, two long arms that gather the sheep in, and a wall that goes on over the moor after the reason for it was forgotten
   ['dry-wall', [[98.2, 124.8], [100.4, 123.9], [102.8, 124.3], [104.2, 126], [103.4, 127.8]], {}], ['dry-wall', [[101, 128.2], [98.6, 127.6], [97.4, 126.2], [98.2, 124.8]], {}], ['dry-wall', [[104.4, 125.6], [107.4, 124.2]], {}], ['dry-wall', [[97, 126], [93.2, 124.6], [89.4, 121.6]], {}], ['dry-wall', [[111.2, 126.2], [115, 126.6], [119, 126.4]], {}],
   // the castle: what is left of its outer wall
-  ['ruin-wall', [[127.6, 127.4], [127.4, 129.2]], { posts: false }], ['ruin-wall', [[127.3, 133.8], [128, 136.6]], { posts: false }], ['ruin-wall', [[135, 139.9], [146.4, 139.8]], { gaps: [[140.4, 139.9, 1.2]], posts: false }]
+  ['ruin-wall', [[127.6, 127.4], [127.4, 129.2]], { posts: false }], ['ruin-wall', [[127.3, 133.8], [128, 136.6]], { posts: false }], ['ruin-wall', [[135, 139.9], [139, 139.9]], { posts: false }]
 ];
 
 export const THINGS = [
@@ -103,7 +103,7 @@ export const THINGS = [
   // the Long Spruces: the burners' clearing, the great larch, the place where the wall begins
   ['campfire', 115.4, 100, 0], ['long-bench', 117.6, 99.8, 270], ['long-bench', 115, 98.4, 0], ['log-pile', 119.6, 98.6, 60], ['log-pile', 118.4, 96.8, 60], ['stump', 113.4, 98.8, 0], ['long-bench', 98.8, 100.2, 200], ['finger-post', 107.6, 79.9, 0, 'skarn-post-6', 'The Goat’s Opinion@0|Everyone Else’s@110'], ['mushroom-ring', 97, 103.4, 0],
   // the castle: somebody still weeds the ditch
-  ['mossy-bench', 138.4, 138.9, 0], ['mossy-bench', 143, 138.9, 0], ['urn', 135.2, 138.8, 0], ['urn', 145.2, 138.9, 0], ['statue', 112.6, 131.4, 90, 'castle-back', 'Whoever This Was'], ['grave', 119.2, 135.2, 270], ['wheelbarrow', 131.4, 130.6, 40],
+  ['mossy-bench', 138.4, 138.9, 0], ['urn', 135.2, 138.8, 0], ['statue', 112.6, 131.4, 90, 'castle-back', 'Whoever This Was'], ['grave', 119.2, 135.2, 270], ['wheelbarrow', 131.4, 130.6, 40],
   // the moor: the fold's trough, the hut on wheels and its fire, the stones that walk to the ring
   ['trough', 100.6, 125.2, 340], ['campfire', 108.6, 130.4, 0], ['long-bench', 110.6, 131.2, 250],
   ...all('standing-stone', 0, [[82.4, 128.4, 20], [79.4, 127.4, 60], [75.8, 123.8, 10], [76.8, 129.8, 75], [73, 125.8, 40], [73.6, 131.2, 15]]),

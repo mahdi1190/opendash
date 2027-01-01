@@ -69,6 +69,12 @@ const GARDEN_HELD = Object.freeze([
   _gsHeld('hd-pennant', 'Pennant', { 'mat:timber': 1, 'mat:peg': 1 }, 'Open a path early', { open: c => c.earlyTrails >= 1, art: 'pennant', c: '#d8452a', c2: '#fbf5e6' }),
   _gsHeld('hd-sunflower', 'Giant sunflower', { c: 30 }, 'Summer only', { season: 'summer', art: 'flower', c: '#f2c432', c2: '#6a4426' }),
   _gsHeld('hd-mistletoe', 'Sprig of mistletoe', { ticket: 10 }, 'Winter only', { season: 'winter', art: 'mistle', c: '#5a8a4a', c2: '#fbf5ec' }),
+  // (4.12) won, never bought: won is the prize's id (94-garden-win-2prizes.js)
+  _gsHeld('hd-sparkler', 'The last sparkler', {}, 'Won at the strength tester', { won: 'last-sparkler', open: () => false, art: 'sparkler', c: '#ffd36a', c2: '#fff3cf' }),
+  _gsHeld('hd-cloud', 'A small private cloud', {}, 'Won at the boats, two of you', { won: 'private-cloud', open: () => false, art: 'cloud', c: '#aab2bd', c2: '#7fa9c4' }),
+  _gsHeld('hd-toffee', 'Toffee apple, one bite gone', {}, 'Won at the hoops', { won: 'toffee-apple', open: () => false, art: 'toffee', c: '#b3261f', c2: '#e0c79a' }),
+  _gsHeld('hd-duckrod', 'The duck you hooked', {}, 'Won at the duck stall', { won: 'hooked-duck', open: () => false, art: 'duckrod', c: '#f2c43c', c2: '#c99a5a' }),
+  _gsHeld('hd-popcorn', 'Popcorn that is not finished', {}, 'Won at the popcorn, two of you', { won: 'hot-popcorn', open: () => false, art: 'popcorn', c: '#c0352b', c2: '#fbf3da' }),
 ]);
 const _GS_LOOK = new Map(GARDEN_ROD_SKINS.concat(GARDEN_NET_SKINS, GARDEN_HELD).map(r => [r.id, r]));
 const _GS_PREF = Object.freeze({ rod: 'lkRod', net: 'lkNet', held: 'lkHeld' });
@@ -203,6 +209,6 @@ function gardenBuildPaint(id, look) {
   if (_gsIsBlank(look)) delete g.prefs[pk]; else g.prefs[pk] = _GS_KEYS.map(k => look[k] || 0).join('.');
   const done = _gdDone(`${b.name}: painted, and friends can see it`, `painting ${b.name.toLowerCase()}`, mark, { icon: 'paintbrush' });
   // whoever is in your garden sees it now, not at their next visit
-  setTimeout(() => { try { if (_gll.role === 'host' && _glh.on && _glhAnyone()) for (const A of _gll.actors.values()) if (A.f) _glhSendSnap(A.f); } catch (e) { /* the next visit has it */ } }, 300);
+  setTimeout(() => { try { if (_gll.role === 'host') _glhSnapAll(); } catch (e) { /* the next visit has it */ } }, 300);
   return done;
 }

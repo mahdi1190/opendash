@@ -489,6 +489,8 @@ if (typeof gardenRoomHear === 'function') {
   gardenRoomHear = function (A, ev) {   // eslint-disable-line no-func-assign
     const r = _gsiHear0(A, ev);
     try {
+      if (A && ev && Number.isInteger(ev.tt) && ev.e !== 'do' && (ev.tt !== A.inN || (ev.e === 'out') !== !A.inR)) return r;   // (a word from before)
+      if (ev && ev.e === 'in' && Number.isInteger(ev.tt)) { if (A.isleN === ev.tt) return r; A.isleN = ev.tt; }   // (once for each going in, however often it is said)
       const R = gardenRoomRowExtra(ev && ev.i); if (!R || !A || !R.isle) return r;   // (a house of the city is a room as well: nobody sailed there)
       const M = typeof _gsea !== 'undefined' && _gsea.me, crew = M && !M.boat.mine && M.boat.helm === A.w;
       if (ev.e === 'in' && crew && !(_grm.on && _grm.R)) { _gseaSay('follow', (A.n || 'The helm') + ' is sailing out. You go too.', 3000, 0); _gsiGo(R, R.name, ''); }
@@ -623,7 +625,7 @@ if (typeof gardenWorldStop === 'function') {
 /* ---------- "Fog tomorrow": the angler sniffs the air of an evening; with the whole log, you know it yourself ---------- */
 function _gsiFogWord() {
   try {
-    const m = gardenHere(); if (m.visit) return;
+    const m = gardenHere(), E = typeof eveNow === 'function' ? eveNow() : null; if (m.visit || E && E.u > -60 && E.u < 60) return;   /* (not over the last seconds of an evening and its word) */
     if (m.tod !== 'dusk' && m.tod !== 'night') return;
     if (!gardenSeaFogTomorrow(m) || gpGet('sea.fogsaid', '') === m.today) return;
     try { gpSet('sea.fogsaid', m.today); } catch (e) { /* later */ }
@@ -728,7 +730,7 @@ wdMod({
     const p = _gsiSealPlace(); if (!p) return;
     const svg = '<g class="gsi-seal"><ellipse class="gsi-seal-ring" cx="0" cy="0" rx="22" ry="6" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".55"/><g class="gsi-seal-head"><path d="M-9 0Q-10 -16 0 -19Q11 -20 13 -10Q14 -3 9 0Z" fill="#7a8288"/><path d="M-5 -14Q2 -18 9 -14" stroke="#a8b0b4" stroke-width="1.6" fill="none" opacity=".8"/><circle cx="7" cy="-12" r="1.6" fill="#101010"/><circle cx="7.4" cy="-12.5" r=".5" fill="#ffffff"/><circle cx="12" cy="-8" r="1.2" fill="#101010"/><path d="M9 -6l6 -1M9 -5l6 1" stroke="#e8e4d8" stroke-width=".5"/><path d="M-6 -6Q-2 -3 6 -5" stroke="#d8d4c8" stroke-width="1.2" fill="none" opacity=".6"/></g></g>';
     _gsiSeal.spr = wdSprite({ id: 'gsi-harbour-seal', svg, x: p.x, y: p.y, lift: 0, update: (dt, sp) => {
-      _gsiSeal.t += dt; if (!sp.node) return;
+      _gsiSeal.t = gardenSeconds() % 2600; if (!sp.node) return;   // (up and under at the same time for both)
       if (_gsiSeal.node !== sp.node) { _gsiSeal.node = sp.node; _gsiSeal.head = sp.node.querySelector('.gsi-seal-head'); }
       const cyc = _gsiSeal.t % 26, up = cyc < 18 ? 1 : 0, bob = (typeof gardenMotionOn !== 'function' || gardenMotionOn()) ? Math.sin(_gsiSeal.t * 1.4) * 1.4 : 0;
       const v = up ? 'translate(0 ' + bob.toFixed(1) + ')' : 'translate(0 14) scale(1 .2)';

@@ -33,6 +33,7 @@ import { createShortcut, ShortcutError } from '../../lib/shortcuts.mjs';
 import { writeJson, readJson } from '../../lib/fsutil.mjs';
 
 const SW_FILE = 'src/sw.js';
+const ANSWER_MS = 3000;   // how long a restart or stop waits for its 202 to reach the caller
 
 export default function register(app) {
   const ctx = app.ctx;
@@ -109,11 +110,14 @@ export default function register(app) {
     const mode = action === 'stop' ? 'stop' : (ctx.lifecycle && ctx.lifecycle.supervised ? 'supervisor' : 'respawn');
     log('note', `${action === 'stop' ? 'stop' : rebuild ? 'rebuild and restart' : 'restart'} requested from the dashboard (${mode})`);
     // Answer first, then go: the 202 must reach the page before the listener closes.
-    // ('close' too: a caller that hangs up early must not leave the slot taken.)
-    let fired = false;
+    // ('close' too: a caller that hangs up early must not leave the slot taken. One that hung up BEFORE this, while an
+    // update was being installed, sends neither event any more: then it goes at once, and in any case after ANSWER_MS.
+    // Otherwise the server would run on for good with the slot taken, and refuse every restart and stop after it.)
+    let fired = false, late = null;
     const go = () => {
       if (fired) return;
       fired = true;
+      clearTimeout(late);
       setTimeout(() => {
         try { requestLifecycle({ action, rebuild, reason: `${action} requested` }); }
         catch (e) { log('error', `${action} failed: ${e && e.message || e}`); }
@@ -121,6 +125,8 @@ export default function register(app) {
     };
     c.res.once('finish', go);
     c.res.once('close', go);
+    late = setTimeout(go, ANSWER_MS);
+    if (c.res.destroyed || c.res.closed) { log('note', 'the caller did not wait for the answer; going on without it'); go(); }
     return c.json(202, action === 'stop'
       ? { ok: true, stopping: true, pid: process.pid }
       : { ok: true, restarting: true, mode, rebuild: !!rebuild, pid: process.pid, waitSeconds: rebuild ? 90 : 30, ...(extra || {}) });

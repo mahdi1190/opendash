@@ -145,7 +145,7 @@ const GL_TOGETHER = Object.freeze(['high5', 'follow', 'unfollow', 'sit', 'greet'
 const GL_FX_KINDS = Object.freeze(['pet', 'petplay', 'wow', 'nap', 'roam', 'fish', 'bug', 'got', 'make', 'cr', 'egg', 'pick', 'cheer', 'ct', 'snap', 'hall', 'fs', 'sync', 'use', 'pose', 'kite', 'soap', 'leaf', 'marble', 'tune', 'folk', 'gm', 'mo', 'tide', 'nt', 'snow',
 
   'p3', 'grow', 'fair', 'mv', 'tg', 'roof']);   // (p3folk: a villager's cheer at a dish, birthday bunting going up, tea in your house, a walk together and its words)
-const GL_FX_STEPS = Object.freeze({ mo: Object.freeze(['play', 'skip']), gm: Object.freeze(['ask', 'start', 'state', 'end', 'stop', 'act', 'join', 'leave']), folk: Object.freeze(['talk', 'bye']), sync: Object.freeze(['ask', 'at', 'away', 'back']), fs: Object.freeze(['hook', 'land', 'free']), fish: Object.freeze(['cast', 'bite', 'reel', 'land', 'lost', 'in', 'big', 'help']), bug: Object.freeze(['sneak', 'swing', 'miss', 'gone', 'claim', 'lost']), cr: Object.freeze(['poke', 'react', 'look', 'greet']), egg: Object.freeze(['fire']), pick: Object.freeze(['spawn', 'claim', 'take', 'gone']), ct: Object.freeze(['start', 'board', 'end', 'stop']), nap: Object.freeze(['on', 'off']), got: Object.freeze(['fish', 'bug', 'keep', 'craft', 'crop', 'gear', 'shore']), cheer: Object.freeze(['level', 'ach', 'photo']), snap: Object.freeze(['ask', 'cam']), hall: Object.freeze(['in', 'at', 'out', 'hold', 'chat', 'bye', 'gift', 'do']), use: Object.freeze(['bell', 'wish', 'collect', 'machine']), kite: Object.freeze(['take', 'letgo', 'state']), soap: Object.freeze(['take', 'letgo', 'release', 'state']), leaf: Object.freeze(['launch', 'control', 'retrieve', 'state']), marble: Object.freeze(['set', 'roll', 'reset', 'state']), tune: Object.freeze(['on', 'off', 'ping', 'pong']), tide: Object.freeze(['got', 'lift', 'haul', 'heave', 'open', 'castle', 'cset', 'race', 'rstate', 'rend', 'rpick', 'cheer', 'lback']), nt: Object.freeze(['bow', 'bowin', 'bowgot', 'lan', 'sky', 'star', 'name', 'dance']), fair: Object.freeze(['ride', 'off', 'throw', 'bell', 'hook', 'state', 'c4', 'f4']), grow: Object.freeze(['pollen', 'brush', 'jar', 'snip', 'sow', 'peep', 'feast', 'do']), snow: Object.freeze(['throw', 'hit', 'flake', 'twin', 'flag', 'round', 'state']),
+const GL_FX_STEPS = Object.freeze({ mo: Object.freeze(['play', 'skip']), gm: Object.freeze(['ask', 'start', 'state', 'end', 'stop', 'act', 'join', 'leave']), folk: Object.freeze(['talk', 'bye']), sync: Object.freeze(['ask', 'at', 'away', 'back', 'sum']), fs: Object.freeze(['hook', 'land', 'free']), fish: Object.freeze(['cast', 'bite', 'reel', 'land', 'lost', 'in', 'big', 'help']), bug: Object.freeze(['sneak', 'swing', 'miss', 'gone', 'claim', 'lost']), cr: Object.freeze(['poke', 'react', 'look', 'greet']), egg: Object.freeze(['fire']), pick: Object.freeze(['spawn', 'claim', 'take', 'gone']), ct: Object.freeze(['start', 'board', 'end', 'stop']), nap: Object.freeze(['on', 'off']), got: Object.freeze(['fish', 'bug', 'keep', 'craft', 'crop', 'gear', 'shore']), cheer: Object.freeze(['level', 'ach', 'photo']), snap: Object.freeze(['ask', 'cam']), hall: Object.freeze(['in', 'at', 'out', 'hold', 'chat', 'bye', 'gift', 'do']), use: Object.freeze(['bell', 'wish', 'collect', 'machine']), kite: Object.freeze(['take', 'letgo', 'state']), soap: Object.freeze(['take', 'letgo', 'release', 'state']), leaf: Object.freeze(['launch', 'control', 'retrieve', 'state']), marble: Object.freeze(['set', 'roll', 'reset', 'state']), tune: Object.freeze(['on', 'off', 'ping', 'pong']), tide: Object.freeze(['got', 'lift', 'haul', 'heave', 'open', 'castle', 'cset', 'race', 'rstate', 'rend', 'rpick', 'cheer', 'lback']), nt: Object.freeze(['bow', 'bowin', 'bowgot', 'lan', 'sky', 'star', 'name', 'dance']), fair: Object.freeze(['ride', 'off', 'throw', 'bell', 'hook', 'state', 'c4', 'f4']), grow: Object.freeze(['pollen', 'brush', 'jar', 'snip', 'sow', 'peep', 'feast', 'do']), snow: Object.freeze(['throw', 'hit', 'flake', 'twin', 'flag', 'round', 'state']),
 
   mv: Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', 'climb', 'descend', 'drop', 'dive', 'up', 'across', 'off', 'glide', 'sled', 'shin', 'on']),   // (94-garden-zz-7leap.js)
   roof: Object.freeze(['go', 'end']),   // (a run over the roofs, 94-garden-zz-8tops-run.js: i its first house, n the time in tenths)
@@ -194,14 +194,12 @@ function glDoingOk(b) {
  *    lens      the lengths a round may have (seconds); `len` the usual one.  minLen / maxLen: what the wire accepts
  *    perDay    rounds a garden's host may start in a day (on the host's computer, in the day's fishing record)
  *    minPts    points that count as having played; a guest also needs a catch of its own in the round
- *    reward    coins and XP for winning (needs a second player with points) and for playing; `day` the most coins one person is given by contests in a day, counted on their own computer
  *    gap       the least seconds between two catches of one guest (a line cannot be cast, bitten, reeled and landed faster)
  *    grace     seconds after the end a catch already landed still counts, and the board is held before the winner is named
  *    waveSec   a bug round: another bug shows every this many seconds (the same ones on every screen, from the round's id), and stays `bugLife` seconds
  *    bugPts    points for a bug, by rarity */
 const GL_CT = Object.freeze({
   kinds: Object.freeze(['fish', 'bug']), lens: Object.freeze([120, 180, 300]), len: 180, minLen: 60, maxLen: 600, perDay: 4, minPts: 3,
-  reward: Object.freeze({ win: Object.freeze({ c: 20, x: 10 }), play: Object.freeze({ c: 5, x: 2 }), day: 40 }),
   gap: 2.5, grace: 3, boardGap: 1800, beat: 10, waveSec: 5, bugLife: 30, maxCatch: 50,
   bugPts: Object.freeze({ common: 2, uncommon: 4, rare: 8, epic: 14, legendary: 25 }),
 });
@@ -220,8 +218,18 @@ function _glCtBoardOk(l) {
   return true;
 }
 /** '' when an fx body fits the tables, else why. (The page checks the ids against its own catalogues, and ignores what it does not know.) */
+/** Every field of a gl:fx as lib/friends/live.mjs has it (defineKind 'gl:fx'), whatever the kind: '' or the name of the one that does not fit. What the page lets
+ *  through here and the server then refuses is said to nobody: "a gl:fx of mine does not fit its shape and was not sent". So both have the same rule. */
+function glFxShape(b) {
+  const int = (v, lo, hi) => v == null || Number.isInteger(v) && v >= lo && v <= hi, far = Math.max(GARDEN_WORLD.cols, GARDEN_WORLD.rows) - 1, C = GARDEN_WORLD.cols * 10, R = GARDEN_WORLD.rows * 10;
+  for (const k of ['i', 'p', 'v']) if (b[k] != null && !(typeof b[k] === 'string' && GL_FX_ID_RE.test(b[k]))) return k;
+  if (!int(b.x, 0, (GARDEN_WORLD.roomX || GARDEN_WORLD.cols) + 24)) return 'x'; if (!int(b.y, 0, far)) return 'y'; if (!int(b.n, 0, 999)) return 'n'; if (!int(b.ql, 0, 3)) return 'ql'; if (!int(b.nw, 0, 3)) return 'nw'; if (!int(b.tt, 0, 99999999)) return 'tt'; if (!int(b.to, 0, GL_PEOPLE)) return 'to'; if (!int(b.w, 0, GL_PEOPLE)) return 'w'; if (!int(b.u, 1, 3)) return 'u';
+  if (b.kd != null && !['keep', 'fish', 'bug', 'gear'].includes(b.kd)) return 'kd'; if (b.pc != null && !(Array.isArray(b.pc) && b.pc.length === 3 && b.pc.every(Number.isInteger) && int(b.pc[0], 0, C) && int(b.pc[1], 0, R) && int(b.pc[2], 0, 1))) return 'pc';
+  if (b.l != null && !(Array.isArray(b.l) && b.l.length <= GL_PEOPLE && b.l.every(r => Array.isArray(r) && r.length === 3 && r.every(Number.isInteger) && int(r[0], 0, GL_PEOPLE) && int(r[1], 0, GARDEN_WORLD.cols * GARDEN_WORLD.rows - 1) && int(r[2], 0, 255)))) return 'l'; return '';
+}
 function glFxOk(b) {
   if (!b || typeof b !== 'object' || !GL_FX_KINDS.includes(b.c) || !GL_FX_ID_RE.test(String(b.e || ''))) return 'kind';
+  { const why = glFxShape(b); if (why) return why; }
   if (b.x != null && b.x > GARDEN_WORLD.cols - 1 && b.c !== 'fish') return 'cell';   // (past the map's edge is the water inside rooms: only a line goes there)
   if (b.c === 'mv' && !(Array.isArray(b.pc) && b.pc.length === 3 && Number.isInteger(b.pc[0]) && Number.isInteger(b.pc[1]) && b.pc[0] >= 0 && b.pc[1] >= 0 && b.pc[0] <= GARDEN_WORLD.cols * 10 && b.pc[1] <= GARDEN_WORLD.rows * 10)) return 'cell';
   if (b.pc != null && b.c !== 'petplay' && b.c !== 'mv') return 'pet';

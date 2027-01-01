@@ -3,7 +3,8 @@
    A FRIEND ON THE MOVE. A step of a walk that is told as it goes says when it was made (t, ms on their own clock, from 0 to 99999) and how fast they were
    going (v, hundredths of a cell a second). Your page shows them as they were D ago, and between two words they walk on as they went.
 
-   D follows the line, never a fixed wait: how late four words in five come, as the last two dozen did, and a hair more. The two clocks need not agree
+   D follows the line, never a fixed wait: how late four words in five come, as the last two dozen did, and a hair more. What came late more than four seconds ago, or before they
+   were put somewhere else, says nothing of the next walk (a line that was shut hands over a whole bunch at once, all late): of that only the best is kept, the two clocks' difference. The two clocks need not agree
    (only how late a word is beside the others counts). When D changes, their time runs a little faster or slower until it fits; nothing leaps.
    A word that comes later than D, or never, costs nothing while they go straight on; if they had turned or stopped meanwhile, what is wrong is taken
    back softly beside the walk, never by walking backwards.
@@ -16,7 +17,7 @@
      trkRest(A, x, y)               their page says they stand there (the stop itself was lost)
      trkStep(A, dt, x, y, free)     where they are in this picture: { x, y, h, moving, back, done }, or null: not walking by this
    ============================================================ */
-const TRK = Object.freeze({ keep: 24, most: .8, more: .035, wide: .45, hold: .7, fall: .16, tau: .13, far: 3 });
+const TRK = Object.freeze({ keep: 24, most: .8, more: .035, wide: .45, hold: .7, fall: .16, tau: .13, far: 3, fresh: 4, calm: .1 });
 const _trk = { x: 0, y: 0, at: 0, vx: 0, vy: 0, key: '', told: null, still: 0, since: 0 };
 function _trkWhere() { const O = typeof gardenFloorOn === 'function' ? gardenFloorOn() : null; return O && !_ride.on ? { k: O.R.id + '_' + O.car + '_' + O.part, x: O.lx, y: O.lz } : { k: 'w', x: _gw.px, y: _gw.py }; }
 function trkMine() {
@@ -35,10 +36,12 @@ const _trkWrap = (v) => ((v + 50000) % 100000 + 100000) % 100000 - 50000;
 /** How late a word is, beside the first one (seconds), and what D that asks for. */
 function _trkLate(K, now, t, stop) {
   const m = now * 1000 - t; if (stop && K.base != null && K.stand === t) return _trkWrap(m - K.base) / 1000;   // (they still stand where they stood, and only turned: that word says since when, and is not late)
-  K.stand = stop ? t : null; if (K.base == null) { K.base = m; K.d = []; K.D = null; } let d = _trkWrap(m - K.base) / 1000; const lo = K.d.length ? Math.min(...K.d) : d;
-  if (d < lo - 1.5 || d > lo + 8) { K.base = m; K.d = []; K.D = null; K.S = []; K.on = false; K.till = null; d = 0; }   // (their page is another one now, with another clock: a new track, from where they stand here)
-  K.d.push(d); if (K.d.length > TRK.keep) K.d.shift(); const L = K.d.slice().sort((a, b) => a - b), q = L[Math.min(L.length - 1, Math.floor(L.length * TRK.most))]; K.want = Math.min(q, L[0] + TRK.wide) + TRK.more + (L.length < 5 ? .03 : 0); if (K.D == null) K.D = K.want; return d;
+  K.stand = stop ? t : null; if (K.base == null) { K.base = m; K.d = []; K.dt = []; K.D = null; } let d = _trkWrap(m - K.base) / 1000; const lo = K.d.length ? Math.min(...K.d) : d;
+  if (d < lo - 1.5 || d > lo + 8) { K.base = m; K.d = []; K.dt = []; K.D = null; K.S = []; K.on = false; K.till = null; d = 0; }   // (their page is another one now, with another clock: a new track, from where they stand here)
+  K.d.push(d); K.dt.push(now); if (K.d.length > TRK.keep) { K.d.shift(); K.dt.shift(); } const best = Math.min(...K.d), L = K.d.filter((v, i) => now - K.dt[i] < TRK.fresh).sort((a, b) => a - b), few = L.length < 5; let q = L[Math.min(L.length - 1, Math.floor(L.length * TRK.most))]; if (few) q = Math.min(q, best + TRK.calm); K.want = Math.min(q, best + TRK.wide) + TRK.more + (few ? .03 : 0); if (K.D == null) K.D = K.want; return d;
 }
+/** They have been put somewhere else: how late the words were till now says nothing of the next walk. The best stays. */
+function _trkAfresh(K) { const b = Math.min(...K.d); K.d = [b]; K.dt = [performance.now() / 1000]; K.want = b + TRK.more + .03; }
 /** Where they were at T, by what has been said. */
 function _trkAt(K, T, o) {
   const S = K.S, n = S.length, a = S[n - 1]; o.h = a.h == null ? null : a.h; if (T >= a.t) { const s = T - a.t, H = Math.max(.3, Math.min(TRK.hold, (K.gap || .25) * 2.5)) /* (two words missed, and they slow down) */, u = s < H ? s : H + TRK.fall * (1 - Math.exp(-(s - H) / TRK.fall)), w = s < H ? 1 : Math.exp(-(s - H) / TRK.fall); o.x = a.x + a.vx * u; o.y = a.y + a.vy * u; o.vx = a.vx * w; o.vy = a.vy * w; o.s = s; return o; }
@@ -58,9 +61,9 @@ function trkHear(A, key, ev, x, y, sx, sy, h, sh) {
   if (!go && ev.kw === 1) return false; if (!go && K.stand === ev.t && K.key === key && !K.on && Math.hypot(x - sx, y - sy) < .15) return true;   // (standing there still: nothing to walk)
   if (K.key !== key) { K.key = key; K.on = false; K.S = []; } const d = _trkLate(K, now, ev.t, !go), pic = gardenPicture(), row = { t: now - d, x, y, vx: go ? Math.max(-60, Math.min(60, ev.v[0] / 100)) : 0, vy: go ? Math.max(-60, Math.min(60, ev.v[1] / 100)) : 0, stop: !go, h: h == null ? null : h };   // (their time, on this page's clock, as if no word were ever late)
   if (K.till != null && row.t < K.till - .0005) return true; if (go && K.till != null && row.t - K.till < 1) K.gap = (K.gap || .25) + (row.t - K.till - (K.gap || .25)) * .2; K.till = row.t;   // (older than what is known already, a held word or one overtaken: it sets nobody walking)
-  if (!K.on) { if (Math.hypot(x - sx, y - sy) > TRK.far) return false; K.S = [{ t: Math.min(row.t - .001, pic - K.D), x: sx, y: sy, vx: 0, vy: 0, stop: true, h: sh == null ? h == null ? null : h : sh }]; K.D = K.want; K.ex = K.ey = 0; K.on = true; K.x = sx; K.y = sy; K.mv = false; }
+  if (!K.on) { if (Math.hypot(x - sx, y - sy) > TRK.far) { _trkAfresh(K); return false; } K.S = [{ t: Math.min(row.t - .001, pic - K.D), x: sx, y: sy, vx: 0, vy: 0, stop: true, h: sh == null ? h == null ? null : h : sh }]; K.D = K.want; K.ex = K.ey = 0; K.on = true; K.x = sx; K.y = sy; K.mv = false; }
   const S = K.S, last = S[S.length - 1]; if (row.t <= last.t) row.t = last.t + .001;
-  const T = pic - K.D; _trkAt(K, T, B); const ox = B.x, oy = B.y; S.push(row); while (S.length > 6 || S.length > 2 && S[1].t < T - 1) S.shift(); _trkAt(K, T, B); K.ex += ox - B.x; K.ey += oy - B.y; if (K.stuck) { K.ex = K.x - B.x; K.ey = K.y - B.y; K.stuck = false; } if (Math.hypot(K.ex, K.ey) > TRK.far) { K.on = false; return false; } return true;
+  const T = pic - K.D; _trkAt(K, T, B); const ox = B.x, oy = B.y; S.push(row); while (S.length > 6 || S.length > 2 && S[1].t < T - 1) S.shift(); _trkAt(K, T, B); K.ex += ox - B.x; K.ey += oy - B.y; if (K.stuck) { K.ex = K.x - B.x; K.ey = K.y - B.y; K.stuck = false; } if (Math.hypot(K.ex, K.ey) > TRK.far) { K.on = false; _trkAfresh(K); return false; } return true;
 }
 /** One picture of it. free(x, y): may they stand there (asked only where they are walked on without a word). */
 function trkStep(A, dt, sx, sy, free) {

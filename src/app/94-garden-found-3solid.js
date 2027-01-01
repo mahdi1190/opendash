@@ -8,7 +8,7 @@ function _fosCells(b) { const W = GARDEN_WORLD; for (let y = Math.max(0, Math.fl
 function _fosEach(b, f) { const W = GARDEN_WORLD; for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) f(y * W.cols + x); }
 function foSolids(key, bodies, quiet) {
   if (!GARDEN_MAP6) return; const L = _m6Data(), old = _fos.by.get(key); if (old) { for (const b of old) { _fosEach(b, i => { const l = L.at[0][i], n = l ? l.indexOf(b) : -1; if (n >= 0) { l.splice(n, 1); if (!l.length) delete L.at[0][i]; } }); const n = L.list[0].indexOf(b); if (n >= 0) L.list[0].splice(n, 1); if (!b.quiet) _fosCells(b); } _fos.by.delete(key); }
-  if (!bodies || !bodies.length) return; const out = []; for (const q of bodies) { const b = Object.assign({ kind: 'built', id: 'fo.' + key }, q), X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * b.c) + Math.abs(b.hz * b.s), Z = b.round ? X : Math.abs(b.hx * b.s) + Math.abs(b.hz * b.c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[0].push(b); _fosEach(b, i => (L.at[0][i] || (L.at[0][i] = [])).push(b)); if (quiet) b.quiet = 1; else _fosCells(b); out.push(b); } _fos.by.set(key, out);
+  if (!bodies || !bodies.length) return; const out = []; for (const q of bodies) { const b = Object.assign({ kind: 'built', id: 'fo.' + key }, q, { fo: 1 }), X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * b.c) + Math.abs(b.hz * b.s), Z = b.round ? X : Math.abs(b.hx * b.s) + Math.abs(b.hz * b.c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[0].push(b); _fosEach(b, i => (L.at[0][i] || (L.at[0][i] = [])).push(b)); if (quiet) b.quiet = 1; else _fosCells(b); out.push(b); } _fos.by.set(key, out);
 }
 /** The walking grid's own answer for a few cells, again (what _m6Prepare does for all of them). */
 function _fosRun() {
@@ -31,23 +31,26 @@ foOn(ks => {
   if (!_fos.pd && (ks.has('*') || [...ks].some(k => k[0] === 'a'))) _fos.pd = setTimeout(_fosPonds, 0);
 });
 /* ---------- trunks and bushes ---------- */
-/** Every tree and bush the 3D side has set out, with its own thickness: sites [{x, z, ry, size, stretch, kind, age}]. The map's list knows only where a tree stands, not how old it is drawn,
+/** Every tree and bush the 3D side has set out, with its own thickness: sites [{x, z, ry, size, stretch, kind, age, v}]. The map's list knows only where a tree stands, not how old it is drawn,
  *  and of the scrub at the wood's edge, the hedges and the vines it knows nothing. What gives way (fern, heather, reeds) has no body. The same for everybody: it is counted out of the map alone. */
 function gardenGrown(sites) {
-  const T = GARDEN_MAP6 && GARDEN_WORLD.v === 7 && window.GardenBodies7 && window.GardenBodies7.grown; if (!T) return 0; const L = _m6Data(), AGE = ['sapling', 'young', 'grown', 'old', 'giant'], C = GARDEN_WORLD.cols, was = new Map(), out = []; _fosFell.clear();
+  const T = GARDEN_MAP6 && GARDEN_WORLD.v === 7 && window.GardenBodies7 && window.GardenBodies7.grown; if (!T) return 0; const L = _m6Data(), AGE = ['sapling', 'young', 'grown', 'old', 'giant'], C = GARDEN_WORLD.cols, was = new Map(), out = []; _fosFell.clear(); _fos.fellAt = null;
   const near = (b) => (was.get(Math.round(b.x) + ',' + Math.round(b.z)) || []).some(o => Math.abs(o.x - b.x) < .02 && Math.abs(o.z - b.z) < .02 && Math.abs(o.hx - b.hx) < .05 && Math.abs(o.hz - b.hz) < .05);
   const old = L.list[0].filter(b => b.grow); if (old.length) { const cells = new Set(); for (const b of old) { _fosEach(b, i => cells.add(i)); const k = Math.round(b.x) + ',' + Math.round(b.z); (was.get(k) || was.set(k, []).get(k)).push(b); } for (const i of cells) { const l = L.at[0][i] && L.at[0][i].filter(b => !b.grow); if (l && l.length) L.at[0][i] = l; else delete L.at[0][i]; } L.list[0] = L.list[0].filter(b => !b.grow); }
   for (const s of sites) { const t = T[s.kind]; if (!t || s.x < 0 || s.z < 0 || s.x >= C || s.z >= GARDEN_WORLD.rows * .8) continue; const c = Math.cos(s.ry || 0), n = Math.sin(s.ry || 0), k = s.size || 1, q = s.stretch || [1, 1, 1], b = { c, s: n, id: '', grow: 1 };
     if (typeof t[0] === 'number' && t.length === 5 && !t.low) { const r = t[Math.max(0, AGE.indexOf(s.age))] * k; Object.assign(b, { x: s.x, z: s.z, hx: r, hz: r, round: true, h: 3, kind: 'tree-' + s.kind }); }
+    else if (typeof t[0] !== 'number') { const A = t[Math.max(0, AGE.indexOf(s.age))], m = A && A[(s.v || 0) % 4]; if (!m || m[3] * q[1] * k < .3) continue; const lx = m[0] * k, lz = m[1] * k, r = m[2] * k; Object.assign(b, { x: s.x + lx * c + lz * n, z: s.z - lx * n + lz * c, hx: r, hz: r, h: m[3] * q[1] * k, round: true, kind: 'bush-' + s.kind }); }   /* (a bush: by its age and which of its four shapes it has) */
     else { const lx = t[0] * q[0] * k, lz = t[1] * q[2] * k; Object.assign(b, { x: s.x + lx * c + lz * n, z: s.z - lx * n + lz * c, hx: t[2] * q[0] * k, hz: t[3] * q[2] * k, h: t[4] * q[1] * k, round: !!t[5], kind: 'bush-' + s.kind }); if (b.h < .3) continue; }
     _m6Put(L, 0, b); out.push(b); if (!near(b)) _fosCells(b); }
-  const now = new Set(out.map(b => Math.round(b.x) + ',' + Math.round(b.z))); for (const [k, l] of was) if (!now.has(k)) for (const b of l) _fosCells(b); return out.length;
+  const now = new Set(out.map(b => Math.round(b.x) + ',' + Math.round(b.z))); for (const [k, l] of was) if (!now.has(k)) for (const b of l) _fosCells(b); let k = out.length; for (const b of out) k = (k * 31 + Math.round(b.x * 20) + Math.round(b.z * 20) * 7) % 1e9; _fos.grew = k; return out.length;
 }
 /* ---------- wild trees that made room ---------- */
 const _fosFell = new Map();   // the body of a tree that stands aside -> where it was
+/** The same by the cells they stood in: cell -> bodies. */
+function _fosFellAt() { if (_fos.fellAt) return _fos.fellAt; const M = _fos.fellAt = new Map(); for (const b of _fosFell.keys()) _fosEach(b, i => (M.get(i) || M.set(i, []).get(i)).push(b)); return M; }
 /** The trees (their feet, [x, z] in units) that stand aside now: their trunks stop nobody. Those that are back stop you again. */
 function foFelled(list) {
-  if (!GARDEN_MAP6) return; const L = _m6Data(), want = new Set(); for (const [x, z] of list) for (const b of L.at[0][Math.floor(z / .8) * GARDEN_WORLD.cols + Math.floor(x)] || []) if (/^(tree|bush|shrub|hedge|gorse|bramble)/.test(b.kind || '') && Math.hypot(b.x - x, b.z - z) < .4) want.add(b);
+  if (!GARDEN_MAP6) return; _fos.fellAt = null; const L = _m6Data(), want = new Set(); for (const [x, z] of list) for (const b of L.at[0][Math.floor(z / .8) * GARDEN_WORLD.cols + Math.floor(x)] || []) if (/^(tree|bush|shrub|hedge|gorse|bramble)/.test(b.kind || '') && Math.hypot(b.x - x, b.z - z) < .4) want.add(b);
   for (const b of want) if (!_fosFell.has(b)) { _fosEach(b, i => { const l = L.at[0][i], n = l ? l.indexOf(b) : -1; if (n >= 0) { l.splice(n, 1); if (!l.length) delete L.at[0][i]; } }); _fosFell.set(b, 1); _fosCells(b); }
   const by = new Map(); for (const p of list) { const k = Math.floor(p[0]) + ',' + Math.floor(p[1]); (by.get(k) || by.set(k, []).get(k)).push(p); } const still = (b) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of by.get((Math.floor(b.x) + i) + ',' + (Math.floor(b.z) + j)) || []) if (Math.hypot(b.x - p[0], b.z - p[1]) < .45) return true; return false; };
   for (const b of [..._fosFell.keys()]) if (!want.has(b) && !still(b)) { _fosEach(b, i => (L.at[0][i] || (L.at[0][i] = [])).push(b)); _fosFell.delete(b); _fosCells(b); }

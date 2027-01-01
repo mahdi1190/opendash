@@ -13,8 +13,8 @@
                on every screen, worked out from the round's id (gardenContestBugsNow), so there is something to race for.
      released  what is caught in a round is released: a contest cast costs nothing, uses no bait and keeps no fish; a contest bug is not kept (gardenCatchFish, gardenCatchBug). So starting
                rounds cannot make money, and a person who has used up their casts can still play. Nothing here creates coins except the reward below.
-     reward    on each person's OWN computer, once a round, from the board the host sent: GL_CT.reward.play for having played (a catch of your own and GL_CT.minPts points), .win for winning
-               when a second person scored; at most GL_CT.reward.day coins a day from contests, whoever hosts. A host starts at most GL_CT.perDay rounds a day, and not alone.
+     reward    on each person's OWN computer, once a round, from the board the host sent: gardenWin (94-garden-win-1core.js), for having played (a catch of your own and GL_CT.minPts points);
+               winning counts when a second person scored. A host starts at most GL_CT.perDay rounds a day, and not alone.
      leaving   the host closing the garden, leaving, or pressing End sends `ct|stop` (no winner, no reward); a guest whose host goes quiet clears the board on its own.
    What a dishonest host can do: name a winner and pay the small daily-capped reward. What a dishonest guest can do: claim a plausible line (above). Neither can touch the other's garden or bag.
 
@@ -75,7 +75,7 @@ function gardenContestStart(kind, len) {
   _glhSend('all', 'fx', { c: 'ct', e: 'start', i: id, kd: kind, n: len, tt: len });
   r.l = _cthStandings();
   _cthBoardNow();
-  clearInterval(_cth.tickT); _cth.tickT = setInterval(_cthTick, 500);
+  gardenEveryEnd(_cth.tickT); _cth.tickT = gardenEvery(_cthTick, 500);
   _ctAfterChange();
   if (typeof _fxSound === 'function') _fxSound('chime');
   return { ok: true };
@@ -112,7 +112,7 @@ function _cthBoardNow() {
 }
 function _cthTick() {
   const r = _cth.r;
-  if (!r) { clearInterval(_cth.tickT); return; }
+  if (!r) { gardenEveryEnd(_cth.tickT); return; }
   if (!_glh.on) { _cthStop(true); return; }
   const now = Date.now();   // clock-ok: the round's clock
   if (!r.over && now >= r.t1) { r.over = true; _ctPaint(); _ctAfterChange(); }
@@ -124,7 +124,7 @@ function _cthTick() {
 /** Time (and a moment for the last lines to land): the winner is named. */
 function _cthFinish() {
   const r = _cth.r; if (!r || r.done) return;
-  clearInterval(_cth.tickT); clearTimeout(_cth.boardT); _cth.boardT = 0;
+  gardenEveryEnd(_cth.tickT); clearTimeout(_cth.boardT); _cth.boardT = 0;
   r.l = _cthStandings(); r.done = true; r.over = true;
   const top = r.l[0];
   r.win = top && top[1] >= 1 ? top[0] : null;
@@ -136,7 +136,7 @@ function _cthFinish() {
 /** The host ends it now (End on the board), or it ends by itself because the host left: nobody wins, nobody is paid. */
 function _cthStop(quiet) {
   const r = _cth.r; if (!r) return;
-  clearInterval(_cth.tickT); clearTimeout(_cth.boardT); _cth.boardT = 0;
+  gardenEveryEnd(_cth.tickT); clearTimeout(_cth.boardT); _cth.boardT = 0;
   if (!r.done && _glh.on && _glhAnyone()) _glhSend('all', 'fx', { c: 'ct', e: 'stop', i: r.id });
   _cth.r = null; _cth.seq.clear(); _cth.last.clear();
   _ctPaint(); _ctAfterChange();
@@ -251,7 +251,7 @@ function _ctGuestEvent(ev) {
     r = _ctg.r = { id: String(ev.i), kind: ev.kd, tt: ev.tt, t1: now + ev.n * 1000, n0: ev.n, seenAt: now, l: [], over: false, done: false, win: null };
     Object.assign(_ctm, { id: r.id, n: 0, pts: 0 });
     _ct.prev = null; _ct.sig = ''; _ct.wave = -1;
-    clearInterval(_ctg.tickT); _ctg.tickT = setInterval(_ctGuestTick, 500);
+    gardenEveryEnd(_ctg.tickT); _ctg.tickT = gardenEvery(_ctGuestTick, 500);
     _ctAfterChange();
     if (typeof _fxSound === 'function') _fxSound('chime');
     _ctPaint();
@@ -264,12 +264,12 @@ function _ctGuestEvent(ev) {
     _ctPaint();
   } else if (e === 'end') {
     r.l = ev.l || []; r.win = ev.to == null ? null : ev.to; r.over = true; r.done = true;
-    clearInterval(_ctg.tickT);
+    gardenEveryEnd(_ctg.tickT);
     _ctResult(r, _ctMe());
     _ctAfterChange();
     _ctClearLater();
   } else if (e === 'stop') {
-    clearInterval(_ctg.tickT); _ctg.r = null; _ctPaint(); _ctAfterChange();
+    gardenEveryEnd(_ctg.tickT); _ctg.r = null; _ctPaint(); _ctAfterChange();
     if (typeof _gllFeed === 'function') _gllFeed('The host ended the contest.');
   }
 }
@@ -284,7 +284,7 @@ function _ctGuestTick() {
 }
 /** The visit ended, the host went, or the page is going. */
 function gardenContestGuestClear() {
-  clearInterval(_ctg.tickT); clearTimeout(_ct.clearT);
+  gardenEveryEnd(_ctg.tickT); clearTimeout(_ct.clearT);
   const had = !!_ctg.r; _ctg.r = null;
   if (had) { _ctPaint(); _ctAfterChange(); }
 }
@@ -310,10 +310,9 @@ function _ctResult(r, me) {
   }
   const got = _ctPay(r, rows, me, top);
   r.paid = got;
-  if (got && typeof toast === 'function') gardenToast(`${won ? 'You won! ' : ''}+${got.c} coin${got.c === 1 ? '' : 's'}${got.x ? ` and ${got.x} XP` : ''} for the ${r.kind === 'bug' ? 'bug' : 'fishing'} contest`, { icon: 'trophy', kind: 'ok', timeout: 6000 });
   _ct.sig = ''; _ctPaint();
 }
-/** What you are given, on your own computer, from the board the host sent. Once a round, only for playing, never more than GL_CT.reward.day coins a day. */
+/** What you are given, on your own computer, from the board the host sent. Once a round, only for playing (gardenWin, 94-garden-win-1core.js). */
 function _ctPay(r, rows, me, winner) {
   try {
     const mine = rows.find(x => x[0] === me);
@@ -321,14 +320,8 @@ function _ctPay(r, rows, me, winner) {
     if (r.seenAt && Date.now() - r.seenAt < 0.8 * (r.n0 || 0) * 1000) return null;            // clock-ok: the round really ran its length (a host cannot pay out a round it flashed past)
     if (!GL_ID_RE.test(r.id) || typeof gardenReady !== 'function' || !gardenReady() || !gardenEnsure()) return null;
     const real = rows.filter(x => x[1] >= 1).length >= 2;                                      // (a win needs someone to beat)
-    const want = winner === me && real ? GL_CT.reward.win : GL_CT.reward.play;
-    const g = _gdG(), today = _ctToday(), key = 'cw.' + today + '.' + r.id;
-    if (g.led[key]) return null;                                                               // (once a round)
-    let had = 0; for (const [k, e] of Object.entries(g.led)) if (e && k.startsWith('cw.' + today + '.')) had += Number(e.c) || 0;
-    const c = Math.max(0, Math.min(want.c, GL_CT.reward.day - had)), x = c > 0 ? want.x : 0;
-    g.led[key] = { d: today, k: 'cw', c, x, n: 0 };
-    _gdSave();
-    return c > 0 ? { c, x } : null;
+    const most = Math.max(1, ...rows.map(x => x[1])), others = rows.filter(x => x[0] !== me && x[1] >= 1).map(x => x[0]), W = gardenWin({ game: 'contest', round: r.id, good: (others.length ? .5 : 0) + (others.length ? .5 : real ? 1 : .5) * mine[1] / most, won: winner === me && real, with: others });
+    return W ? { c: W.coins, x: W.xp } : null;
   } catch (e) { return null; }
 }
 /** You scored: a little +N over your head, the first time the board says so. */

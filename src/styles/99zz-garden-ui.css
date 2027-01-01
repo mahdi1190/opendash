@@ -106,7 +106,7 @@ html.gd-immersive #tr-optin { display: none; }
 .gd-viewtools button:hover, .gd-viewtools button[aria-expanded="true"] { color: var(--gx-ink); background: var(--gx-panel-3); }
 .gd-viewtools .i { width: 17px; height: 17px; } .gd-viewtools .gd-rose svg { width: 26px; height: 26px; }
 .gd-viewtools .gd-rose[hidden], .gd-viewtools .fo-open { display: none; }   /* (Build is on the tool bar) */
-.gd-stagebox > .gtm-mini { position: absolute; right: 12px; bottom: 48px; z-index: 6; box-sizing: border-box; width: 186px; height: 132px; padding: 0; overflow: hidden; background: #7fb0bb; border: 1px solid var(--gx-line); border-bottom: 0; border-radius: var(--gx-r) var(--gx-r) 0 0; box-shadow: none; cursor: pointer; transition: border-radius var(--gu-dur); }
+.gd-stagebox > .gtm-mini { position: absolute; right: 12px; bottom: 48px; z-index: 6; box-sizing: border-box; width: 186px; height: 132px; padding: 0; overflow: hidden; background: #7fb0bb; border: 1px solid var(--gx-line); border-bottom: 0; border-radius: var(--gx-r) var(--gx-r) 0 0; box-shadow: none; cursor: pointer; }
 .gd-stagebox > .gtm-mini canvas { display: block; width: 184px; height: 138px; }
 .gd-stagebox > .gtm-mini:hover { box-shadow: inset 0 0 0 2px var(--gx-outline); }
 .gd-stagebox > .gtm-mini:is([hidden], .is-wet), .gd-page.is-fishing .gd-stagebox > .gtm-mini { display: none; }
@@ -159,9 +159,10 @@ html.gd-immersive #tr-optin { display: none; }
 
 /* ---------- while you walk: what you do not need steps back ---------- */
 .gd-stagebox > :is(.gd-hud, .gx-line, .gd-menu, .gd-viewtools, .gd-quick) { transition: opacity .3s; }
+/* (they lie on sheets of their own from the start, and the little map keeps its corners as they are: a sheet made anew or cut to another shape in the middle of a walk was a way of drawing the browser had to learn first, and the whole picture stood for a quarter of a second to two) */
+.gd-stagebox > :is(.gd-hud, .gx-line, .gd-menu, .gd-viewtools, .gd-quick, .gd-toolbar.gd-hotbar, .gt-tip) { will-change: opacity; }
 .gd-stagebox.gx-quiet > :is(.gd-hud, .gx-line, .gd-menu, .gd-viewtools, .gd-quick) { opacity: 0; pointer-events: none; transition-duration: .9s; }
 .gd-stagebox.gx-quiet > .gd-toolbar.gd-hotbar { opacity: .45; transition-duration: .9s; }
-.gd-stagebox.gx-quiet > .gtm-mini { border-radius: var(--gx-r); }
 .gd-page.is-fishing .gd-stagebox > :is(.gd-toolbar.gd-hotbar, .gd-quick, .gd-mini, .gd-bagpop) { opacity: 0; pointer-events: none; }
 .wd-hush.gd-stagebox > .gd-viewtools, .wd-hush.gd-stagebox > .gx-line { opacity: 0; pointer-events: none; }
 .gd-need-b { animation: none; }

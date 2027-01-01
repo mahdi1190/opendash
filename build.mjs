@@ -210,6 +210,7 @@ export function syntaxCheck(root = HERE) {
   const failures = [];
   try {
     blocks.forEach(([name, code], i) => {
+      if (!String(code || '').trim()) { failures.push({ name, error: 'empty: there was nothing to check' }); return; }
       const f = join(dir, `block-${i}.js`);
       writeFileSync(f, plainJs(code));   // (as it is sent)
       const r = spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' });

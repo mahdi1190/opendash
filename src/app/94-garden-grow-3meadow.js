@@ -97,7 +97,7 @@ function gardenGrowPatches(m) {
     const mown = new Set(), mw = rec.mw;
     if (Array.isArray(mw) && typeof mw[0] === 'string' && mw[0] >= _gdAddDays(m.today, -GROW_MEADOW.mowDays) && Array.isArray(mw[1])) { const codes = new Set(mw[1]); for (const c of all) if (codes.has(c.code)) mown.add(c.x + ',' + c.y); }
     if (Number.isInteger(rec.mb)) for (const c of all) if (c.i < 16 && (rec.mb >> c.i) & 1) mown.add(c.x + ',' + c.y);
-    if (rec.friend && _gwm.vm && _gwm.vm.has(rec.u)) for (const k of _gwm.vm.get(rec.u)) mown.add(k);   // (what you mowed on this visit, before their copy says so)
+    if (rec.friend && _gwm.vm && _gwm.vm.has(rec.u)) for (const o of _gwm.vm.get(rec.u)) if (o.G.on) for (const k of o.cells) mown.add(k);   // (what you mowed on this visit, before their copy says so)
     const by = Array.isArray(rec.by) ? rec.by : [];
     out.push({ u: rec.u, cx, cy, R, k: kinds, st: S.st, look: S.look, cells, all, mown, by, self: by.includes('vale'), rec: rec.friend ? null : rec, friend: !!rec.friend });
   }
@@ -232,30 +232,31 @@ function gardenGrowHandRow(H, A) {
 function gardenGrowHandsPut() { try { const H = typeof gardenB2Held === 'function' ? gardenB2Held() : null, A = typeof _gb2h !== 'undefined' ? _gb2h : null; const row = gardenGrowHandRow(H, A); if (!row) return false; row.run(); return true; } catch (e) { return false; } }
 /** A click on rough grass: the wildflower seed in your bag can be scattered there (the spot's bubble, gardenGrowSpotItems). */
 function _gwmSpotItems(cell, m) {
-  if (!cell || m.visit || gardenGrowWildAt(cell.x + 0.5, cell.y + 0.5, m)) return [];
-  const rows = Object.entries(m.wallet.items || {}).filter(([k, n]) => n >= 1 && k.startsWith('seed:') && gardenGrowSowable(gardenPlant(k.slice(5)))).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  if (!cell || m.visit && !coLinked() || gardenGrowWildAt(cell.x + 0.5, cell.y + 0.5, m)) return [];
+  const rows = Object.entries(gardenWallet().items || {}).filter(([k, n]) => n >= 1 && k.startsWith('seed:') && gardenGrowSowable(gardenPlant(k.slice(5)))).sort((a, b) => b[1] - a[1]).slice(0, 2);
   return rows.map(([k, n]) => { const id = k.slice(5), def = gardenPlant(id); return { svg: typeof gardenIconSvg === 'function' ? gardenIconSvg(id, { kind: 'seed', px: 34 }) : '', n: Math.floor(n), label: `Scatter ${def.name.toLowerCase()} seed here: wildflowers like rough grass`, run: (b) => { const r = gardenGrowSow(id, { at: { x: cell.x + 0.5, y: cell.y + 0.6 } }); if (r && !r.ok && typeof gameDenyOf === 'function') gameDenyOf(r, b); } }; });
 }
 function _gwmActRows(px, py) {
-  const m = gardenHere(); if (!m || m.visit) return [];
-  const P = gardenGrowPatchAt(m, px, py); if (!P || P.st < 3) return [];
+  const m = gardenHere(); if (!m || m.visit && !coLinked()) return [];
+  const P = gardenGrowPatchAt(m, px, py); if (!P || P.st < 3 || coFound('gpy.' + m.today + '.' + P.u, !!_gdG().led['gpy.' + m.today + '.' + P.u])) return [];
   const picked = _gdG().wd['gw.py.' + m.today];
-  if (Array.isArray(picked) && picked.includes(P.u)) return [];
+  if (!m.visit && Array.isArray(picked) && picked.includes(P.u)) return [];
   return [{ key: 'gw:posy:' + P.u, src: 'gw:posy:' + P.u, act: 'gw', words: 'Pick a posy', x: px, y: py, pri: -0.4, run: () => { const r = gardenGrowPosy(P.u); if (r && r.msg) gardenMessage(r.msg.replace(/\.?$/, '.'), { ambient: true, source: 'gw-posy', icon: 'flower' }); return true; } }];
 }
 function gardenGrowPosy(u) {
-  const m = gardenModel(), P = gardenGrowPatches(m).find(q => q.u === u); if (!P || P.st < 3) return _gdNo('Nothing in bloom here to pick');
+  const m = gardenHere(), P = gardenGrowPatches(m).find(q => q.u === u), two = coLinked(); if (!P || P.st < 3) return _gdNo('Nothing in bloom here to pick');
   const g = _gdG(), today = m.today, pk = 'gw.py.' + today, list = Array.isArray(g.wd[pk]) ? g.wd[pk].slice() : [];
-  if (list.includes(u)) return _gdNo('You picked a posy here today. Leave some for the butterflies');
+  if (!m.visit && list.includes(u) || coFound('gpy.' + today + '.' + u, !!g.led['gpy.' + today + '.' + u])) return _gdNo('You picked a posy here today. Leave some for the butterflies');
   const rnd = gardenRand('gw-posy|' + today + '|' + u), kinds = P.k.filter(id => _gwmInSeason(id, m) && gardenPlant(id).cat !== 'herb' && id !== 'meadow-grass'), items = {};
   const from = kinds.length ? kinds : P.k;
   for (let i = 0; i < GROW_MEADOW.posyN; i++) { const id = from[Math.floor(rnd() * from.length)]; items['crop:' + id] = (items['crop:' + id] || 0) + 1; }
-  const lk = 'gw.' + today + '.posy.' + u, mark = _gdMark([['wd', pk], ['led', lk]]);
-  list.push(u); g.wd[pk] = list;
+  const lk = two ? 'gpy.' + today + '.' + u : 'gw.' + today + '.posy.' + u, mark = _gdMark([['wd', pk], ['led', lk]]);
+  if (!m.visit) { list.push(u); g.wd[pk] = list; }
   g.led[lk] = { d: today, k: 'gw', i: items, x: _gwcXp(g, today, GROW_MEADOW.xp.posy), n: 1 };
+  if (two) coFind(lk, null, { i: items, x: 1 });   // (one each: there are flowers enough for two)
   gardenGrowDo('posy', 760);
   const words = Object.entries(items).map(([k, n]) => `${n} ${n === 1 ? String(gardenPlant(k.slice(5)).name).toLowerCase() : _gwmPlural(k.slice(5))}`).join(' and ');
-  return _gdDone(`A posy: ${words}. They make a bouquet at the market stall`, 'picking a posy', mark, { icon: 'flower' });
+  return _gdDone(`A posy: ${words}${two ? ', and the same for your friend' : ''}. They make a bouquet at the market stall`, 'picking a posy', mark, { icon: 'flower' });
 }
 
 /* ---------- mowing: the shears out, walk through a patch ---------- */
@@ -287,8 +288,7 @@ function _gwmMowEnd() {
   const codes = P.all.filter(c => W.cells.has(c.x + ',' + c.y)).map(c => c.code); if (!codes.length) return;
   if (m.visit) {
     const bits = P.all.filter(c => c.i < 16 && W.cells.has(c.x + ',' + c.y)).reduce((b, c) => b | (1 << c.i), 0);
-    if (!_gwm.vm) _gwm.vm = new Map(); const vm = _gwm.vm.get(P.u) || new Set(); for (const k of W.cells) vm.add(k); _gwm.vm.set(P.u, vm); _gwm.cache.clear();
-    if (bits && typeof _gdvDo === 'function' && m.visit.live && m.visit.snap && m.visit.snap.gw && (m.visit.snap.gw.v || 1) >= 2) _gdvDo('mow', { u: P.u, item: 'c' + bits.toString(36) }, '');
+    if (bits && typeof _gdvDo === 'function' && m.visit.live && m.visit.snap && m.visit.snap.gw && (m.visit.snap.gw.v || 1) >= 2) { const r = _gdvDo('mow', { u: P.u, item: 'c' + bits.toString(36) }, ''); if (!_gwm.vm) _gwm.vm = new Map(); if (r && r.i) _gwm.vm.set(P.u, (_gwm.vm.get(P.u) || []).filter(o => o.G.on).concat({ G: gardenGuess(r.i, 'gw'), cells: W.cells })); _gwm.cache.clear(); }
     return;
   }
   gardenGrowMowWrite(P.u, codes, m.today);

@@ -152,7 +152,7 @@ function _gfgPrizeOnce(key, decorId, why) {
   } catch (e) { return false; }
 }
 /** A go is over: the day's first gives its tier's prize (the visit's season set); later goes 1 XP. Records for you and friends. */
-function _gfgGoDone(game, n) {
+function _gfgGoDone(game, n, V) {
   const m = _gfa.m || gardenHere(), P = _gfa.P; if (!P) return '';
   const W = _wdG(), y = String(m.today).slice(0, 4), tier = fairTier(game, n);
   if (Number(W['fa.rec.' + game] || 0) < n) W['fa.rec.' + game] = n;
@@ -160,9 +160,9 @@ function _gfgGoDone(game, n) {
   W['fa.go.' + P.vn + '.' + game + '.' + m.today] = (Number(W['fa.go.' + P.vn + '.' + game + '.' + m.today]) || 0) + 1;
   _wdSave();
   const set = FAIR_PRIZES[P.v.id] || FAIR_PRIZES.may, got = _gfgPrizeOnce(_gfgVisitKey() + '.' + game + '.' + m.today, set[tier], FAIR_GAMES[game].name);
-  if (!got) { try { gpPay('fair-' + game, { xp: FAIR_CAPS.xpPerGo }); } catch (e) { /* fine */ } }
+  const W9 = gardenWin(V && V.both ? { game: 'fair-' + game, good: .5 + tier / 6, won: V.won, with: V.with, round: V.round } : { game: 'fair-' + game, stars: tier, won: tier >= 2 });
   if (game === 'bell' && n >= 10) _gfgPrizeOnce(_gfgVisitKey() + '.bell-medal', FAIR_MEDALS.bell, 'You rang the bell');
-  return got ? ['A prize from the bottom shelf!', 'Take one from the second shelf!', 'The third shelf! Well played!', 'The top shelf! The best prize on the stall!'][tier] : '+1 XP. The prizes are once a day each; have as many goes as you like.';
+  return got ? ['A prize from the bottom shelf!', 'Take one from the second shelf!', 'The third shelf! Well played!', 'The top shelf! The best prize on the stall!'][tier] : `${W9 ? `+${W9.coins} ${W9.coins === 1 ? 'coin' : 'coins'}. ` : ''}The prizes are once a day each; have as many goes as you like.`;
 }
 /* ---------- the strip at the stage's foot, and the fair's own keys while a game is on ---------- */
 function _gfgStrip(o) {
@@ -192,19 +192,47 @@ function _gfgKey(ev) {
   else if (_gfg.play && /^(w|s|W|S|ArrowUp|ArrowDown)$/.test(k)) used = true;   // (no walking off mid-throw)
   if (used) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); }
 }
-function _gfgStop() { if (_gfg.riding) { _gfgRideOff(); return; } const G = _gfg.play; _gfgStripClose(); try { if (_ga.cur && /^(hook|swing|coconuts|rings)$/.test(_ga.cur.id)) gartActStop(true); } catch (e) { /* fine */ } void G; }
+function _gfgStop() { if (_gfg.riding) { _gfgRideOff(); return; } const G = _gfg.play, r = G && G.r || _gfg.vs; _gfg.vs = null; _gfgStripClose(); if (r) r.leave(); try { if (_ga.cur && /^(hook|swing|coconuts|rings)$/.test(_ga.cur.id)) gartActStop(true); } catch (e) { /* fine */ } }
+/* ---------- against a friend (94-garden-live-9with.js) ----------
+   The same stall, side by side, begun at the same moment; each has a go of their own, and what one throws the other sees. Who did better wins, and it pays both. */
+const _GFG_NAMES = Object.freeze({ coconut: 'The coconut shy', rings: 'Ring-toss', ducks: 'Hook-a-duck', bell: 'The strength bell' }), _GFG_ACTS = Object.freeze({ coconut: 'coconuts', rings: 'rings', ducks: 'hook', bell: 'swing' });
+/** On the way to the stall. Who never gets there keeps nobody waiting: half a minute after it began they are out of it. */
+function _gfgCome(r) { if (!gardenFairWalkTo(r.what)) { r.leave(); return; } const tm = setInterval(() => { const at = _gfg.vs === r || _gfg.play && _gfg.play.r === r; if (!r.in || at) { clearInterval(tm); return; } if (r.time() > 30) { clearInterval(tm); r.leave(); } }, 1000); }
+withOn('stall', { name: (g) => _GFG_NAMES[g] || 'a stall', ok: (g) => !!_GFG_NAMES[g], open: (r) => _gfgCome(r), ask: (r, who) => `${who} challenges you at the fair: ${(_GFG_NAMES[r.what] || '').replace(/^The/, 'the')}.` });
+function _gfgButton(go, label, primary, run) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + (primary ? 'btn-primary' : 'btn-ghost'); b.textContent = label; b.onclick = (ev) => { ev.stopPropagation(); run(); }; go.prepend(b); return b; }
+/** Both are asked, or on the way: it begins by itself when the second is here, or at once with the button. Nobody has to wait. */
+function _gfgWait(r, game, pid, cur, spot) {
+  const el = _gfgStrip({ game, title: _GFG_NAMES[game], how: r.words(), noMeter: true }); if (!el) { r.leave(); return; } _gfg.vs = r; const b = _gfgButton(el.querySelector('.gfa-play-go'), 'Begin now', true, () => { b.disabled = true; r.go(); });
+  const tm = setInterval(() => {
+    if (_gfg.vs !== r || _gfg.el !== el || !el.isConnected) { clearInterval(tm); return; } const t = r.time(); if (spot && spot.stand && Math.hypot(_gw.px - spot.stand.x, _gw.py - spot.stand.y) > 2.4) { clearInterval(tm); _gfgStop(); return; }
+    if (t == null) { const w = r.words(); if (w) _gfgSay(w); return; } b.hidden = true; if (t < 0) { _gfgSay(`Together in ${Math.ceil(-t)}.`); return; }
+    clearInterval(tm); _gfg.vs = null; if (game === 'coconut' && !(_gfa.m || gardenHere()).visit) { _gfg.nutsDown = 0; _gfg.nutAnim.clear(); gardenFairLiveState(true); } gardenFairPlay(_GFG_ACTS[game], pid, cur, spot, r);
+  }, 120);
+}
+/** What flies from my hand, flies for everybody: 'fair.f<slot>'  n where to, in hundredths of a place along, v '<piece>,<r ring or n ball>,<on or down>,<colour>,<count>'. And a fortune is for both: 'fair.h<slot>', v the hint. */
+let _gfgFlyN = 0;
+const _gfgTellFly = (G, kind, at, ok) => gpbSet('fair.f' + gpbMe(), Math.round(at * 100), [G.pid, kind, ok ? 1 : 0, G.left % 3, ++_gfgFlyN % 90].join(','), 5);
+const _gfgBallSvg = () => GART.P('#e8e0d0', GART.circ(0, -3, 2.6)) + GART.P('#ffffff', GART.circ(-0.8, -3.8, 0.9), 0.8);
+gpbOn('fair', (k, q, mine) => {
+  if (mine || !q || !_gfa.P) return; const w = Number(k[1]), A = _gll.actors.get(w); if (!A) return;
+  if (k[0] === 'f') { const [pid, kind, ok, c] = q.v.split(','), row = _gfa.rows.find(r => r.piece === pid), at = q.n / 100; if (!row || Math.hypot(row.x - _gw.px, row.y - _gw.py) > 16) return; const ring = kind === 'r', to = ring ? { x: row.x + (-38 + 7 + at * 12.6) / GARDEN_WORLD.cellW, y: row.y - .1, lift: ok === '1' ? 28 : 18 } : { x: row.x + (-50 + 13.7 + at * 19) / GARDEN_WORLD.cellW, y: row.y + .02, lift: ok === '1' ? 36 : 54 }; _gfgFly(ring ? _gfRingSvg([GFA_PAL.red, GFA_PAL.gold, GFA_PAL.navy][Number(c) % 3]) : _gfgBallSvg(), { x: A.x, y: A.y }, to, 540, () => { if (ok === '1') try { gpTone([523, 659], { gap: 0.08, len: 0.16, vol: .03 }); } catch (e) { /* quiet */ } }); return; }
+  if (k[0] === 'h') { const m = _gfa.m || gardenHere(), W = _wdG(), dk = 'fa.hint.' + _gfa.P.vn + '.' + m.today, H = _gfgHints(m).find(h => h.id === q.v); if (Math.hypot(A.x - _gw.px, A.y - _gw.py) > 9) return; if (H && !W[dk]) { W[dk] = H.id; _wdSave(); } wdWhisper(H ? `Hepzie tells ${gpbName(w)} and you: ${H.words}` : `Hepzie tells ${gpbName(w)} of something you have found already. Show them the way.`, 9000); }
+});
 /* ---------- a game in progress ---------- */
-function gardenFairPlay(act, pid, cur, spot) {
+/** r: a round against a friend that has just begun. */
+function gardenFairPlay(act, pid, cur, spot, r) {
   const P = _gfa.P;
   if (act === 'ride') { _gfgRideStart(cur, spot); return; }
   if (!P || P.phase !== 'open') { wdWhisper('Shut just now. The fair opens at ten in the morning.', 4500); try { gartActStop(true); } catch (e) { /* fine */ } return; }
   const game = act === 'coconuts' ? 'coconut' : act === 'rings' ? 'rings' : act === 'hook' ? 'ducks' : act === 'swing' ? 'bell' : ''; if (!game) return;
+  if (!r) { const q = withFind('stall', game); if (q && q.in) { _gfgWait(q, game, pid, cur, spot); return; } }
   const G = FAIR_GAMES[game], m = _gfa.m || gardenHere(), first = !_wdG()['fa.how.' + game];
   if (first) { _wdG()['fa.how.' + game] = m.today; _wdSave(); }
   const row = _gfa.rows.find(r => r.piece === pid);
-  _gfg.play = { game, pid, row, left: G.goes || 1, got: 0, aim: 2, t0: performance.now(), holdT: 0, val: 0, phase: 'ready', results: [], spot, day: m.today };
-  const titles = { coconut: 'The coconut shy', rings: 'Ring-toss', ducks: 'Hook-a-duck', bell: 'The strength bell' };
-  _gfgStrip({ game, title: titles[game], how: first ? G.how : (game === 'coconut' ? 'Arrows to aim. Hold, then let go in the gold.' : 'Press at the right moment.'), verb: game === 'coconut' ? 'Hold, then let go' : game === 'bell' ? 'Swing!' : game === 'ducks' ? 'Hook it!' : 'Throw!' });
+  _gfg.play = { game, pid, row, left: G.goes || 1, got: 0, aim: 2, t0: performance.now(), holdT: 0, val: 0, phase: 'ready', results: [], spot, day: m.today, r: r || null };
+  if (r) { const off = r.on((what) => { if (!_gfg.play || _gfg.play.r !== r) { off(); return; } if (what === 'live') _gfgPaintRow(); }); }
+  const el = _gfgStrip({ game, title: _GFG_NAMES[game], how: first ? G.how : (game === 'coconut' ? 'Arrows to aim. Hold, then let go in the gold.' : 'Press at the right moment.'), verb: game === 'coconut' ? 'Hold, then let go' : game === 'bell' ? 'Swing!' : game === 'ducks' ? 'Hook it!' : 'Throw!' });
+  const near = !r && el ? withNear() : ''; if (near) _gfgButton(el.querySelector('.gfa-play-go'), 'Against ' + near, true, () => { _gfgStripClose(); withStart('stall', game); gardenFairPlay(act, pid, cur, spot); });
   _gfgPaintRow();
 }
 function _gfgAim(d) { const G = _gfg.play; if (!G || G.game !== 'coconut') return; for (let k = 0; k < 5; k++) { G.aim = (G.aim + d + 5) % 5; if (!((_gfg.nutsDown >> G.aim) & 1)) break; } _gfgPaintRow(); }
@@ -241,6 +269,7 @@ function _gfgPaintRow() {
   const G = _gfg.play, el = _gfg.el; if (!G || !el) return;
   const row = el.querySelector('.gfa-play-row'), left = el.querySelector('.gfa-play-left');
   if (left) left.textContent = G.game === 'coconut' ? `Balls: ${'● '.repeat(G.left)}${'○ '.repeat(3 - G.left)}`.trim() : G.game === 'rings' ? `Rings: ${G.left} left` : '';
+  if (G.r) { G.r.say(G.got + ',' + G.left); if (left) left.textContent += G.r.others().filter(q => q.st !== 'left' && q.live).map(q => ` ${q.name}: ${q.live.split(',')[0]}`).join(''); }
   if (!row) return;
   if (G.game === 'coconut') row.innerHTML = [0, 1, 2, 3, 4].map(i => `<span class="gfa-nut${(_gfg.nutsDown >> i) & 1 ? ' is-down' : ''}${i === G.aim ? ' is-aim' : ''}"></span>`).join('');
   else if (G.game === 'rings') row.innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<span class="gfa-bottle${(G.ringed || []).includes(i) ? ' is-ringed' : ''}"></span>`).join('');
@@ -260,7 +289,7 @@ function _gfgThrowNut(G) {
   G.phase = 'flying'; G.left--;
   const r = G.row, i = G.aim, to = { x: r.x + (-50 + 13.7 + i * 19) / GARDEN_WORLD.cellW, y: r.y + 0.02, lift: hit ? 36 : 54 };
   try { if (G.spot) gartActRun('shythrow', Object.assign({}, G.spot, { noProp: true })); } catch (e) { /* fine */ }
-  _gfgFly(GART.P('#e8e0d0', GART.circ(0, -3, 2.6)) + GART.P('#ffffff', GART.circ(-0.8, -3.8, 0.9), 0.8), { x: _gw.px, y: _gw.py }, to, 520, () => {
+  _gfgTellFly(G, 'n', i, hit); _gfgFly(_gfgBallSvg(), { x: _gw.px, y: _gw.py }, to, 520, () => {
     const already = (_gfg.nutsDown >> i) & 1;
     if (hit && fall && !already) { _gfgNutDown(i, true); G.got++; _gfgSay(['Down it goes!', 'Clean off the cup!', 'A coconut thuds into the straw!'][G.got % 3]); try { gpTone([392, 523], { gap: 0.08, len: 0.2 }); } catch (e) { /* quiet */ } }
     else if (hit && !already) { _gfg.nutAnim.set(i, { kind: 'wobble', t0: performance.now() }); _gfgSay('It wobbles… and stays. So close.'); }
@@ -279,7 +308,7 @@ function _gfgThrowRing(G) {
   const r = G.row, bx = r.x + (-38 + 7 + near * 12.6) / GARDEN_WORLD.cellW;
   try { if (G.spot) gartActRun('shythrow', Object.assign({}, G.spot, { noProp: true })); } catch (e) { /* fine */ }
   const ring = _gfRingSvg([GFA_PAL.red, GFA_PAL.gold, GFA_PAL.navy][G.left % 3]);
-  _gfgFly(ring, { x: _gw.px, y: _gw.py }, { x: bx, y: r.y - 0.1, lift: ringed ? 28 : 18 }, 560, () => {
+  _gfgTellFly(G, 'r', near, ringed); _gfgFly(ring, { x: _gw.px, y: _gw.py }, { x: bx, y: r.y - 0.1, lift: ringed ? 28 : 18 }, 560, () => {
     if (ringed) { (G.ringed = G.ringed || []).push(near); G.got++; _gfgSay('Ringed it! Round the neck, clean as you like.'); try { gpTone([523, 659], { gap: 0.08, len: 0.2 }); } catch (e) { /* quiet */ } }
     else _gfgSay(['Clink, off the bottle.', 'It rolls away under the table.', 'Nearly! It hangs on the edge, then drops.'][G.left % 3]);
     G.phase = 'ready'; _gfgPaintRow();
@@ -316,12 +345,12 @@ function _gfgSwing(G) {
   }, 280);
 }
 function _gfgEnd(G, n, line) {
-  G.phase = 'done';
-  const more = _gfgGoDone(G.game, n);
-  _gfgSay(line + ' ' + more);
-  const el = _gfg.el, go = el && el.querySelector('.gfa-play-go');
-  if (go) { go.textContent = ''; const again = document.createElement('button'); again.type = 'button'; again.className = 'btn btn-primary btn-sm'; again.textContent = 'Have another go'; again.onclick = (ev) => { ev.stopPropagation(); const s = G.spot, pid = G.pid, act = { coconut: 'coconuts', rings: 'rings', ducks: 'hook', bell: 'swing' }[G.game]; _gfgStripClose(); gardenFairPlay(act, pid, null, s); }; go.appendChild(again); const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'btn btn-ghost btn-sm'; stop.textContent = 'Done'; stop.onclick = (ev) => { ev.stopPropagation(); _gfgStop(); }; go.appendChild(stop); try { again.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+  G.phase = 'done'; if (G.r) { _gfgSay(line + ' Your friend is still at it.'); G.r.say(n + ',0'); gpbOver(G.r, n, (L, V) => { const more = _gfgGoDone(G.game, n, V); if (_gfg.play === G) { _gfgSay((V.both ? gpbTable(L) : line) + ' ' + more); _gfgAgain(G); } else if (V.both) gpNote(`${_GFG_NAMES[G.game]}: ${gpbTable(L)}`); }); } else { _gfgSay(line + ' ' + _gfgGoDone(G.game, n)); _gfgAgain(G); }
   if (G.game === 'ducks') setTimeout(() => { _gfg.duckLift = null; }, 2000);
+}
+function _gfgAgain(G) {
+  const el = _gfg.el, go = el && el.querySelector('.gfa-play-go');
+  if (go) { go.textContent = ''; const again = document.createElement('button'); again.type = 'button'; again.className = 'btn btn-primary btn-sm'; again.textContent = 'Have another go'; again.onclick = (ev) => { ev.stopPropagation(); const s = G.spot, pid = G.pid; _gfgStripClose(); if (G.r && withNear()) withStart('stall', G.game); gardenFairPlay(_GFG_ACTS[G.game], pid, null, s); }; go.appendChild(again); const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'btn btn-ghost btn-sm'; stop.textContent = 'Done'; stop.onclick = (ev) => { ev.stopPropagation(); _gfgStop(); }; go.appendChild(stop); try { again.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
 }
 /* ---------- the ride's frame: off after three turns ---------- */
 function _gfgRideFrame() {
@@ -373,7 +402,7 @@ function gardenFairFortune(spot) {
       if (W[dk]) { T.say(F.done, []); return; }
       if (gardenWallet().coins < cost) { T.say('Ah. The coins come from your real work, dear. Come back when you have done a little.', []); return; }
       const lk = 'b.' + m.today + '.' + _gdUid(''); _gdG().led[lk] = { d: m.today, k: 'b', c: _gdCost(cost), i: {}, n: 1 }; W[dk] = H.id; _wdSave(); try { _gdSave(); } catch (e) { /* saved with the garden */ }
-      T.say(`The glass clears… ${H.words}`, []);
+      T.say(`The glass clears… ${H.words}`, []); gpbSet('fair.h' + gpbMe(), 1, H.id, 20);   // (whoever stands by hears it too, and has paid nothing)
     } }] });
 }
 /* ---------- the souvenir stall: fair things for your garden, for coins your real work earned ---------- */

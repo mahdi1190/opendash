@@ -260,7 +260,7 @@ function _gwcSpotItems(cell, m) {
 
 /* ---------- the pollen brush ---------- */
 function _gwcHasBrush() { return typeof gardenHas === 'function' && gardenHas('tool:pollen-brush') > 0; }
-function _gwcDabOk(p, m) { return !m.visit && p.stage >= 4 && gardenGrowCrossable(p.def); }
+function _gwcDabOk(p, m) { return (!m.visit || coLinked()) && p.stage >= 4 && gardenGrowCrossable(p.def); }
 function gardenGrowDab(p) {
   _gwc.dab = { uid: p.uid, id: p.def.id, x: p.x, y: p.y, at: Date.now() };   // clock-ok: how long pollen stays on the brush
   gardenToast(`Pollen on the brush. Now brush it on another ${p.def.name.toLowerCase().replace(/^the /, '')} close by.`, { icon: 'paintbrush' });
@@ -268,8 +268,14 @@ function gardenGrowDab(p) {
   gardenGrowDo('dab', 900, { x: p.x, y: p.y, quiet: true });
   return { ok: true, msg: '' };
 }
+/** Which pairs were brushed today: your own flowers, or (as you remember it) those of the garden you are in. */
+const _gwcBrushKey = (day) => (_owAway() ? 'gw.brv.' : 'gw.br.') + day;
+coBothOn('brush', (v, r) => {
+  const q = String(v).split('.'), g = _gdG(), key = 'gw.br.' + _gdToday(); if (_owAway() || q.length !== 2 || !g.plants[q[0]] || !g.plants[q[1]]) return; const list = Array.isArray(g.wd[key]) ? g.wd[key].slice() : []; if (list.length >= GROW_CROSS.brushDay * 2 || list.some(o => o[0] === q[0] && o[1] === q[1])) return;
+  list.push(q); g.wd[key] = list; _gdSave(); const A = _gll.actors.get(r.w); gardenToast(`${A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend'} brushed two of your flowers together. Look in the morning.`, { icon: 'paintbrush' });
+});
 function gardenGrowBrush(p) {
-  const D = _gwc.dab, g = _gdG(), today = _gdToday(), key = 'gw.br.' + today;
+  const D = _gwc.dab, g = _gdG(), today = _gdToday(), away = _owAway(), key = _gwcBrushKey(today);
   if (!D || D.id !== p.def.id || D.uid === p.uid) return _gdNo('Dab pollen on another flower of this kind first');
   if (Math.hypot(D.x - p.x, D.y - p.y) > GROW_CROSS.brushR) return _gdNo('Too far from the first flower: the pollen would not last the walk');
   const list = Array.isArray(g.wd[key]) ? g.wd[key].slice() : [];
@@ -277,7 +283,7 @@ function gardenGrowBrush(p) {
   const pair = [D.uid, p.uid].sort();
   if (list.some(r => Array.isArray(r) && r[0] === pair[0] && r[1] === pair[1])) return _gdNo('Those two are brushed already');
   const mark = _gdMark([['wd', key]]);
-  list.push(pair); g.wd[key] = list; _gwc.dab = null;
+  list.push(pair); g.wd[key] = list; _gwc.dab = null; if (away) coBoth('brush', pair.join('.'));   // (their flowers: their page writes it down for the night)
   if (typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'brush', { p: p.def.id, x: p.x, y: p.y });
   gardenGrowDo('brush', 1100, { x: p.x, y: p.y, quiet: true });
   return _gdDone('Brushed. Leave the rest to the night: look in the morning.', 'brushing pollen', mark, { icon: 'paintbrush' });

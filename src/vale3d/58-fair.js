@@ -34,7 +34,7 @@ const face = (k, r, q, o) => k.group(o, () => {
   q = q || {}; const c = q.c || '#d3ab80'; k.ball(r, c, { sz: .42, sy: 1.16, seg: 14, rows: 10, shade: .1 }); for (const s of sgn) { k.ball(r * .2, '#c9785e', { x: s * r * .56, y: -r * .22, z: r * .3, sz: .3, seg: 8, rows: 5 }); k.ball(r * .19, '#efe6cf', { x: s * r * .36, y: r * .22, z: r * .37, sz: .55, sx: 1.25, seg: 9, rows: 6 }); k.ball(r * .1, q.eye || '#2b2320', { x: s * r * .36 + (q.look || 0) * r * .08, y: r * .22, z: r * .47, sz: .5, seg: 7, rows: 5 }); tube(k, [[s * r * .14, r * .47, r * .4], [s * r * .38, r * .6, r * .37], [s * r * .62, r * .45, r * .28]], [r * .035, r * .06, r * .02], q.brow || '#4a3324', 4); }
   tube(k, [[0, r * .2, r * .4], [0, -r * .06, r * .56], [0, -r * .14, r * .46]], [r * .07, r * .13, r * .08], q.nose || '#c08a64', 6); if (q.mouth !== 0) { k.ball(r * .42, '#5a1f1c', { y: -r * .5, z: r * .22, sy: .42, sz: .5, seg: 12, rows: 6 }); for (let i = 0; i < 7; i++) k.brick(r * .085, r * .13, r * .04, BONE, { x: (i - 3) * r * .1, y: -r * .46 - Math.abs(i - 3) * r * -.012, z: r * .415 - Math.abs(i - 3) * r * .028, vary: .1 }); }
 });
-const thing = (seed, fn, o) => { const k = new Kit(seed); fn(k); return V.mesh(k, o && o.mat, o); };
+const thing = (seed, fn, o) => { const k = V.toyKit(seed); fn(k); return V.mesh(k, o && o.mat, o); };
 const at = (n, x, y, z, g) => { n.position.set(x, y, z); if (g) g.add(n); return n; };
 Object.assign(FAIR, { h: { bd, tube, tor, sagged, words, oval, disc, bulb, lampString, cloth, valance, post, scroll, face, thing, at, OX, RED, CREAM, GOLD, NAVY, GREEN, TEAL, PLUM, BONE, INK, IRON, ROPE, OAK, CANVAS, PINK, LAMP } });
 

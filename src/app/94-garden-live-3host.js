@@ -163,7 +163,7 @@ function _glhTurns(path) {
 }
 /** Someone here walks: this page knows the garden, so it works out the way (the same routes your own feet take) and tells everyone, the walker too. */
 function _glhWalk(A, ev) {
-  clearTimeout(A.restL);
+  clearTimeout(A.restL); if (A.away) _glyAwayIn(A, false);   // (they walk: their page is not hidden any more, and its word for that was lost)
   if (gardenFloorHear(A, ev)) { if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, fl: ev.fl, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}), ...(ev.kw === 1 ? { kw: 1 } : {}), ...(Number.isInteger(ev.t) ? { t: ev.t, ...(ev.v ? { v: ev.v } : {}) } : {}) }); return; }
   if (GARDEN_WORLD.v >= 4) {
     const m = gardenHere();
@@ -221,7 +221,7 @@ function _glhAnyone() { return _gll.actors.size > 0; }
 function _glhLooking() { for (const A of _gll.actors.values()) if (!A.away || A.fish) return true; return false; }
 /** You are in a house (or have another window up) and a friend is out in your garden: it goes on for them (goOn, 94-garden-game-2loop.js). */
 function gardenGoesOn() {
-  if (_gll.role !== 'host' || !_glh.on || !(document.hidden || typeof _grm !== 'undefined' && _grm.on || typeof _ee !== 'undefined' && _ee.on)) return false;
+  if (_gll.role !== 'host' || !_glh.on || !(document.hidden || GardenNative.away() || typeof _grm !== 'undefined' && _grm.on || typeof _ee !== 'undefined' && _ee.on)) return false;
   for (const A of _gll.actors.values()) if (!A.away && !A.rm) return true; return false;
 }
 /** Someone has just come in, or is back after a drop: what is going on now that they would otherwise only hear when it ended. A line out, a seat. */
@@ -348,17 +348,20 @@ function _glhByTable() {
   return { v: 2, n: names, r: rows };
 }
 function _glhSendSnap(fid) {
-  const s = gardenSnapshot(); if (!s) return;
+  const s = gardenSnapshot(); if (!s) return; if (!_glh.world) _glh.world = _glhWorldRows(s);
   const ac = _glhAmbientClock(); if (ac) s.ac = ac;
   _glhDiff();   // what has changed goes to everyone first: the line below counts it as told, and everyone else must not miss it
   _glhRemember(gardenModel());
-  return _glhSend(fid, 'snap', { g: s, by: _glhByTable() }).then((r) => { if (r == null && typeof _glySendFailed === 'function') _glySendFailed(); if (r != null && typeof gardenKiteSend === 'function') gardenKiteSend(fid); if (r != null && typeof gardenSoapSend === 'function') gardenSoapSend(fid); if (r != null && typeof gardenLeafBoatSend === 'function') gardenLeafBoatSend(fid); if (r != null && typeof gardenMarbleSend === 'function') gardenMarbleSend(fid); return r; });
+  return _glhSend(fid, 'snap', { g: s, by: _glhByTable() }).then((r) => { if (r == null && typeof _glySendFailed === 'function') _glySendFailed(); if (r != null) _glhAfterWhole(fid); return r; });
 }
+function _glhAfterWhole(fid) { if (typeof gardenKiteSend === 'function') gardenKiteSend(fid); if (typeof gardenSoapSend === 'function') gardenSoapSend(fid); if (typeof gardenLeafBoatSend === 'function') gardenLeafBoatSend(fid); if (typeof gardenMarbleSend === 'function') gardenMarbleSend(fid); }
 /**
  * Plants and decorations go as changes (gl:d). Everything else a snapshot says (the land, what is built, the design, how buildings are painted, rooms, the lake, wonders, weather, the season) has no change message: when any of it differs from
- * what everyone was last given, everyone gets the whole garden. Looked at every few seconds and only sent on a real change, so it costs next to nothing. The draft in the designer is not in a snapshot: only what is saved.
+ * what everyone was last given, everyone gets those rows of it (p: their names), and an older app the whole garden (the server knows who takes parts: gl:me pt). It was the whole garden for everybody: at each piece of a sandcastle,
+ * each row of soil hoed, each fish, and once a second while a house was being furnished. Looked at every few seconds and only sent on a real change, so it costs next to nothing. The draft in the designer is not in a snapshot: only what is saved.
  */
-function _glhWorldSig(s) { const { v, at, ac, plants, decor, hearts, pf, dr, pw, ...rest } = s; void v; void at; void ac; void plants; void decor; void hearts; void pf; void dr; void pw; return JSON.stringify(rest); }   // (pf: which way you face, not a change to the garden; dr, build phase 1: where carried things lie travels on its own, gl:dr: never the whole garden again)
+function _glhWorldRows(s) { const { v, at, ac, plants, decor, hearts, pf, dr, pw, ...rest } = s; void v; void at; void ac; void plants; void decor; void hearts; void pf; void dr; void pw; const out = {}; for (const k of Object.keys(rest)) { const j = JSON.stringify(rest[k]); if (j !== undefined) out[k] = j; } return out; }   // (pf: which way you face, not a change to the garden; dr, build phase 1: where carried things lie travels on its own, gl:dr: never the whole garden again)
+const _GLH_WITH = Object.freeze([['areas', 'ls', 'lf', 'lc', 'lz', 'lr', 'fp'], ['tz', 'sr', 'ss']]);   // (one thing said in several rows: never one without the others. gardenSnapshotClean drops fp without lf, and the sun without its zone)
 /* ---------- designing together (full co-op, 2.75) ----------
    A friend here draws paths, paints ground, moves fixed things and makes things in your garden as you do (Menu > Design). Their finished
    design comes as text in up to two pieces (gl:dz); every row is checked (gardenDesignClean) and it becomes your garden's design in use,
@@ -392,17 +395,22 @@ function _glhDesignIn(ev) {
   if (typeof gardenToast === 'function') gardenToast(`${A.n || 'Your friend'} changed the garden's paths and ground.`, { icon: 'paintbrush', timeout: 9000, action: { label: 'Undo', run: () => { const gg = _gdG(); gg.dz = JSON.parse(was); gardenDesignShow(gardenDesignSaved(gg)); _gdSave(); _gdEmit('landshow', {}); setTimeout(() => { try { _glhSnapAll(); } catch (e) { /* later */ } }, 60); } } });
 }
 function _glhSnapAll() {
-  const s = gardenSnapshot(); if (s) _glh.worldSig = _glhWorldSig(s);
-  for (const A of _gll.actors.values()) if (A.f) _glhSendSnap(A.f);
+  if (!_glh.on || !_glhAnyone()) return;
+  const s = gardenSnapshot(); if (!s) return;
+  const now = _glhWorldRows(s), was = _glh.world; _glh.world = now;
+  if (!was) { for (const A of _gll.actors.values()) if (A.f) _glhSendSnap(A.f); return; }
+  const p = [...new Set([...Object.keys(now), ...Object.keys(was)])].filter(k => now[k] !== was[k]);
+  _glhDiff();   // (plants and decorations: their own changes, first)
+  if (!p.length) return;
+  for (const L of _GLH_WITH) if (p.some(k => L.includes(k))) for (const k of L) if (!p.includes(k)) p.push(k);
+  const ac = _glhAmbientClock(); if (ac) s.ac = ac;
+  _glhSend('all', 'snap', { g: s, by: _glhByTable(), p }).then((r) => { if (r == null || r.accepted === false) { if (typeof _glySendFailed === 'function') _glySendFailed(); if (r == null) return; } for (const f of r.whole || []) _glhAfterWhole(f); });
 }
 function _glhWorldCheck() {
   if (!_glh.on || !_glhAnyone() || !_glhLooking()) return;
   const t = Date.now(); if (t - (_glh.worldAt || 0) < 3000) return;   // clock-ok: spacing
   _glh.worldAt = t;
-  const s = gardenSnapshot(); if (!s) return;
-  const sig = _glhWorldSig(s);
-  if (_glh.worldSig == null) { _glh.worldSig = sig; return; }
-  if (sig !== _glh.worldSig) _glhSnapAll();
+  _glhSnapAll();
 }
 function _glhRows(m) {
   const g = _gdG(), out = new Map();
@@ -1001,7 +1009,7 @@ function _glhPanel(el, v) {
   row.append(sw('Open', v.open !== false, () => prefs({ open: true })), sw('Closed', v.open === false, () => prefs({ open: false })));
   el.appendChild(row);
   const note = v.host && v.host.note;
-  if (note) { const msg = { 'old-mine': 'Friends on another network can only play here after a quick update: Settings > Your connection to friends > Update.', 'old-theirs': 'Friends on another network can only play here once the relay you share is updated.', norelay: 'Friends on another network need a relay to play here: Settings > Your connection to friends. On the same network they can play now.', unreachable: 'Your connection to friends cannot be reached just now.', refused: 'Your connection to friends does not let you host rooms now: its owner may have taken your access back.', rest: 'The relay is resting for a little while. Friends on your network can still play.' }[note]; if (msg) el.appendChild(_gsvEl('p', 'muted gsv-small gll-panel-note', msg)); }
+  if (note) { const msg = { 'old-mine': 'Friends on another network can only play here after a quick update: Settings > Your connection to friends > Update.', 'old-theirs': 'Friends on another network can only play here once the relay you share is updated.', norelay: 'Friends on another network need a relay to play here: Settings > Your connection to friends. On the same network they can play now.', unreachable: 'Your connection to friends cannot be reached just now.', refused: 'Your connection to friends does not let you host rooms now: its owner may have taken your access back.', rest: `There was a lot of coming and going, so the relay lets no friends in${v.host.restUntil > Date.now() ? ` until about ${_calTime(new Date(v.host.restUntil))}` : ' for a little while'}. They walk in by themselves after that. You can visit them meanwhile.` /* clock-ok: a time to read */ }[note]; if (msg) el.appendChild(_gsvEl('p', 'muted gsv-small gll-panel-note', msg)); }
   if (v.budget && v.budget.mode === 'over') el.appendChild(_gsvEl('p', 'muted gsv-small gll-panel-note', 'That is all the live play through your connection to friends for today. It keeps your sync safe. Friends on your network can still play.'));
   el.appendChild(_gsvEl('h4', 'gll-h', 'Who may come in'));
   el.appendChild(_gsvEl('p', 'muted gsv-small gll-panel-note', 'Friends play here just as you do: plant, pick, build, buy land and trade, and it all goes into this garden. They only ever see the garden, never your tasks, calendar, mail or money.'));

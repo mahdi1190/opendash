@@ -9,17 +9,19 @@
    building's own picture (its box and foot, its roof line read from its pixels, 94-garden-house-4grow.js _hsOutBox/_hsOutRoof): nothing
    is laid on the ground round it.
    ============================================================ */
-const _p1out = { mod: false, at: 0, key: '', sprites: new Map() };
+const _p1out = { row: null, mod: false, at: 0, key: '', sprites: new Map() };
 function _p1OutsideModDef() {
   return {
     id: 'p1-outside', fun: false, visit: true,
-    begin(m) { _p1out.key = ''; this.tick(m, true); },
-    painted(m) { _p1out.key = ''; for (const F of _p1.feats) if (typeof F.painted === 'function') { try { F.painted(m); } catch (e) { _p1Err(F.id + ' painted', e); } } this.tick(m, true); },
-    tick(m, now) {
-      const t = performance.now(); if (!now && t - _p1out.at < 900) return; _p1out.at = t;
+    begin() { _p1out.key = ''; _p1out.row = _p1.feats.slice(); },
+    painted() { _p1out.key = ''; const Q = _p1out.row || []; _p1out.row = Q.concat(_p1.feats.filter(F => !Q.includes(F))); },   // (who still waits keeps its place, however often it is drawn again)
+    /** The world was drawn again: each feature takes its things down and puts them back in one go, one feature a picture (all of them in one were a thirtieth of a second, just as the garden opens). */
+    frame() { const Q = _p1out.row; if (!Q) return; const F = Q.shift(), m = gardenHere(); if (!Q.length) _p1out.row = null; if (!F) return; for (const k of ['painted', 'tick']) if (typeof F[k] === 'function') { try { F[k](m); } catch (e) { _p1Err(F.id + ' ' + k, e); } } },
+    tick(m) {
+      if (_p1out.row) return; const t = performance.now(); if (t - _p1out.at < 900) return; _p1out.at = t;
       for (const F of _p1.feats) if (typeof F.tick === 'function') { try { F.tick(m); } catch (e) { _p1Err(F.id + ' tick', e); } }
     },
-    end() { for (const F of _p1.feats) if (typeof F.end === 'function') { try { F.end(); } catch (e) { _p1Err(F.id + ' end', e); } } },
+    end() { _p1out.row = null; for (const F of _p1.feats) if (typeof F.end === 'function') { try { F.end(); } catch (e) { _p1Err(F.id + ' end', e); } } },
   };
 }
 p1Feature({ id: 'outside', boot() { if (!_p1out.mod && typeof wdMod === 'function') { _p1out.mod = true; wdMod(_p1OutsideModDef()); } } });

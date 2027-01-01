@@ -20,7 +20,13 @@ function _plyMark(x, y) { const C = cityPlan(); let d = 99; for (const m of C &&
 function _plRails(x, y) { const M = window.GardenIslandLayout && window.GardenIslandLayout.data || {}; let d = 99; for (const [L, k] of [[M.tram && M.tram.line, 1.7], [M.rail && M.rail.line, 2.4]]) for (let i = 1; L && i < L.length; i++) { if (Math.min(Math.abs(L[i][0] - x), Math.abs(L[i - 1][0] - x)) > 30 || Math.min(Math.abs(L[i][1] - y), Math.abs(L[i - 1][1] - y)) > 30) continue; const ax = L[i - 1][0], ay = L[i - 1][1] * .8, bx = L[i][0] - ax, by = L[i][1] * .8 - ay, u = Math.max(0, Math.min(1, ((x - ax) * bx + (y * .8 - ay) * by) / (bx * bx + by * by || 1))); d = Math.min(d, Math.hypot(ax + bx * u - x, ay + by * u - y * .8) - k); } return d; }
 /** On (or within .6 of) one of the great stairs. */
 const _plStair = (x, y) => (cityPlan() && cityPlan().stairs || []).some(s => { const ax = s.from[0], ay = s.from[1] * .8, bx = s.to[0] - ax, by = s.to[1] * .8 - ay, u = Math.max(0, Math.min(1, ((x - ax) * bx + (y * .8 - ay) * by) / (bx * bx + by * by || 1))); return Math.hypot(ax + bx * u - x, ay + by * u - y * .8) < s.w / 2 + .6; });
-const playStand = (x, y, m) => !_plStair(x, y) && _ctyGraph().open(x, y, m == null ? .35 : m) && _plRails(x, y) > 0 && _plyMark(x, y) > .3;
+/** On (or within .6 of) a way down out of the street, or up from it: an undercroft's stair, a cellar's hatch, a well. (A bar's counter stood across one.) */
+function _plDown(x, y) {
+  const T = window.GardenIslandLayout && window.GardenIslandLayout.data && window.GardenIslandLayout.data.things; if (!T || !T.rows) return false;
+  if (_play.dT !== T) { _play.dT = T; _play.dn = T.rows.filter(r => !r[4] && ((T.kind || {})[T.kinds[r[0]]] || {}).cat === 'link').map(r => { const a = -(r[3] || 0) * Math.PI / 180; return { x: r[1], z: r[2] * .8, c: Math.cos(a), s: Math.sin(a), F: T.kind[T.kinds[r[0]]].foot || [-.6, .6, -.6, .6] }; }); }
+  for (const w of _play.dn) { const dx = x - w.x, dz = y * .8 - w.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const u = dx * w.c - dz * w.s, v = dx * w.s + dz * w.c; if (u > w.F[0] - .6 && u < w.F[1] + .6 && v > w.F[2] - .6 && v < w.F[3] + .6) return true; } return false;
+}
+const playStand = (x, y, m) => !_plStair(x, y) && !_plDown(x, y) && _ctyGraph().open(x, y, m == null ? .35 : m) && _plRails(x, y) > 0 && _plyMark(x, y) > .3;
 /** The open middle of a town: near its square, where the most people could stand round you. { x, y, n: how much of a disc of 7 is free (0 to 1) } */
 function* _plOpenMake(T) {
   const R = 20, F = new Map(), k = (i, j) => i * 64 + j; let b = null, bs = -1e9; for (let i = -R; i <= R; i++) { yield; for (let j = -R; j <= R; j++) if (i * i + j * j <= R * R) F.set(k(i, j), playStand(T.x + i, T.y + j / .8) ? 1 : 0); }
@@ -34,14 +40,25 @@ function playRoom(x, y) {
   const M = window.GardenIslandLayout && window.GardenIslandLayout.data || {}; let d = _plyMark(x, y); if (_play.rm !== M) { _play.rm = M; _play.rs = (M.static || []).filter(s => s.kind !== 'city-door' && Number.isFinite(s.x)); } const seg = (L, k) => { for (let i = 1; L && i < L.length; i++) { if (Math.min(Math.abs(L[i][0] - x), Math.abs(L[i - 1][0] - x)) > 40 || Math.min(Math.abs(L[i][1] - y), Math.abs(L[i - 1][1] - y)) > 40) continue; const ax = L[i - 1][0], ay = L[i - 1][1] * .8, bx = L[i][0] - ax, by = L[i][1] * .8 - ay, u = Math.max(0, Math.min(1, ((x - ax) * bx + (y * .8 - ay) * by) / (bx * bx + by * by || 1))); d = Math.min(d, Math.hypot(ax + bx * u - x, ay + by * u - y * .8) - k); } };
   if (M.tram) { seg(M.tram.line, 2); for (const s of M.tram.stops || []) d = Math.min(d, _plD(s[1], s[2], x, y) - 5.2); } if (M.rail) seg(M.rail.line, 2.6); for (const s of _play.rs) if (Math.abs(s.x - x) < 9 && Math.abs(s.y - y) < 9) d = Math.min(d, _plD(s.cx == null ? s.x + (s.w || 1) / 2 : s.cx, s.cy == null ? s.y + (s.h || 1) / 2 : s.cy, x, y) - 1.4 - (s.w || 1) * .5); const C = cityPlan(); if (C) for (const s of C.spots || []) if (Math.abs(s.at[0] - x) < 9 && Math.abs(s.at[1] - y) < 9 && /^(market-row|cafe|tables|stage|playground|queue)$/.test(s.kind)) d = Math.min(d, _plD(s.at[0], s.at[1], x, y) - Math.min(3.4, (s.r || 3) * .7)); return d;
 }
+/** The place a town's own plan gives its board or its bicycles (a spot of that kind near its middle), or null: then one is looked for. */
+const _plSpot = (C, kind, x, y) => { let b = null, bd = 16; for (const s of C.spots || []) if (s.kind === kind) { const d = _plD(s.at[0], s.at[1], x, y); if (d < bd) { bd = d; b = s; } } return b; };
 function playTowns() {
-  let C = null; try { C = cityPlan(); } catch (e) { return []; } if (!C || _ctq.C !== C || !_ctq.L || !_ctl.G) return []; if (_play.C === C) return _play.L; const G = _ctyGraph(), Q = _ctq.L.filter(p => PLAY_POSTS.includes(p.k)), out = [];
-  (C.towns || []).forEach((t, i) => {
+  let C = null; try { C = cityPlan(); } catch (e) { return []; } if (!C || _ctq.C !== C || !_ctq.L || !_ctl.G) return []; if (_play.C === C) return _play.L;
+  // (a town at a time, two thousandths of a second a picture: all of them at once stopped the picture just after the garden opened. Until they are known there are none, as before the streets are known)
+  const now = performance.now(); if (!_play.job || _play.jobC !== C) { _play.C = null; _play.jobC = C; _play.job = _plTownsMake(C); } else if (now - _play.jobT < 6) return []; let q; do q = _play.job.next(); while (!q.done && performance.now() - now < 2); _play.jobT = performance.now(); if (!q.done) return [];
+  _play.job = _play.jobC = null; _play.C = C; _play.L = q.value || []; _plSolid(); return _play.L;
+}
+function* _plTownsMake(C) {
+  const Q = _ctq.L.filter(p => PLAY_POSTS.includes(p.k)), out = [];
+  for (const [i, t] of (C.towns || []).entries()) {
+    yield; const G = _ctyGraph();
     const mine = (C.spots || []).filter(s => /^(gathering|market-row|tables|cafe|busker|queue)$/.test(s.kind) && _plD(s.at[0], s.at[1], t.at[0], t.at[1]) < 60 && !(C.towns || []).some(o => o !== t && _plD(s.at[0], s.at[1], o.at[0], o.at[1]) < _plD(s.at[0], s.at[1], t.at[0], t.at[1]))).map(s => s.at).concat([t.at]); let b = null, bs = 0;
-    for (const a of mine) { const N = Q.filter(p => _plD(p.x, p.y, a[0], a[1]) < PLAY.r), s = new Set(N.map(p => p.k)).size * 4 + Math.min(16, N.length); if (N.length > 2 && s > bs) { bs = s; b = { a, N }; } } if (!b) return;
-    const ok = (x, y, m) => G.open(x, y, m), mid = b.N.slice().sort((p, q) => _plD(p.x, p.y, ...b.a) - _plD(q.x, q.y, ...b.a))[0].g; let bx = mid[0], by = mid[1], bd = 1e9; for (let n = 0; n < 240; n++) { const u = n * 2.4, r = 1.2 + n * .045, x = b.a[0] + Math.cos(u) * r, y = b.a[1] + Math.sin(u) * r / .8; if (!ok(x, y, .55) || !ok(x, y + 1.1, .3)) continue; const near = Math.min(...b.N.map(p => _plD(p.x, p.y, x, y))), room = playRoom(x, y), d = r + (near < 1.5 ? 6 : 0) + (room < .8 ? 8 + Math.min(6, .8 - room) * 2 : 0); if (d < bd) { bd = d; bx = x; by = y; } }
+    for (const a of mine) { const N = Q.filter(p => _plD(p.x, p.y, a[0], a[1]) < PLAY.r), s = new Set(N.map(p => p.k)).size * 4 + Math.min(16, N.length); if (N.length > 2 && s > bs) { bs = s; b = { a, N }; } } if (!b) continue;
+    const ok = (x, y, m) => G.open(x, y, m), mid = b.N.slice().sort((p, q) => _plD(p.x, p.y, ...b.a) - _plD(q.x, q.y, ...b.a))[0].g; let bx = mid[0], by = mid[1], bd = 1e9; const own = _plSpot(C, 'board', ...b.a); if (own) [bx, by] = own.at; else for (let n = 0; n < 240; n++) { if (n % 24 === 23) yield; const u = n * 2.4, r = 1.2 + n * .045, x = b.a[0] + Math.cos(u) * r, y = b.a[1] + Math.sin(u) * r / .8; if (!ok(x, y, .55) || !ok(x, y + 1.1, .3)) continue; const near = Math.min(...b.N.map(p => _plD(p.x, p.y, x, y))), room = playRoom(x, y), d = r + (near < 1.5 ? 6 : 0) + (room < .8 ? 8 + Math.min(6, .8 - room) * 2 : 0); if (d < bd) { bd = d; bx = x; by = y; } }
     out.push({ i, id: t.id, name: t.name, x: mid[0], y: mid[1], bx, by, posts: b.N });
-  }); _play.C = C; _play.L = out; _plSolid(); return out;
+  }
+  if (typeof _bkRack === 'function') for (const T of out) { yield; const was = _play.C; _play.C = C; try { _bkRack(T); } finally { _play.C = was; } }   // (their racks are asked for by _plSolid: known by then)
+  return out;
 }
 /** The board and the bicycle rack of every town stand in the way like anything else: all their places first, then the bodies, so everybody's stand in the same spots. */
 function _plSolid() {
@@ -62,7 +79,7 @@ function _plMenu(T) { _vnh.pick = { menu: _play.offer.filter(o => !o.on || o.on(
 function playPick(T, g) { const i = 'out-' + g + ':' + T.i, had = vnRound(i); if (had && had.ph !== 'end') { vnJoin(i); return; } _vnh.pick = { i, g, out: [T.bx, T.by], at: performance.now() }; vnHud(); }
 const playCompany = () => { if (typeof _gll === 'undefined') return false; for (const A of _gll.actors.values()) if (!A.me && !A.away && Number.isFinite(A.x) && _plD(A.x, A.y, _gw.px, _gw.py) < PLAY.call) return true; return false; };
 function gardenBoardRows(px, py) {
-  const out = []; if (_vnh.pick || vnBusy() || _lp.r) return out; for (const T of playTowns()) { const d = _plD(px, py, T.bx, T.by); if (d > PLAY.board) continue; const R = [..._vn.on.values()].find(q => VENUE_GAMES[q.g].out && _plTownOf(q) === T && q.ph !== 'end' && vnMe(q) < 0), open = R && (R.ph === 'open' ? R.seats.length < VENUE_GAMES[R.g].max : R.seats.some(s => s.w < 0) && _vn.impl[R.g].late !== false), id = 'play-board:' + T.i, s = { x: T.bx, y: T.by };
+  const out = []; if (_vnh.pick || vnBusy() || _lp.r) return out; for (const T of playTowns()) { const d = _plD(px, py, T.bx, T.by); if (d > PLAY.board) continue; const R = [..._vn.on.values()].find(q => VENUE_GAMES[q.g].out && _plTownOf(q) === T && q.ph !== 'end' && vnMe(q) < 0), open = R && vnRoom(R), id = 'play-board:' + T.i, s = { x: T.bx, y: T.by };
     if (open) out.push({ act: id + 'j', key: id + 'j', id: id + 'j', src: id + 'j', kind: 'room', x: T.bx, y: T.by, stand: s, pri: 9, words: `Join ${vnName(R, Math.max(0, R.seats.findIndex(q => q.w >= 0)))}: ${VENUE_GAMES[R.g].name}`, run: () => vnJoin(R.i) }); out.push({ act: id, key: id, id, src: id, kind: 'room', x: T.bx, y: T.by, stand: s, pri: 8, words: 'See what is on', run: () => _plMenu(T) }); } return out;
 }
 { /* eslint-disable no-func-assign */
@@ -82,7 +99,9 @@ function playJoin(i) { const R = vnRound(i); if (!R) return; const T = _plTownOf
   /* eslint-enable no-func-assign */ }
 /** Am I in one of the open-air games. */
 function _plOut() { const R = playRound(); return !!(R && R.ph === 'play' && vnMe(R) >= 0 && /^out-/.test(R.i)); }
-function playPut(x, y, secs) { const on = _lp.r && _lp.r.kind === 'bike' ? _lp.r : null; if (on) { if (on.bike) _bkOff(); else _bkDown(); } try { Vale3D.dawn(secs || .7); } catch (e) { /* flat */ } if (gardenLayer() || _m6.ride) { _m6.ride = null; gardenLayerGo(0, x, y); } let p = { x, y }; try { if (!_gwFree(x, y)) p = _gwNearestFreePt(x, y, 6) || p; } catch (e) { /* as it is */ } _gw.path = []; _gw.then = null; _gw.hold = null; _gw.px = p.x; _gw.py = p.y; _gw.gq = null; _gw.reach = null; try { _gwSaveSoon(); } catch (e) { /* later */ } }
+/** Whatever you are in the middle of ends here (a glide, a slide, a climb, a leap), and the friend hears it: else it goes on by itself and puts you down where it would have ended. */
+function _plLetGo() { const R = _lp.r; if (!R || R.kind === 'shift') return; try { if (R.fly) _glTell(R.fly, 1); else if (R.sled) _sdTell(R.sled, 1); } catch (e) { /* alone */ } _lp.r = null; _lp.carry = 0; }
+function playPut(x, y, secs) { const on = _lp.r && _lp.r.kind === 'bike' ? _lp.r : null; if (on) { if (on.bike) _bkOff(); else _bkDown(); } else _plLetGo(); try { Vale3D.dawn(secs || .7); } catch (e) { /* flat */ } if (gardenLayer() || _m6.ride) { _m6.ride = null; gardenLayerGo(0, x, y); } let p = { x, y }; try { if (!_gwFree(x, y)) p = _gwNearestFreePt(x, y, 6) || p; } catch (e) { /* as it is */ } _gw.path = []; _gw.then = null; _gw.hold = null; _gw.px = p.x; _gw.py = p.y; _gw.gq = null; _gw.reach = null; try { _gwSaveSoon(); } catch (e) { /* later */ } }
 
 /* ---------- what I have done, for the achievements (71-ach-pack-b7-vale.js) ---------- */
 /** One more of k (n more). shared: a friend standing by counts it too. */

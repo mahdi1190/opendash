@@ -33,7 +33,7 @@ function _m6Data() {
   const real = window.GardenFeet7 && window.GardenFeet7.foot || {};   // (what each thing's model really stands on, where the map's own foot is off: tools/make-feet-v7.mjs)
   const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, gone = gardenWaysGone(), L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
   for (const l of D.layers) { L.sdf[l.sheet] = l.sdf ? gardenIslandUnpack(l.sdf, n) : new Uint8Array(n); L.h[l.sheet] = l.h ? gardenIslandUnpack(l.h, n) : new Uint8Array(n); }   // (an empty floor here is one with a file of its own)
-  L.full = L.sdf[0];
+  L.full = L.sdf[0]; L.base = L.full.slice();   // (base: as the map has it, no pond of yours and no tide in it)
   // everything that stands, as the round or turned box of its own model's foot; where that box does not fit what is drawn, the boxes measured from the model (GardenBodies7: tools/measure-bodies-v7.mjs)
   const own7 = W.v === 7 && window.GardenBodies7 ? window.GardenBodies7.kinds : {}, fitted = (kind, r, q) => own7['#' + r[5]] || own7[kind + '|' + ((q ? q.w : r[7]) || 0) + '|' + ((q ? q.v : r[8]) ?? '')] || own7[kind];
   const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.body || (r.round ? 'round' : 'box'), w: r.w, v: r.v }]);
@@ -184,8 +184,9 @@ function* _m6Prepare(g) {
   const W = GARDEN_WORLD, C = W.cols, L = _m6Data(), off = g.sheet === 2 ? [.5, .25, .75, .08, .92, .37, .63] : [.5, .25, .75, .08, .92], edge = g.shoreCells = new Uint8Array(g.length); g.shoreEdgeClear = new Uint8Array(g.length * 8);
   const may = g.sheet || g.liquid ? null : _m6PropCells(), ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && (g.sheet || g.liquid || !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y));
   if (!g.sheet && !g.liquid && _gw.solids) for (const k of _gw.solids.at.keys()) { const q = k.indexOf(','), x = +k.slice(0, q), y = +k.slice(q + 1); if (x >= 0 && y >= 0 && x < C && y < W.rows) edge[y * C + x] = 1; }
-  for (let y = 0; y < W.rows; y++) { if (y) yield; for (let x = 0; x < C; x++) {
+  let dear = 0; for (let y = 0; y < W.rows; y++) { if (y) yield; for (let x = 0; x < C; x++) {
     const i = y * C + x, d = g.liquid ? 0 : _m6In(L, g.sheet, x + .5, y + .5); g[i] = 1; if (d < -.9 && (g.sheet || may && !may[i] || !gardenPropWalk(x, y))) continue; if (d < 1 || L.at[g.sheet][i]) edge[i] = 1; else if (!edge[i]) { if (!g.hard[i]) g[i] = 0; continue; }   // (well inside, nothing standing on it: the long question below has only one answer)
+    if (!(++dear & 15)) yield;   // (a row through a town is as dear as fifty through a meadow)
     if (ok(x + .5, y + .5)) { g[i] = 0; continue; } if (g.hard[i] || g.liquid) continue;
     s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }
   } }
@@ -193,7 +194,14 @@ function* _m6Prepare(g) {
 /** The walking map of the floor you are on (the ground's is the game's own grid). */
 function _m6SheetGrid(s) {
   let g = _m6.grids[s]; const now = performance.now(); if (g && now - _m6.gridAt < 250) return g; _m6.gridAt = now;   // (asked many times a picture: the garden's own state is read again a few times a second)
-  const m = gardenHere(); if (!g) { g = _m6.grids[s] = _m6Grid(m, s); for (const i = _m6Prepare(g); !i.next().done;); } g.model = m; return g;
+  const m = gardenHere(); if (!g) { const J = _m6SheetJob(s); while (!J.it.next().done); g = _m6.grids[s] = J.g; _m6.sheetJob = null; } g.model = m; return g;
+}
+/** The walking map of another floor as far as it is worked out: begun, or gone on with. */
+function _m6SheetJob(s) { const J = _m6.sheetJob; if (J && J.s === s && J.of === _m6.grids) return J; const g = _m6Grid(gardenHere(), s); return (_m6.sheetJob = { s, of: _m6.grids, g, it: _m6Prepare(g) }); }
+/** Is the walking map of a floor below or above still to be worked out? Then ms of it are done now (0: only asked). Beside the pictures, so that the first step down a stair does not stand still for all of it (50 ms). */
+function gardenSheetAhead(ms) {
+  if (!GARDEN_MAP6 || !_gw.on || !_gw.grid || _gw.gridJob) return false; const G = _m6.grids, s = !G[1] ? 1 : !G[2] ? 2 : 0; if (!s) return false; if (!ms) return true;
+  const J = _m6SheetJob(s), t0 = performance.now(); let q; do q = J.it.next(); while (!q.done && performance.now() - t0 < ms); if (q.done) { G[s] = J.g; _m6.sheetJob = null; } return true;
 }
 /* ---------- which floor ---------- */
 function gardenLayer() { return GARDEN_MAP6 ? _m6.pl : 0; }

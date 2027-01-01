@@ -84,7 +84,7 @@ function coTaken(sys, thing, mine) { if (_owAway() && _ow.ready) return !!coGet(
      coFind(k, own, { c, x, i, how })   you took it: tell the others what was in it (own: the key it has in your save, when that is not k)
    A module whose places differ from garden to garden says so once: coFindOn('td.', { own: (k) => my key for it on a visit, give, today }). */
 const _owf = { on: _owfOn || (_owfOn = []), said: [], sayT: 0 };
-const OWF_GIFT = /^(?:(?:sh|rp|fos|mat|seed|decor|cur|recipe|bug|keep):[a-z0-9-]{1,32}|fertiliser|bait)$/;
+const OWF_GIFT = /^(?:(?:sh|rp|fos|mat|seed|decor|cur|recipe|bug|keep|crop):[a-z0-9-]{1,32}|fertiliser|bait)$/;
 function coFindOn(pre, o) { (_owfOn || (_owfOn = [])).push(Object.assign({ pre }, o)); }
 const _owfRule = (k) => { for (const r of _owf.on) if (k.startsWith(r.pre)) return r; return null; };
 /** A find's name as it can travel. */
@@ -138,12 +138,12 @@ const _owSumRow = (L) => ({ o: 'row', k: 'sm.0', n: _owSum(L), w: 0 }), _owSumTR
 function _owSoon(now) { if (now >= (_ow.badAt || 0)) _ow.ckAt = Math.min(_ow.ckAt, now - 17000); }
 function _owSumTIn(n) {
   if (_ow.re || !_ow.ready || _ow.ask || _ow.wait.size || _ow.out.length) return; const L = [], now = performance.now(); for (const [k, r] of _ow.v) if (_owLive(r)) L.push({ k, n: r.n, v: r.v, till: r.till });
-  if (_owSumT(L) === n) { _ow.badT = 0; return; } if ((_ow.badT = (_ow.badT || 0) + 1) < 2 || now < (_ow.badTAt || 0)) { _owSoon(now); return; } _ow.badT = 0; _ow.badTAt = now + 60000; _ow.sumBad = (_ow.sumBad || 0) + 1; _owAgain();
+  if (_owSumT(L) === n) { _ow.badT = 0; return; } if ((_ow.badT = (_ow.badT || 0) + 1) < 2 || now < (_ow.badTAt || 0)) { _owSoon(now); return; } _ow.badT = 0; _ow.badTAt = now + 60000; _ow.sumBad = (_ow.sumBad || 0) + 1; if (typeof _glyDiffer === 'function') _glyDiffer('ending rows'); _owAgain();
 }
 function _owSumIn(n) {
   if (_ow.re) { _ow.reSum = n; return; }
   if (!_ow.ready || _ow.ask || _ow.wait.size || _ow.out.length) return; const L = []; for (const [k, r] of _ow.v) if (_owLive(r)) L.push({ k, n: r.n, v: r.v, till: r.till });
-  if (_owSum(L) === n) { _ow.bad = 0; _ow.badN = 0; return; } const now = performance.now(); if ((_ow.bad = (_ow.bad || 0) + 1) < 2 || now < (_ow.badAt || 0)) { _owSoon(now); return; } _ow.bad = 0; _ow.badN = Math.min(5, (_ow.badN || 0) + 1); _ow.badAt = now + 15000 * 2 ** _ow.badN; _ow.sumBad = (_ow.sumBad || 0) + 1; _owAgain();   // (twice running; and rarer and rarer if it does not help)
+  if (_owSum(L) === n) { _ow.bad = 0; _ow.badN = 0; return; } const now = performance.now(); if ((_ow.bad = (_ow.bad || 0) + 1) < 2 || now < (_ow.badAt || 0)) { _owSoon(now); return; } _ow.bad = 0; _ow.badN = Math.min(5, (_ow.badN || 0) + 1); _ow.badAt = now + 15000 * 2 ** _ow.badN; _ow.sumBad = (_ow.sumBad || 0) + 1; if (typeof _glyDiffer === 'function') _glyDiffer('rows'); _owAgain();   // (twice running; and rarer and rarer if it does not help)
 }
 /** Everything as it is, for somebody who has just come in. */
 function _owAllFor() {

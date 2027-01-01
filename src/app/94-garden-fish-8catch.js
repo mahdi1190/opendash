@@ -43,7 +43,7 @@ let _gcaShowT = 0;
 function gardenCatchShowSoon() {
   _gcaDirty();
   if (_gcaShowT) return;
-  _gcaShowT = setTimeout(() => { _gcaShowT = 0; try { if (typeof _gll !== 'undefined' && _gll.role === 'host' && _glh.on && _glhAnyone()) for (const A of _gll.actors.values()) if (A.f) _glhSendSnap(A.f); } catch (e) { /* the next visit has it */ } }, 20000);
+  _gcaShowT = setTimeout(() => { _gcaShowT = 0; try { if (typeof _gll !== 'undefined' && _gll.role === 'host') _glhSnapAll(); } catch (e) { /* the next visit has it */ } }, 20000);
 }
 
 /* ---------- what you have on ---------- */
@@ -300,7 +300,7 @@ function gardenLakeRecord(id, cm, who) {
 function gardenCatchHeard(A, ev) {
   const d = gardenFishDef(ev.i), cm = Number(ev.n) || 0; if (!d || d.cat !== 'fish' || !cm) return;
   if (typeof _gll !== 'undefined' && _gll.role === 'host' && A && A.f && cm <= d.cm[1]) { if (gardenLakeRecord(d.id, cm, A.f)) { _gdSave(); gardenCatchShowSoon(); } }
-  gardenHelpDone(A, true);
+  if (!gardenFishNetCaught(A, ev)) gardenHelpDone(A, true, ev);
 }
 
 /* ---------- letting one go, and the lake's own character ---------- */
@@ -565,7 +565,7 @@ function _gcaHelpInviteCheck() {
 }
 function gardenHelpHeard(A, e, ev) {
   if (e === 'help') {
-    if ((ev.to === _gfsSlot() || (ev.to == null && _gll.role === 'host')) && _gw.reel) { const R = _gw.reel, first = !R.helpAt && !R.help; R.help = Math.min(2, (R.help || 0) + 1); R.helpAt = R.t; if (first) { R.note = (A && A.n ? A.n : 'Somebody') + ' has the second line.'; R.noteTo = R.t + 3; } if (R.el) { R.el.classList.add('is-helped'); R.helpBy = A && A.n ? A.n : 'Somebody'; let hb = R.el.querySelector('.gd-reel-helper'); if (!hb) { hb = document.createElement('div'); hb.className = 'gd-reel-helper'; const head = R.el.querySelector('.gd-reel-head'); if (head) head.after(hb); else R.el.prepend(hb); } hb.textContent = R.helpBy + ' is pulling on the second line: your bar is bigger'; } }   // (2.74.1) each pull on the second line helps for a few seconds
+    if ((ev.to === _gfsSlot() || (ev.to == null && _gll.role === 'host')) && _gw.reel) { const R = _gw.reel, first = !R.helpAt && !R.help; R.help = Math.min(2, (R.help || 0) + 1); R.helpAt = R.t; R.helpW = A ? A.w : null; if (first) { R.note = (A && A.n ? A.n : 'Somebody') + ' has the second line.'; R.noteTo = R.t + 3; } if (R.el) { R.el.classList.add('is-helped'); R.helpBy = A && A.n ? A.n : 'Somebody'; let hb = R.el.querySelector('.gd-reel-helper'); if (!hb) { hb = document.createElement('div'); hb.className = 'gd-reel-helper'; const head = R.el.querySelector('.gd-reel-head'); if (head) head.after(hb); else R.el.prepend(hb); } hb.textContent = R.helpBy + ' is pulling on the second line: your bar is bigger'; } }   // (2.74.1) each pull on the second line helps for a few seconds
     return;
   }
   if (e !== 'big' || !A || !ev || !Number.isInteger(ev.x) || !Number.isInteger(ev.y)) return;
@@ -614,11 +614,11 @@ function gardenHelpReelStep(dt) {
   if (R.inFor > 1.2 && R.t - R.pullAt > 3) { R.pullAt = R.t; R.inFor = 0; if (typeof gardenLiveFx === 'function') gardenLiveFx('fish', 'help', { to: R.helpTo }); }
 }
 /** The fight is over. Landed: you share the glory, and a little bait. */
-function gardenHelpDone(A, won) {
+function gardenHelpDone(A, won, ev) {
   if (A) gardenHelpInviteClear(A);
   if (_gcaHelp.of == null || !A || A.w !== _gcaHelp.of || !_gw.fishing || _gw.fishing.state !== 'help') return;
   _gcaHelp.of = null; _gwFishCancel();
-  if (won) { const today = _gdToday(); _gdG().led['ca.' + today + '.' + _gdUid('')] = { d: today, k: 'ca', x: 3, i: { 'bait:maggot': 2 }, n: 1 }; _gdSave(); if (typeof _gdgNote === 'function') _gdgNote('You landed it together! Two lots of maggots for your trouble.', icon('fish')); }
+  if (won) { const today = _gdToday(); _gdG().led['ca.' + today + '.' + _gdUid('')] = { d: today, k: 'ca', x: 3, i: { 'bait:maggot': 2 }, n: 1 }; _gdSave(); if (typeof _gdgNote === 'function') _gdgNote('You landed it together! One each, and two lots of maggots.', icon('fish')); if (ev) gardenCatchShare(A, ev); }
 }
 
 /* ---------- a look every few seconds, while the garden is open ---------- */

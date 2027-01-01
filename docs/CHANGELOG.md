@@ -10,6 +10,215 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.13.0] - 2027-01-01
+
+Rooms and garden jobs for two, and more to win.
+
+### Added
+- **Rooms for two**: a second place at nearly everything you can use in the flats, shops, museum, cinema, hidden rooms and your own house. Walk up to your friend and press Enter to join.
+- **The museum**: a round with the keeper where each of you knows half, and the keepers' box of cards on the desk.
+- **The cinema**: thread the film together in the booth, and throw popcorn to each other.
+- **A two-man saw** for trees of the wood: slow alone, a third of the time with a friend.
+- **Fishing for two**: your friend holds the landing net, and the fish is for both.
+- **Garden jobs for two**: milking, mending, shaking trees, brushing finds, rock pools, sea chests and pebble pits against each other.
+- **Your friend's pet**: throw a stick for both pets, or play hide and seek with theirs.
+- **Building for two**: you see what your friend is holding, and can carry the far end of their wall.
+- **Ten more prizes**, with a carousel for two when you have the whole fair set.
+
+### Changed
+- A visitor can forage, pick a posy, scatter seed and brush pollen as the host does, and what either of you picks is for both.
+
+### Fixed
+- Benches and chairs you set out yourself can be sat on.
+- What you carry stands upright in your hand.
+- A friend's pet has its body in 3D.
+- The camera no longer jumps to your head while you ride the carousel.
+
+## [4.12.0] - 2027-01-01
+
+The garden is for two first. More follows in the next versions.
+
+### Added
+- **Ask your friend to play**: one small line reaches them wherever they are in the garden, with Join and No thanks. Join brings them to you. Nobody has to wait or is pulled along.
+- **All thirty games in the houses against each other**: the same round at the same moment, your friend's hand over your bench, both scores, one ending.
+- **Ten of them at one bench**, with both pairs of hands on the same thing.
+- **Menu > Play for two**: one cooking pot, one patch to dig, one riddle, a birdsong duet, one map, stones and pet agility side by side, hide and seek, marbles, and two pets on one journey.
+- **The fair for two**: rings, ducks, coconuts and the bell against your friend, and a fortune for both.
+- **Every game pays coins**, more when you play well and more when you play together. Each of you gets all of it.
+- **Prizes**, some of which can only be won together, turning in the light at the end of a game, and a page that shows them all.
+- What you carry for its looks, such as a lantern or an umbrella, is in your hand, and your friend sees it.
+
+### Changed
+- The small daily limits on coins from games are gone. The same game again on the same day pays less.
+
+### Fixed
+- **Two games in the houses could break after a pause**, with no picture and no points.
+- **The fair's** carousel, coconuts and booth could find no room and stayed away. Every piece now takes the nearest free ground.
+- The strength bell and the duck pond turned a second person away.
+- The words on the fair's stalls were too dark to read.
+
+## [4.11.11] - 2027-01-01
+
+### Changed
+- **The first seconds after the garden opens** are smoother, above all with two players. What is nearest to you is made first, so the houses beside you are there almost at once, and far trams, boats and rooms below the street wait their turn.
+- **Your first click** after the page loads answers faster.
+
+## [4.11.10] - 2027-01-01
+
+### Fixed
+- **The camera beside tall houses and in narrow lanes** stays up and shows you through the round window. It no longer drops down behind your head.
+- **The camera at rest stays at rest** while you stand still, also when you have tilted it low.
+- **Going down a stair, a well or the lift**: the screen is dark for a moment only, not up to two seconds, and no longer stops.
+- **The camera under an arch or a gateway** no longer looks at you through the stone.
+- **An error in the background** when somebody left a garden while it was still opening is gone.
+- **Coming and going as often as you like**: after about twelve visits in an hour nobody could get in for a quarter of an hour. The host now keeps the way in open for a few minutes. If the limit is reached all the same, both of you are told, and the friend walks in without doing anything.
+- **Joining a friend on a bad line**: a knock that is lost on the way is sent again at once, and the page says it is still connecting.
+- **Whoever leads you in a street scene** walks at the same pace on both screens.
+
+## [4.11.9] - 2026-12-31
+
+### Fixed
+- **Your friend sees all you do**: drinking, cheering, pointing, dancing, singing and every other pose, and it ends when yours does.
+- **The fireworks**: the picture finds a free piece of sky beside houses, never the inside of one.
+- **Scenes in the street** let go of the camera as soon as you walk, turn it or press Space, and play on beside you.
+- **A tram between you and the camera** is seen through until it has passed.
+- **In a friend's garden** what you do is asked again when the line loses it, and soil your friend smoothed no longer looks dug to you.
+- **Opening the garden** waits only for what is near you. An opening of seven seconds or more leaves a line of times in the play log.
+
+## [4.11.8] - 2026-12-31
+
+### Changed
+- **The garden's towns run faster.** What stands still is drawn together, and people, trams, animals and flags far away are worked out less often. On the computer it was measured on, a picture in town took about a seventh less time.
+
+### Fixed
+- **Short freezes while you walk through a town** are far fewer and shorter. New places are made ready in smaller steps, so the finest paving can come a few seconds after you arrive.
+- **A rare crash of the garden's page** when shapes were read back from the graphics card can no longer be set off that way.
+- **The small map's lower corners** stay square while the buttons are faded.
+
+## [4.11.7] - 2026-12-31
+
+**Both of you need this version for New Year's Eve in the garden tonight.** Be on a town square before midnight.
+
+### Fixed
+- **Your friend is there again when you open the garden anew.** A guest who looked a little different from before was told of nobody, and could miss the host for half a minute or more.
+- **New Year's Eve**: the first bell, the cheer and "Happy new year" come at the stroke, indoors too, and what you did before twelve still counts after it. The picture rises over roofs and stalls to the fireworks.
+- **Your friend at a door** goes in and comes out on your screen when they do on their own.
+- **The longest stop just after the garden opens** is about half as long when you visit a friend.
+- **The camera** no longer jumps when you come out of a house, and comes round behind you when you climb backwards.
+- **Talking to somebody in a room**: whoever speaks is always in the picture, and you as well when you both fit.
+- **The sign for a key** no longer lies over the message at the top.
+- **Two devices of your own**: what you change in the garden on one that is not updated yet reaches the other once it is, and "waiting" ends.
+
+## [4.11.6] - 2026-12-30
+
+Play this with a friend only when both of you have it: the map has changed.
+
+### Fixed
+- **You, your friend and what stands near you are in the picture when the garden opens.** The opening takes about a second longer for it.
+- **The camera** keeps you in view far more often when you walk along walls, up steps and under trees.
+- **The carousel's animals** are there about a second after you first come near.
+- **The guildhall** no longer leaves a hole on the square for a moment.
+- **Boards and bicycles** in thirteen towns stand where their town means them to, and two huts stand clear of the bridge.
+- **Less work for your computer**: garden changes that wait for another device to update are left to rest instead of being looked at again and again. Your tasks sync as before.
+
+## [4.11.5] - 2026-12-30
+
+Play this with a friend only when both of you have it: the map has changed.
+
+### Fixed
+- **What stands near you comes first** when the garden opens, before anything further off.
+- **The people in the streets and the wild animals** are in the same place for both of you. Before, one in seven walked other ways on your friend's screen.
+- **The hills**: you no longer stand with your feet in the stone.
+- **The square**: the board, the bicycles and the way down to the wine cellar stand where the town means them to.
+- **Small stops** in the first minutes: six jobs that were done all at once are done bit by bit.
+- **The sign for the link** keeps its words inside.
+
+## [4.11.4] - 2026-12-30
+
+### Fixed
+- **When your internet address changes** in the middle of a game (wifi to cable, a VPN, a laptop that wakes), your friend goes on after 5 to 8 seconds instead of standing still for up to half a minute, and the sign says what is going on.
+- **If the graphics card drops the picture**, the garden comes back by itself in about 6 seconds, where you were. Your friend stays with you meanwhile.
+- **Small changes to the garden** send only what changed, not the whole garden.
+- **Trees, insects and grown plants** take a little less of the computer's time.
+
+## [4.11.3] - 2026-12-30
+
+Play this with a friend only when both of you have it: the map has changed.
+
+### Fixed
+- **Fewer stops for whoever hosts**: less than half as many in our walk through town.
+- **Your back to a wall**: the view rises over your head, and you no longer vanish.
+- **In a room** you get to where you clicked, round the furniture, and stop when you can get no nearer. You can get past every game bench.
+- **Doors over a drop** have steps: the mill, the chapel and others.
+- **Boat landings** at the small country piers have their boards above the lake.
+- **The green before your home**: the cottage has its fence and its gate on the lane, and a plank bridge crosses the stream on the coast walk.
+- **Gardens you have left** are let go of, so a long evening of visits no longer fills the memory.
+
+## [4.11.2] - 2026-12-30
+
+### Fixed
+- **A friend's garden opens properly** after your own: it could be nothing but pale haze, with no ground and nobody in it.
+- **Your friend is hardly late any more**: out of a door, off a wall, at the end of a glide.
+- **The shore is back**: shells, bottles, lost things, storm chests and sandcastles, the same for both of you. A chest opened by one is opened for both, and both get what is in it.
+
+## [4.11.1] - 2026-12-30
+
+Playing together. Both of you need this version.
+
+### Fixed
+- **Your friend stays in sight**: through doors, in rooms, after the cinema and after a change of clothes. Going into a room they are already in, they are there from the first moment.
+- **The direct link holds**: it rides out gaps and stops, the relay takes over within about a second if it is lost, and the game goes on trying to get it back.
+- **The same garden for both**: the two games compare what they have and put right what differs, within seconds.
+- **On a moving tram** your friend stands where they stand, and is no longer drawn far behind it.
+- **The cinema**: one person to a seat, and the way out leads out for both.
+- **Hedges and bushes** stop you at their leaves; you no longer walk through them.
+- **Windows, lamps and doors** keep clear of each other, and walls that flickered at the chateau and the castle ruin are still.
+- **The castle**: the lookout and its stairs, and the hump of the bridge, can be walked.
+- **The bicycle rack** in town no longer holds you.
+- **After an update** the dashboard comes back by itself.
+
+## [4.11.0] - 2026-12-29
+
+The garden is drawn again from top to toe. Places, names, rules and saved gardens are as they were.
+
+### Changed
+- **You and everybody else** are proper little characters now: big heads, bright eyes, faces that show what they feel, neat hands and sturdy boots. Your hair, clothes and colours are all still yours.
+- **The villagers, pets and beasts** are recut to match: the same badger, the same hat, a much better face.
+- **Walking, running, turning, stopping and jumping** have weight: feet stay where they are put, cloaks and tails follow, a hard turn at a run skids, and each kind of animal walks its own way.
+- **The light** falls in clear warm steps with blue and lilac shade. Skies have painted clouds, the sea is turquoise with white foam, and dusk is gold and rose.
+- **Trees, rocks, grass and crops** are bold, rounded shapes, each kind easy to tell from the next, bare and snowy in winter.
+- **Buildings, stalls, signs and tools** are chunkier and a little crooked, with banners and a crest for each town, stone guardians, braziers and rune stones that glow faintly.
+- **Smoother**, above all in the busy town square: less work for every picture, fewer long stops while you walk, and lighter forests.
+
+### Added
+- Models made in Blender, from scripts in `tools/blender`, packed small and served with the garden.
+
+### Fixed
+- Turning after walking due east no longer snaps round.
+- The first view of the square is no longer blocked by a roof, and stalls, posts and people close to the camera give way.
+- Snow no longer lies under roofs, skating is offered only on ice, and fish are the size of fish.
+- Labels and speech bubbles sit where the head is; pale signs can be read.
+- Townsfolk step round one another more often.
+- Hidden rooms no longer open at half size.
+
+## [4.10.1] - 2026-12-29
+
+Best with both of you on it. It can visit a friend on 4.10.0.
+
+### Fixed
+- **Visiting after an update** no longer says that your friend needs to update when they already have. An old copy of their garden was in the way: Freeflo now waits for the new one and lets you in as soon as it is there.
+- **After a map change** your garden goes out to your friends at once, not up to a quarter of an hour later.
+
+## [4.10.0] - 2026-12-29
+
+Play this with a friend only when both of you have it: there is new furniture in the rooms.
+
+### Added
+- **A cinema you can sit down in.** Through the door in the right-hand wall of the Silver Eel is Screen One: rows of velvet seats, a popcorn counter and an audience with opinions. Take any seat, or fill the window. It carries on from where you got up, and friends in the room see the same picture at the same moment.
+- **"The Moon's Overcoat"**, a film of thirty minutes in ten reels, played live by the garden's own people: the moon has a cold, the tide has stopped, and a tailor is asked to make a very large coat. With a goose.
+- **Thirty games in the houses.** Shops, homes, stairs and hidden rooms each have something on the bench that wants to be played with: loaves in an uneven oven, a safe to crack by ear, a lying witness, a lift full of guests, a haircut that grows back, a piano to cross as a mouse. Each is its own game, with three stars and the keeper's record to beat.
+- **Games in the houses**, in the garden's Play menu, lists the ones you have found and hints at the rest.
+
 ## [4.9.0] - 2026-12-29
 
 Play this with a friend only when both of you have it: the map has changed.

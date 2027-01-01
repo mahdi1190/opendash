@@ -283,11 +283,11 @@ function wdTalkKey(ev) {
   return true;
 }
 /** A talk is beside you, it does not hold you. Escape ends it. A walking key gives the keys back to the garden and you walk, still talking; far enough off, it ends by itself
- *  (_wdTalkCheck). Indoors a step ends it: a room is too small to walk away in. A told scene (X.m) is left with Escape only. True: the key is used up. */
+ *  (_wdTalkCheck). Indoors a step ends it: a room is too small to walk away in. A moment of the vale (X.m) lets you walk too, its words stay; it is left with Escape. True: the key is used up. */
 function wdTalkOff(ev) {
   const T = _wd.talk; if (!T || !T.el || !T.el.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return false; const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return false;
   if (typeof gardenCardOpen === 'function' && gardenCardOpen()) return false; if (ev.key === 'Escape') { wdTalkClose(); return true; }
-  if (!/^Arrow|^[wasd]$/i.test(ev.key) || ev.repeat || T.X && T.X.m || typeof _gw === 'undefined' || !_gw.on) return false;
+  if (!/^Arrow|^[wasd]$/i.test(ev.key) || ev.repeat || T.X && T.X.m && !(typeof _vsc !== 'undefined' && (_vsc.S || _vsc.G)) || typeof _gw === 'undefined' || !_gw.on) return false;
   if (typeof _grm !== 'undefined' && _grm.on) { if (performance.now() - (T.t0 || 0) > 200) wdTalkClose(); return false; } if (T.el.contains(document.activeElement)) { try { _gw.box.focus({ preventScroll: true }); } catch (e) { document.activeElement.blur(); } } return false;   // (the key goes on to be the step it is, out of doors or in a room)
 }
 function wdTalkClose(quiet) { const T = _wd.talk; if (!T) return; _wd.talk = null; if (T.act && _ga.cur === T.act) gartActStop(true); if (T.X && !T.X.own && typeof _tahOver === 'function') _tahOver(T.X); const had = T.el.contains(document.activeElement); gardenUiGone(T.el); T.el.remove(); if (had) { try { const b = typeof _gw !== 'undefined' && _gw.box && _gw.box.isConnected ? _gw.box : _wdBox(); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) { /* no stage */ } }   // (the keys go back to the garden: M and walking work at once)

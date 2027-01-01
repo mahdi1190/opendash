@@ -122,13 +122,14 @@ function _gtdThingKind(row) {
   return '';
 }
 function _gtdWetFoot(row) { const k = _gtdThingKind(row); return GT_WET_FOOT.has(k) || GT_WET_WORDS.test(String(row.id || '')) || GT_WET_WORDS.test(String(row.art || '')); }
-function gardenTideShore() {
+function gardenTideShore() { const G = _gtdShoreWork(); let q = G.next(); while (!q.done) q = G.next(); return q.value; }
+function* _gtdShoreWork() {
   const lay = _gtdLayKey();
   if (_gtd.shore && _gtd.shore.lay === lay) return _gtd.shore;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const W = GARDEN_WORLD, D = gardenIslandData(), N = W.cols * W.rows, cells = new Uint8Array(N), list = [];
   const forms = new Map((D.landforms || []).map(f => [f.id, f])), rock = new Uint8Array(N), ruin = new Uint8Array(N);
-  for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) { const c = gardenIslandBaseCell(x, y), f = c && c.landformId ? forms.get(c.landformId) : null; if (!f) continue; if (_gtdRocky(f)) rock[y * W.cols + x] = 1; else if (_gtdRuin(f)) ruin[y * W.cols + x] = 1; }
+  for (let y = 0; y < W.rows; y++) { yield; for (let x = 0; x < W.cols; x++) { const c = gardenIslandBaseCell(x, y), f = c && c.landformId ? forms.get(c.landformId) : null; if (!f) continue; if (_gtdRocky(f)) rock[y * W.cols + x] = 1; else if (_gtdRuin(f)) ruin[y * W.cols + x] = 1; } }
   // things of a kind that stands on rock (any lighthouse): read when the kinds table is there (the page), else by the id's words (Node)
   const rockFeet = [];
   for (const s of D.static || []) {
@@ -141,6 +142,7 @@ function gardenTideShore() {
   const mouths = _gtdMouths(D, W);
   const near = (mask, x, y, rx, ry, test) => { for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) { const qx = x + dx, qy = y + dy; if (qx < 0 || qy < 0 || qx >= W.cols || qy >= W.rows || !mask[qy * W.cols + qx]) continue; if (!test || test(dx, dy)) return true; } return false; };
   for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) {
+    if (!x) yield;
     const c = gardenIslandBaseCell(x, y); if (!c || !c.land || c.freshwater || c.solid) continue;
     const cx = x + .5, cy = y + .5, mouth = mouths.find(m => Math.hypot(cx - m.x, (cy - m.y) * 1.3) < 6);
     // a river's bank near its mouth floods too, though it is not beach
@@ -186,7 +188,14 @@ function gardenTideField() {
   _gtd.job = _gtdFieldJob(lay);
   return null;
 }
-/** Work on the field for at most ms milliseconds now (the painter calls this between frames). True when it is ready. */
+/* The field is asked for from the garden's own second (94-garden-tide-3comb.js) and made between pictures, a little at a time: nothing of the shore is
+ * offered or shown till it is there: some 1.6 s of work, so a busy page gives it 3 ms every 60 ms (half a minute, once), an idle one is done at once. */
+function gardenTideFieldSoon() {
+  if (_gtd.soon || gardenTideField()) return; _gtd.soon = 1;
+  const later = typeof requestIdleCallback === 'function' ? (f) => requestIdleCallback(f, { timeout: 60 }) : (f) => setTimeout(f, 30);
+  const go = (d) => { const left = d && d.timeRemaining ? d.timeRemaining() : 0; if (!_gtd.job || gardenTideFieldStep(Math.max(3, Math.min(6, left - 1)))) _gtd.soon = 0; else later(go); }; later(go);
+}
+/** Work on the field for at most ms milliseconds now. True when it is ready. */
 function gardenTideFieldStep(ms) {
   if (gardenTideField()) return true;
   const J = _gtd.job; if (!J) return false;
@@ -212,19 +221,21 @@ function _gtdCellBuckets(items, W, box) {
 }
 function _gtdFieldJob(lay) {
   const W = GARDEN_WORLD, D = gardenIslandData(), P = GARDEN_TIDE.px, FW = Math.ceil(W.cols * W.cellW / P), FH = Math.ceil((W.sky + W.rows * W.cellH) / P);
-  const H = new Uint8Array(FW * FH), K = new Uint8Array(FW * FH), LAND = new Uint8Array(FW * FH), shore = gardenTideShore(), now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
+  const H = new Uint8Array(FW * FH), K = new Uint8Array(FW * FH), LAND = new Uint8Array(FW * FH), now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
   const J = { lay, out: null, error: null, ms: 0, step: null };
-  let stage = 0, i = 0, cand = null, coast = null, cb = null, block = null, bb = null, rb = null, pb = null, want = null, nearWant = null;
+  let shore = null, i = 0, cand = null, coast = null, cb = null, block = null, bb = null, rb = null, pb = null, want = null, nearWant = null;
   const rivers = [], polys = [], rects = [];
   const t0 = now();
-  J.step = (until) => {
-    if (stage === 0) {
+  let until = 0;
+  const work = function* () {
+    { const G = _gtdShoreWork(); let q = G.next(); while (!q.done) { if (now() > until) yield; q = G.next(); } shore = q.value; }
+    {
       // the coast's own outline, texel by texel: land inside it, the open sea outside (a band of rows at a time)
-      for (; i < FH; i += 32) { _gtdScanFill(gardenIslandGeometry().land, { P, FW, FH, y0: i, y1: Math.min(FH, i + 32) }, W, LAND, 1); if (now() > until) { i += 32; return false; } }
-      i = 0; stage = .5; if (now() > until) return false;
+      for (; i < FH; i += 8) { _gtdScanFill(gardenIslandGeometry().land, { P, FW, FH, y0: i, y1: Math.min(FH, i + 8) }, W, LAND, 1); if (now() > until) yield; }
+      i = 0; if (now() > until) yield;
     }
-    if (stage === .5) {
-      for (let k = 0; k < FW * FH; k++) H[k] = LAND[k] ? 255 : 0;
+    {
+      for (let y = 0; y < FH; y++) { for (let k = y * FW, e = k + FW; k < e; k++) H[k] = LAND[k] ? 255 : 0; if (now() > until) yield; }
       for (let k = 0; k < FW * Math.ceil(W.sky / P) && k < H.length; k++) H[k] = 255;   // (the sky over the map's top edge)
       // the texels to measure: every tidal cell and the cells round it (the sea's margin and the dry ground behind)
       want = new Uint8Array(W.cols * W.rows);
@@ -234,13 +245,14 @@ function _gtdFieldJob(lay) {
       nearWant = near;
       coast = []; for (const loop of gardenIslandGeometry().land) for (const sg of _gtdLoopSegs(loop, W)) if (near(sg, GARDEN_TIDE.hMax + 8)) coast.push(sg);
       cb = _gtdSegBuckets(coast, W, GARDEN_TIDE.hMax + 8);
-      stage = 1; if (now() > until) return false;
+      if (now() > until) yield;
     }
-    if (stage === 1) {
+    {
       // what keeps its ground dry: paths (their ribbon), plazas (their shape), the layout's standing things (their footprint and
       // apron) unless their kind stands in the water, and solid landforms (their outline)
       block = [];
       for (const r of D.routes || []) {
+        if (now() > until) yield;
         if (!r.points || r.points.length < 2 || GT_SHORE_SURFACE.has(r.surface)) continue;
         const pts = gardenIslandRoutePath(r).points, hw = (x, y) => (typeof gardenIslandRouteWidthAt === 'function' ? gardenIslandRouteWidthAt(r, x, y) : r.widthCells || 2) * .5;
         for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k], sg = { ax: a.x * W.cellW, ay: W.sky + a.y * W.cellH, bx: b.x * W.cellW, by: W.sky + b.y * W.cellH, hw: 0 }; if (!nearWant(sg, 90)) continue; sg.hw = hw((a.x + b.x) / 2, (a.y + b.y) / 2) * (W.cellW + W.cellH) / 2; block.push(sg); }
@@ -252,23 +264,23 @@ function _gtdFieldJob(lay) {
       }
       for (const f of D.landforms || []) if (f.col === 'full' && f.polygon && f.polygon.length > 2) { const segs = _gtdLoopSegs(f.polygon, W, null, { hw: 0 }).filter(sg => nearWant(sg, 60)); if (segs.length) { polys.push(f.polygon.map(p => ({ x: p[0] * W.cellW, y: W.sky + p[1] * W.cellH }))); block.push(...segs); } }
       for (const R of rects) block.push({ ax: R.x0, ay: R.y0, bx: R.x1, by: R.y0, hw: 0 }, { ax: R.x1, ay: R.y0, bx: R.x1, by: R.y1, hw: 0 }, { ax: R.x1, ay: R.y1, bx: R.x0, by: R.y1, hw: 0 }, { ax: R.x0, ay: R.y1, bx: R.x0, by: R.y0, hw: 0 });
-      stage = 1.5; if (now() > until) return false;
+      if (now() > until) yield;
     }
-    if (stage === 1.5) {
+    {
       bb = _gtdSegBuckets(block, W, 52);
-      stage = 1.7; if (now() > until) return false;
+      if (now() > until) yield;
     }
-    if (stage === 1.7) {
+    {
       rb = _gtdCellBuckets(rects, W, R => [R.x0, R.y0, R.x1, R.y1]);
       pb = _gtdCellBuckets(polys, W, Q => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of Q) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } return [x0, y0, x1, y1]; });
       // the river mouths: their basin's own outline (a bank floods up to estuaryK of the reach, less further up the river)
       for (const m of shore.mouths) { const segs = _gtdLoopSegs(m.basin.boundary, W).filter(sg => Math.hypot((sg.ax - m.x * W.cellW) / W.cellW, (sg.ay - W.sky - m.y * W.cellH) / W.cellH * 1.3) < 9); rivers.push({ m, segs, sb: _gtdSegBuckets(segs, W, 3 * W.cellW), mx: m.x * W.cellW, my: W.sky + m.y * W.cellH }); }
-      stage = 2; i = 0; if (now() > until) return false;
+      i = 0; if (now() > until) yield;
     }
-    if (stage === 2) {
+    {
       const cpx = W.cellW / P, cpy = W.cellH / P, sky = W.sky / P;
       for (; i < cand.length; i++) {
-        if (now() > until) return false;
+        if (now() > until) yield;
         const ci = cand[i], cx = ci % W.cols, cy = (ci - cx) / W.cols, base = gardenIslandBaseCell(cx, cy), kind = shore.cells[ci], bk = cy * 4096 + cx;
         const tx0 = Math.floor(cx * cpx), tx1 = Math.ceil((cx + 1) * cpx), ty0 = Math.floor(sky + cy * cpy), ty1 = Math.ceil(sky + (cy + 1) * cpy);
         const segs = cb.get(bk) || [], blk = bb.get(bk) || [], inR = rb.get(bk) || [], inP = pb.get(bk) || [];
@@ -298,18 +310,18 @@ function _gtdFieldJob(lay) {
           K[at] = h > -24 ? k0 : 0;
         }
       }
-      stage = 3; i = 0; if (now() > until) return false;
+      i = 0; if (now() > until) yield;
     }
-    if (stage === 3) {
+    {
       // the bounds that hold any tide (for the painter's quad and its chunk test) and the low band's ground for glints
       let x0 = FW, y0 = FH, x1 = -1, y1 = -1; const band = [], chunks = new Set(), bandZ = new Map();
-      for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const v = H[y * FW + x]; if (v === 255 || v === 0) continue; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; chunks.add(Math.floor(x * P / 256) + ',' + Math.floor(y * P / 256)); const h = v / 2 - 24; if (h >= 4 && h <= 52 && K[y * FW + x] && (x + y * 3) % 2 === 0) { const c = gardenIslandBaseCell(x * P / W.cellW, ((y + .5) * P - W.sky) / W.cellH), z = c && c.land ? c.regionZone || 0 : -1; if (z >= 0) { band.push(y * FW + x); let l = bandZ.get(z); if (!l) bandZ.set(z, l = []); l.push(y * FW + x); } } }
+      const M = GARDEN_MAP6 ? _m6Data().full : null, feet = (x, y) => !M || _m6Sdf(M, x, y) >= .2;   // (only sand your feet can reach, by the map's own edge of the walking ground: the same for everybody)
+      for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { if (!x && now() > until) yield; const v = H[y * FW + x]; if (v === 255 || v === 0) continue; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; chunks.add(Math.floor(x * P / 256) + ',' + Math.floor(y * P / 256)); const h = v / 2 - 24; if (h >= 4 && h <= 52 && K[y * FW + x] && (x + y * 3) % 2 === 0 && feet((x + .5) * P / W.cellW, ((y + .5) * P - W.sky) / W.cellH)) { const c = gardenIslandBaseCell(x * P / W.cellW, ((y + .5) * P - W.sky) / W.cellH), z = c && c.land ? c.regionZone || 0 : -1; if (z >= 0) { band.push(y * FW + x); let l = bandZ.get(z); if (!l) bandZ.set(z, l = []); l.push(y * FW + x); } } }
       J.ms = Math.round(now() - t0);
       J.out = Object.freeze({ lay, H, K, FW, FH, P, bounds: x1 < 0 ? null : { x: x0 * P, y: y0 * P, w: (x1 - x0 + 1) * P, h: (y1 - y0 + 1) * P }, chunks, band, bandZ, ms: J.ms, rev: (_gtd.field ? _gtd.field.rev : 0) + 1 });
-      return true;
     }
-    return true;
   };
+  const G = work(); J.step = (till) => { until = till; return !!G.next().done; };
   return J;
 }
 /** The flood height (px above low water) at (x, y) in cells, bilinear: Infinity where no tide ever comes, -Infinity out at sea. */

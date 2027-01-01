@@ -188,7 +188,7 @@ All are friends kinds with a strict schema (`lib/friends/live.mjs`): ids, cells 
 | `gl:do` | V to H | `{s, q, i, t, p?, x?, y?, r?, k?, item?, to?}`: an intent; `i` is the sender's id for it (exactly once; `[0-9a-z]{6,24}`, so it can never look like a credential when it syncs) |
 | `gl:res` | H to V | `{s, q, i?, w, t, ok, why?, ...}`: what happened, to everyone (a refusal only to the sender) |
 | `gl:d` | H to V | `{s, q, ops}`: the garden changed: rows added, changed, removed |
-| `gl:snap` | H to V | `{s, q, n, of, d}`: the garden as it is now, in pieces of 3,600 characters |
+| `gl:snap` | H to V | `{s, q, n, of, d}`: the garden as it is now, in pieces of 3,600 characters. With `p` in it: only the parts named there (section 37) |
 | `gl:lv` `gl:bye` `gl:ping` | | the level changed; I left, you were sent home, that is your share of the relay today, or (`why: again`) I do not know that session, knock again; still here? |
 | `gl:q` | V to H | `{i, t, p, x, y, r?, at}`: **not live**: done on the saved copy, to wait for the host (section 10). The same fields and id as `gl:do` |
 | `gl:perm` `gl:ask` | H to V, V to H | **not live**: `{lv, q}` what you may do in my garden, told when it changes and at a knock, so you know when I am out; `{v}` may I do more? It shows at the gate |
@@ -209,9 +209,10 @@ A visit always starts by the relay (or a direct link), at once; the channel come
 - **Making it**: `gl:rtc`. Each side says `hi`; an app without this drops the kind and stays on the relay, so there is no new `GL_V`. The visitor's page offers, the page that hosts answers. `hi` with `d: '2'` means "I take `more`": then the offer and the answer go at once and the addresses follow as they are found (trickle), IPv4 and IPv6. An app from before 4.1.1 gets one message with all of them, as before. They travel sealed, so the DTLS fingerprints in them are the friend's. A `start` or an offer is said to the page again every 3 s until it answers (its event stream may still be opening). The host cannot offer, but it can say `hi` again, which means "try now": when a page that can carry the channel is here again, a network changed, or somebody pressed Try again.
 - **Strict routers**: some give every road a port of its own. Their outside port is then not the inside one, and the next few ports are tried too (`_glptpGuess`, 8). It works when they hand ports out in a row; one that deals them out at random, on one side, with an ordinary router on the other, does not open, and neither does a network that lets no UDP out. Those stay on the relay (only a TURN server would change that).
 - **Two channels**: `r`, in order and nothing lost, for everything; `u`, unordered and never resent, only for `gl:go` with `kw` (a step of a walk that goes on). `gl:go` therefore has a counter of its own on the receiving side (`qGo`, `inGo`): a lost or late step can never make another message look like a replay. Where a walk **stops** has no `kw` and goes by `r`.
+- **Small sure words by both**: on `r` one lost packet holds up everything behind it for about a second. So a numbered word (section 27), a walk's stop and a `gl:re` that fit one packet (`_GLPTP.twice`, 1,150 bytes) go by `u` as well as by `r` (`d: 1` on the envelope handed to the page). Whichever comes first is used, the numbers put them in order, and the second copy is dropped by its envelope id before anything is counted. Only for a friend whose app has sent numbered words itself (4.3.0 or later).
 - **Moving over**: the last message by the old road is `over`; what comes by the channel before it is held (4 s at most), so nothing overtakes.
 - **A new way there** (ICE restart): the channel is quiet for 3 s, ICE says `disconnected`, or the browser says the network changed: the visitor's page offers a new way in `more` (the host's asks for it), by the relay, and the channel stays open meanwhile: nothing is lost, only late. `more`, `ping` and `pong` always go by the other road and have a counter of their own (`GL_BESIDE`, `qMore`, `inMore`), as they may overtake what is stuck in the channel.
-- **Going down**: a page hears nothing for 9 s (a ping every 2 s), a channel closes, a page reloads, a server hears nothing from its page for 20 s. It is a dropped connection like any other (`startResume`), except that the room is still open, so the visitor is back on it in about a third of a second, asks for everything again and repeats what was never answered. The channel is tried again after 1, 3, 8, 20 and 60 s, then every 3 and 5 minutes (`RTC.gaps`); a page that comes back, a changed network and Try again start from the beginning.
+- **Going down** (kept through a silence: section 36): a page hears nothing for 45 s, a channel closes, a page reloads, a server hears nothing from its page for 75 s. It is a dropped connection like any other (`startResume`), except that the room is still open, so the visitor is back on it in about a third of a second, asks for everything again and repeats what was never answered. The channel is tried again after 1, 3, 8, 20 and 60 s, then every 3 and 5 minutes (`RTC.gaps`); a page that comes back, a changed network and Try again start from the beginning.
 - **Why it failed** is kept in a few words (`stats.rtcWhy`, the last six; `p2p[].why`): `did not open, 16 s, me net4+kept+net6+name, they net4+moved+name, came to checking`. net4 / net6: an outside address of that kind; kept / moved: the router kept the port, or not; name: only a local name (mDNS); lan4 / lan6: a bare local address; none; `they no answer`: their page never answered. Never an address (`WHY_RE`).
 - **The sign** (`gardenRoad`, `_glyPaint`): "Direct, 34 ms" or "Through the relay, 180 ms" (there and back) with Try again, and the reason in plain words on hover and when it is pressed. Over the relay the two servers measure it (`ping`, `pong`, every 15 s).
 - **The relay going down** while the channel is up is not noticed; the room is dialled again quietly (`redial`).
@@ -238,7 +239,7 @@ The room is a new space, `rt:<id>`, at `/v1/rt/<id>/ws` (WebSocket only). It **w
 
 **A dropped connection is not seen** (2.38.3; `startResume`, `roomAgain` in `lib/friends/live.mjs`). Nobody leaves and nobody's page changes.
 
-- The sockets check themselves: nothing heard for 30 s, a ping; no answer in 9 s, the socket is dead (`lib/friends/live-room.mjs`). A tick 15 s late means this computer slept: nobody counts as gone for that, and the sockets are asked at once.
+- The sockets check themselves: nothing heard for 12 s, a ping; no answer in 7 s, the socket is dead (`lib/friends/live-room.mjs`). When something else says the road is gone, it is asked at once and has 3 s (section 38). A tick 15 s late means this computer slept: nobody counts as gone for that, and the sockets are asked at once.
 - A visitor whose socket goes stays `live` with `why: resume`. It dials the same room with the same ticket at 0.3, 1, 2, 4, 8 s and so on. The line in the garden says Reconnecting only after 1.5 s. Back, it sends the same `gl:me`, which means "tell me everything": who is here, the whole garden, the lines out, the seats, and it repeats what it asked for and never heard about, with the same ids.
 - A host whose socket goes opens the same room again (same nonce, so every ticket still works; `REOPEN_GAPS`) and puts everyone sent home on the new socket's ban list before anything else. A room that was never left gets no new one: an hour's 12 openings are safe from a bad connection unless it drops more than that.
 - A ticket that ran out, a banned key or a room that has gone gets a knock from the fourth try on. The host's level check runs as for any knock; the same visit (the same key) keeps its session and counters and gets new tickets. So a slow relay's repeated knock no longer restarts a visit, and a ticket is still good for 15 minutes.
@@ -1045,3 +1046,66 @@ The pieces of a room are kept in one order on every screen (by their id), so who
 **Your garden goes on for a friend while you are indoors or have another window up.** The garden's page decides about the villagers and the toys, and it stops drawing the garden in a room. While a friend is out there (`gardenGoesOn()`), `goOn()` in 94-garden-game-2loop.js steps the parts marked `home: true` ten times a second, unseen and without a sound. A new part that the garden's page decides for both needs that mark.
 
 **What turns goes by `gardenSeconds()`**, never by its own sum of picture times: two pages with different picture rates are otherwise apart for ever. For a trial in Node, `tools/world-stand.mjs` holds the date still: give `_gdNow` a running clock first, or everything looks alike because nothing moves.
+
+## 36. The line between two pages, and after a gap
+- The direct channel is kept through a silence of up to 45 s (a stop of either page, a gap in the line). After 1.2 s without a sign the page tells its server ("quiet") and what is said goes by the relay until the friend is heard again ("back"); from 3.2 s a new way is looked for (ICE restart). A page's own stop is not counted as the friend's silence. A request to the page's own server that gets no answer is asked again, up to five times.
+- A page that stands still cannot say so: after 6.5 s without a sign of it, or when the friend misses a word that went into the channel a while ago, its server uses the relay.
+- Once a channel has stood in a visit, the next try is never more than 15 s away; coming back to the garden's tab tries at once.
+- When it does go while the relay's room stands, nothing is asked for from the start: every word has a number and what is missing is asked for (`createHeal`).
+- After any gap both pages look each other over by themselves (`gardenLookOver`, 94-garden-live-8sync.js; what is compared and what is not stands at its top). Rows for the play log: `whole` {why, ms} and `differ` {what}.
+- `tools/bad-line.mjs` puts delay, jitter, loss and gaps between two test pages, on both roads.
+
+## 37. Only the parts that changed
+
+The host looks at its garden every 3 s, row by row (`_glhWorldRows`), plants and decorations left out (those go as `gl:d`). A change used to send the whole garden to everyone: one piece on a sandcastle, one hoed cell, one fish caught. Now it sends the rows that changed.
+
+- **Who may have parts.** A guest's page says `pt: 1` in its look, and `gl:me` carries it. A guest that does not say so (an older version) gets the whole garden as before; an older host drops the word and sends the whole.
+- **What goes.** `gl:snap` with `p`: the names of the rows, and the garden with just those rows and the few every garden must have (`SNAP_BASE`). A row named in `p` and absent from the garden is gone. Rows that are one thing go together (`_GLH_WITH`): the land with where its features stand, and the sun with its time zone. `gardenSnapshotClean` drops a row whose companion is missing, so a new row that leans on another belongs in that list.
+- **What the guest does.** `_glvPartIn` puts the named rows into the copy it holds. With no copy yet it waits for the whole one.
+- **Whole all the same:** on arrival, when a guest asks after a sum that does not agree, and after a send that failed.
+- **In the page's queue** a waiting snapshot is replaced by the newer one, whose list is then both lists together; a whole one stays whole.
+
+Any other new row in `gardenSnapshot` needs nothing more: it is compared and sent by its name. Code that changes such a row calls `_glhSnapAll()` if it cannot wait 3 s, never `_glhSendSnap` in a loop.
+
+## 38. Between two real homes
+
+What opens a direct channel, what does not, and what happens when a home's address changes. There is one STUN server and no TURN: whatever cannot be direct goes by the relay, which carries everything (only slower).
+
+| The two homes | The road |
+| --- | --- |
+| two usual routers (they keep the port, or give one port to all) | direct |
+| a router that hands out ports in a row | direct, mostly: the next eight are tried too (`_glptpGuess`) |
+| both have IPv6 | direct over IPv6, whatever the routers do with IPv4 |
+| IPv6 on one side only | IPv4 decides, as if it were not there |
+| both in one home | direct inside it |
+| a phone's line (its ports are given at random) against a usual router | mostly the relay |
+| a VPN, a work network or a firewall that lets no UDP out; "Connect directly" off on either side | the relay |
+
+**An address that changes** (the provider gives a new one, wifi to cable, a VPN on or off, a phone that changes cells, a laptop that wakes). Both roads die and nobody says so: the channel hears nothing, and the socket to the relay still looks open, because a silent TCP socket does. The channel's new way is arranged by the relay, so the dead socket has to be found first. It took up to 45 s, with the friend standing still.
+
+- The channel quiet (1.2 s without a word) or `net` from the page: `checkRoads` asks both sockets, `check(true)`, 3 s for an answer. The computer's own networks changed (`netChanged`, each tick) and a wake from sleep do the same.
+- With no channel, silence is the only sign: after 5 s of it the socket is asked at the next tick, 3 s for an answer (8 to 12 s in all).
+- A socket found dead is dialled again at once (the relay itself is well), then every few seconds while nothing else carries. When it stands, the page is told (`mend`) and asks for a new way there without waiting for its turn.
+- The sign: "Reconnecting…" after 2.5 s without a word by any road, "Through the relay" when the relay carries, "Direct" when they are heard in the channel again. It used to go on saying "Direct, 34 ms" all the while.
+
+To see it: `node tools/bad-line.mjs say move` (both homes get another address: every way that stands is dead for good, and new ones work).
+
+## 39. What moves by itself is in one place on both pages (4.11.5)
+
+Three ways, in this order of choice:
+
+1. **By clock and seed.** Trams, the train, boats, carts, the balloon, the villagers, the people of the streets, the parcel goose, fish, the harbour seal: each page works the place out from `gardenSeconds()` (one clock for both) and from the map. Nothing is sent. A timer of the page's own, `Math.random` or `Date.now` in such code parts the pages at once.
+2. **By the host's path.** The wandering animals (`_glc`, `94-garden-live-6life.js`) have a mind and live round the host, so the host tells where each one goes and by which mover, with the garden's time (`a` in `gl:cr`, `_glcAim`), and the friend's page runs the same mover from there. The host runs the told path beside the real one and says a word only when they would part by a quarter of a cell. An animal on its way out is told until it has faded.
+3. **By words only** (a place, eased after): only for older apps, which leave `a` out. It is seconds late.
+
+**What is kept must not depend on when it was first asked.** The people of the streets went other ways on the two pages, by up to 28 cells, with one clock and one seed: their stopping places and corners were worked out once and kept, one page had asked before the trees were set out and the other after; and what somebody had built stood in the way on one page only. So the town reckons its ways with `_ctyMap(x, y, m)`, the map alone (`L.base`: no built thing, no felled tree missing), and `_ctyNews()` throws the kept answers away when the ground changes. `_ctyFoot` is what stands there now; it is for stepping aside, never for a way that both pages must agree on. A search between two points always starts from the same end.
+
+## 40. A friend at a door (4.11.7)
+
+A friend goes in and comes out, on your page, when they do on theirs. Every door goes through the same words (`gl:fx` `hall`, `94-garden-world-4rooms.js`) and the same two walks (`src/vale3d/79-life.js`: `goHome`, `comeOutBy`).
+
+- **On their way in.** The first word is said as their hand goes to the door (`gardenRoomTellAhead`), with `ql: 1`: only on their way. In the street they are seen walking in from then on, as briskly as on their own page (`V.goIn`), so both pages have them through the door together. Whoever is already in that room does not see them yet (`A.ahd`), but when the second word comes, said when they are really in. Before, they stood in the room 1.1 to 1.7 s too early. A row of the shared world with the place `0,0` means the same.
+- **Out into the open.** `out` with `n: 1` is said by whoever does not go on into another room: they are in the street at once. Without it (an older app, or on into the next room) this page waits 150 ms to see whether an `in` follows.
+- **Seen leaving the room.** Whoever stays sees them go to the door within half a second, however far it is (`GRM_OFF`): on their own page they are out already. It used to take up to two seconds.
+
+An older app leaves out `ql` and `n` and is shown as before; it does not know them and shows us as before.

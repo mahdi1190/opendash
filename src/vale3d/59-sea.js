@@ -52,7 +52,7 @@ const nail = (k, x, y, z) => k.ball(.011, IRON, { x, y, z, seg: 5, rows: 4 });
 
 /* ---------- the boats ---------- */
 const colours = (type, look) => { const HL = GARDEN_BOAT_LOOKS.hull; if (type === 'canoe') return { c: '#a5743e', dk: '#6f3f28', lt: '#caa061' }; if (look.hull < 0) return { c: '#46646a', dk: '#26343a', lt: '#e3d8bc' }; return HL[look.hull] || HL[0]; };
-const hullKit = (type, T, H, look) => { const got = SEA.soon.get(SeaBoat.sig(type, look)); if (got && got.k) { SEA.soon.clear(); return { k: got.k, G: lines(T, H) }; } return hullOn(new Kit('sea-' + type + (look.stage || 0)), type, T, H, look); };
+const hullKit = (type, T, H, look) => { const got = SEA.soon.get(SeaBoat.sig(type, look)); if (got && got.k) { SEA.soon.clear(); return { k: got.k, G: lines(T, H) }; } return hullOn(V.toyKit('sea-' + type + (look.stage || 0)), type, T, H, look); };
 SEA.soon = new Map(); for (const type of ['rowing', 'dinghy', 'canoe']) V.model('sea-' + type, (k, o) => hullOn(k, type, o.T, o.H, o.look));   // (as a model, so that 77a-slices.js can lay her a little at a time)
 function hullOn(k, type, T, H, look) {
   const G = lines(T, H), C = colours(type, look), st = look.stage; let L = G.L;

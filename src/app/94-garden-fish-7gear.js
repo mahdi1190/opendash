@@ -157,6 +157,6 @@ if (typeof document !== 'undefined') document.addEventListener('opendash:garden'
   if (def && def.kind === 'lake') {
     try { if (typeof _gw !== 'undefined') _gw.reach = null; } catch (e) { /* no stage */ }
     // whoever is in your garden sees it go up now, not at their next visit
-    setTimeout(() => { try { if (_gll.role === 'host' && _glh.on && _glhAnyone()) for (const A of _gll.actors.values()) if (A.f) _glhSendSnap(A.f); } catch (e) { /* the next visit has it */ } }, 300);
+    setTimeout(() => { try { if (_gll.role === 'host') _glhSnapAll(); } catch (e) { /* the next visit has it */ } }, 300);
   }
 });

@@ -158,6 +158,8 @@ function _gwRodPoints(fx) {
 }
 function _gwFishFrame(dt) {
   if (typeof _gfsFrame === 'function') _gfsFrame(dt);
+  if (typeof gardenFishNetFrame === 'function') gardenFishNetFrame();   // (a friend with the landing net, or you with theirs: 94-garden-fish-9net.js)
+  gardenSawFrame();   // (the two-man saw: 94-garden-zz-8saw.js)
   const F = _gw.fishing;
   if (!F || F.state === 'idle') { if (_gw.fx) _gwFishClearFx(); return; }
   const fx = _gwFx(); if (!fx) return;
@@ -449,13 +451,13 @@ function _gwFishStrike() {
   _gwReelOpen(plan);
 }
 function _gwFishLand(res) {
-  const F = _gw.fishing; F.state = 'land'; F.t = 0; F.res = res; _gwReelClose(); if (typeof gardenSfx === 'function') gardenSfx('splash'); if (typeof gardenLiveFx === 'function') gardenLiveFx('fish', 'land');
+  const F = _gw.fishing; F.state = 'land'; F.t = 0; F.res = res; { const R = _gw.reel; if (R && res.mate == null && R.helpAt != null && R.helpW != null) res.mate = R.helpW; } _gwReelClose(); if (typeof gardenSfx === 'function') gardenSfx('splash'); if (typeof gardenLiveFx === 'function') gardenLiveFx('fish', 'land');
   if (gardenMotionOn()) { const [x, y] = _gwPx(F.bx, F.by); _gwRing(x, y, 1.6); }
 }
 function _gwFishFinish() {
   const F = _gw.fishing, plan = F.plan;
   F.state = 'idle'; _gwFishClearFx(); _gwFishFocus(false);
-  if (plan.chest && typeof gardenChestLanded === 'function') { gardenChestLanded(plan); return; }
+  if (plan.chest && typeof gardenChestLanded === 'function') { gardenChestLanded(plan); if (F.res && F.res.mate != null) gardenWin({ game: 'fish-two', round: _gdUid('ft'), good: 1, won: true, with: [F.res.mate], tell: true }); return; }
   if (_gfsLostIt(F.fu)) { _gdpSay({ ok: false, msg: 'It slipped the hook.' }); return; }   // the host says it is not on your line: no catch
   _gfsSay('land', F.fu);
   const r = gardenCatchFish(plan, F.res || {});
@@ -463,6 +465,7 @@ function _gwFishFinish() {
   const d = r.def;
   const held = gardenCatchMoment('fish', d.id, { cm: r.cm, q: r.q, isNew: r.isNew, record: r.record, contest: !!r.contest, v: r.v });   // held up over your head, and told to the others
   if (!held) _gwHeldUp(gardenFishArt(d.id, { uid: 'held', v: r.v }), 1500);
+  const mate = F.res && F.res.mate != null && !r.contest && d.cat === 'fish' ? gardenFishNetShown(F.res.mate, r) : '';   // (two of you landed it: one each)
   const rare = ['rare', 'epic', 'legendary'].includes(d.rarity) || gardenVariantRank(r.v) >= 2;
   if (typeof gardenSfx === 'function') gardenSfx('catch', { rare: rare || !!r.isNew || !!r.record });
   let sub, name = r.v ? gardenSpecName('fish', d.id, r.v) : d.name;
@@ -472,9 +475,11 @@ function _gwFishFinish() {
   else if (r.items) { const k = Object.keys(r.items)[0], pl = gardenPlant(String(k).replace('seed:', '')); sub = pl ? `A ${pl.name.toLowerCase()} seed packet and 10 coins` : 'A seed packet'; }
   else sub = d.cat === 'junk' ? 'Junk, but the market takes it' : 'Treasure!';
   if (r.spec) sub += ` · ${gardenSpecWeight('fish', r.spec.rec.g)} · No. ${r.spec.rec.n}`;
+  if (mate) sub += `. One for you, one for ${mate}`;
   if (r.story) sub = `${sub}. ${r.story}`;   // the one that got away, a job for the old angler, a piece of a map
   // always said in words too, where nothing covers it: what you caught, and a line about it
   _gwCatchCard({ svg: gardenCatchSvg('fish', d.id, 64, { uid: 'cc', v: r.v }), newV: !!(r.spec && r.spec.newVariant), name: `You ${d.cat === 'fish' ? 'caught' : 'fished up'} ${_gscA(name.toLowerCase())}!`, sub: d.blurb ? `${sub}. ${d.blurb}` : sub, q: r.q, isNew: r.isNew, record: r.record, rare, open: r.v ? 'best' : 'fish', ms: r.v ? 7000 : 5200, item: !r.contest && d.cat === 'fish' ? gardenFishKey(d.id, r.q || 0) : '' });
+  if (mate) gardenFishTwoWin(F.res.mate, r);
   if (typeof gardenFloat === 'function' && !r.contest) gardenFloat(d.cat === 'fish' ? `+${(_GC_XP[d.rarity] || 1)} XP` : '', Math.floor(_gw.px), Math.floor(_gw.py) - 1, 1, 1, 'is-xp');
   _gdpRefreshChromeSoon();
 }
@@ -618,9 +623,9 @@ function _gwBugsFrame(dt) {
   if (!_gw.bugs || !_gw.bugs.size) { _gwNetFrame(dt); return; }
   const W = GARDEN_WORLD, pxx = _gw.px, pyy = _gw.py, motion = gardenMotionOn();
   const moving = _gw.moving, sneaking = _gw.sneak || !!_gw.netting;
-  let busy = false;
+  let busy = false, k = 0; const V = gardenLean();
   for (const b of _gw.bugs.values()) {
-    if (b.wild && motion) { if (gardenBugLive(b, dt)) busy = true; _gwBugDraw(b, b.state !== 'rest'); continue; }   // (4.0) 94-garden-grow-f3bugs.js
+    if (b.wild && motion) { const e = V && !b.fresh ? gardenLeft(V, b, dt, ++k) : dt; if (!e) continue; if (gardenBugLive(b, e)) busy = true; _gwBugDraw(b, b.state !== 'rest'); continue; }   // (4.0) 94-garden-grow-f3bugs.js
     // with motion off a bug stays where it is: you can still creep up and net it
     if (!motion) { if (b.state !== 'rest') b.state = 'rest'; _gwBugDraw(b, false); continue; }
     const d = Math.hypot((b.x - pxx) * W.cellW, (b.y - pyy) * W.cellH) / 40;   // in "cell-ish" units
@@ -659,6 +664,7 @@ function _gwBugsFrame(dt) {
 }
 /** Put a bug on the stage: only what changed, and nothing at all while it is out of view (a frame that writes is a frame the stage paints). True when it is in view. */
 function _gwBugDraw(b, flying) {
+  if (b.zk != null && b.node.parentNode && (b.turn9 = (b.turn9 || 0) + 1) % 8 && gardenLean()) return !!b.cls;   // (under the 3D picture nobody sees the painted ones)
   gardenCull(b, b.node, b.x, b.y);
   if (!_gwInView(b.x, b.y, 1) && b.node.parentNode && b.zk != null) { if (b.cls && b.cls.includes(' is-seen')) { b.cls = ''; b.node.classList.remove('is-seen'); } return false; }
   const [x, y] = _gwPx(b.x, b.y), tf = `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
@@ -739,7 +745,7 @@ function _gwNetDraw(b) {
 function gardenNetOdds(b, d, creeping) {
   const net = gardenNet();
   // (4.0) out on the big map it is the stalking that counts, hardly the luck: a calm bug at rest is yours, one that has noticed you is not certain
-  if (b.wild) { if (b.def.needs && b.def.needs.net > net.tier) return 0; if (typeof gardenFirstStep === 'function' && gardenFirstStep() === 'bug') return .97;   /* (a newcomer's first) */ const n = b.nerve || 0; let p = b.asleep ? .99 : b.state === 'flee' ? .16 : b.state !== 'rest' ? .52 : n > .5 ? .92 - (n - .5) * .8 : .98; p += net.st.luck * .5 - .012 * b.def.skit - Math.max(0, Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8) - net.st.reach * 1.1) * .3; if (creeping) p += .04; return Math.max(.08, Math.min(.99, p)); }
+  if (b.wild) { if (b.def.needs && b.def.needs.net > net.tier) return 0; if (typeof gardenFirstStep === 'function' && gardenFirstStep() === 'bug') return .97;   /* (a newcomer's first) */ const n = b.nerve || 0; let p = b.asleep ? .99 : b.two && performance.now() - b.two < 1500 && b.state !== 'flee' ? .97 : b.state === 'flee' ? .16 : b.state !== 'rest' ? .52 : n > .5 ? .92 - (n - .5) * .8 : .98; p += net.st.luck * .5 - .012 * b.def.skit - Math.max(0, Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8) - net.st.reach * 1.1) * .3; if (creeping) p += .04; return Math.max(.08, Math.min(.99, p)); }
   let p = 0.78 + net.st.luck - 0.065 * b.def.skit - Math.max(0, d - net.st.reach) * 0.4;
   if (b.def.needs && b.def.needs.net > net.tier) p = 0;   // (it needs a better net: the book says so)
   if (b.state !== 'rest') p *= b.state === 'flee' ? 0.18 : 0.4;
@@ -767,6 +773,7 @@ function _gwBugMissed(b, tell) {
 }
 /** It is yours (and, in a live garden, the host said so): into your bag, held up. */
 function _gwBugTaken(b) {
+  if (b.two && performance.now() - b.two < 2500 && coLinked()) gardenWin({ game: 'bug-two', round: _gdUid('bg'), good: .5 + Math.min(.5, b.def.skit * .1), won: true, with: [b.twoW], tell: true });   // (you had it between you)
   const W = GARDEN_WORLD;
   const r = gardenCatchBug({ key: b.key, id: b.id, v: b.v, hab: b.hab });
   if (!r.ok) { _gdpSay(r); return; }

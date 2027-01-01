@@ -1,9 +1,10 @@
 /* ============================================================
    THE PRIZE VEGETABLE (docs/dev/HUNDRED_PLAY.md row 35, built here; docs/dev/GARDEN_TOGETHER.md section 24). Pick one, tend it once a day, and it really gets huge: your real work that day decides how much it puts on. It stands in the garden at its true size, and friends see it, with its weight on a label.
    After a week it can go on the scales: stone for its weight and a record that friends can see. Then start again. Fat days, thin days: a day off costs nothing but a little size.
+   A friend who visits can water it, once a day each: it puts on a little more, and pays you both (4.2; row veg.w<slot>, n the day: 94-garden-play-0both.js; wd['tg.pw.<day>'] who did, a bit each).
    SAVES: wd['tg.pv'] = {k, d}; wd['tg.pt.<day>'] = hundred-gram units put on that day, one entry a day, so two devices cannot tend it twice over; wd['tg.pb'] the best ever (hundred-gram units).
    ============================================================ */
-const GTG_VEG = Object.freeze({ min: 7, tickets: 60, perDay: 8, focus: 30, kinds: Object.freeze([{ id: 'pumpkin', name: 'Pumpkin', c: '#e8882a', c2: '#c8681a', stem: '#5a7a3a' }, { id: 'marrow', name: 'Marrow', c: '#6a9a4a', c2: '#4a7a3a', stem: '#7a8a3a' }, { id: 'turnip', name: 'Turnip', c: '#e8d8e8', c2: '#a86ab4', stem: '#4a8a3a' }]) });
+const GTG_VEG = Object.freeze({ min: 7, tickets: 60, perDay: 8, focus: 30, friend: 8, kinds: Object.freeze([{ id: 'pumpkin', name: 'Pumpkin', c: '#e8882a', c2: '#c8681a', stem: '#5a7a3a' }, { id: 'marrow', name: 'Marrow', c: '#6a9a4a', c2: '#4a7a3a', stem: '#7a8a3a' }, { id: 'turnip', name: 'Turnip', c: '#e8d8e8', c2: '#a86ab4', stem: '#4a8a3a' }]) });
 /** Where the prize vegetable grows, on any layout: open grass beside the barn (or a trough, or hay) nearest the arrival point, else open
  *  grass near the arrival point; laid by the same ground rule as everything (gardenTerrainTakes: never a path, water or on a thing).
  *  { x, y } world cells, or null (nothing drawn). Worked out again when the layout changes. */
@@ -19,7 +20,7 @@ function _gtgvAt() {
   _gtgvAtM.D = D; _gtgvAtM.p = p; _gtgvAtM.none = !p; return p;
 }
 function _gtgvGet() { const P = _gtgW()['tg.pv']; return P && P.k ? P : null; }
-function _gtgvUnits() { const W = _gtgW(), P = _gtgvGet(); if (!P) return 0; let n = 0; for (const k of Object.keys(W)) if (k.startsWith('tg.pt.') && k.slice(6) >= P.d) n += Number(W[k]) || 0; return n; }
+function _gtgvUnits() { const W = _gtgW(), P = _gtgvGet(); if (!P) return 0; let n = 0; for (const k of Object.keys(W)) if (k.startsWith('tg.pt.') && k.slice(6) >= P.d) n += Number(W[k]) || 0; else if (k.startsWith('tg.pw.') && k.slice(6) >= P.d) for (let b = Number(W[k]) || 0; b; b &= b - 1) n += GTG_VEG.friend; return n; }
 function _gtgvDays() { const W = _gtgW(), P = _gtgvGet(); if (!P) return 0; return Object.keys(W).filter(k => k.startsWith('tg.pt.') && k.slice(6) >= P.d && Number(W[k]) > 0).length; }
 function _gtgvBest() { return Number(_gtgW()['tg.pb']) || 0; }
 const _gtgKg = (u) => (u / 10).toFixed(1);
@@ -42,10 +43,19 @@ function _gtgvWeigh() {
   const t = Math.min(GTG_VEG.tickets, Math.max(5, Math.round(kg))), g = _gdG();
   g.led['pl.' + gtgToday() + '.' + _gdUid('').toLowerCase()] = { d: gtgToday(), k: 'pl', i: { 'mat:stone': kg >= 40 ? 2 : 1 }, x: 5, n: 1, w: 'veg' };
   if (u > best) W['tg.pb'] = u;
-  for (const k of Object.keys(W)) if (k.startsWith('tg.pt.')) W[k] = 0;   // (nothing is left on the scales: it counts from zero for the next)
+  for (const k of Object.keys(W)) if (k.startsWith('tg.pt.') || k.startsWith('tg.pw.')) W[k] = 0;   // (nothing is left on the scales: it counts from zero for the next)
   W['tg.pv'] = { x: gtgToday() };   // (an entry, not a deletion: the other device must hear it is over)
   _gdSave(); gardenTickSoon(); gtgPublishSoon();
   return { t, kg, record: u > best };
+}
+gpbOn('veg', (k, q, mine) => {
+  if (mine || !q || k[0] !== 'w' || gpVisiting() || !_gtgvGet() || q.n !== gtgDayNum(gtgToday())) return; const W = _gtgW(), key = 'tg.pw.' + gtgToday(), w = Number(k[1]), had = Number(W[key]) || 0; if (had >> w & 1) return;
+  W[key] = had | 1 << w; _gdSave(); gtgPublishSoon(); _gtgvDraw(gardenHere()); gpNote(`${gpbName(w)} watered your ${GTG_VEG.kinds.find(x => x.id === _gtgvGet().k).name.toLowerCase()}: ${_gtgKg(GTG_VEG.friend)} kg more.`); gpWin('deed-veg', { good: .6, with: [w], round: 'veg' + q.n });
+});
+/** On a visit: water theirs. */
+function _gtgvVisit(m, K, u) {
+  const day = gtgDayNum(gtgToday()), key = 'veg.' + (m.visit.fid || '') + '.' + gtgToday(), did = !!gpGet(key), name = _gscFirst(m.visit.fid);
+  wdTalk({ own: 1, lines: [`${name}’s ${K.name.toLowerCase()}. ${_gtgKg(u)} kg, and it is not done yet.${did ? ' You have watered it today.' : ''}`], bye: 'Blimey', actions: did || !coLinked() ? [] : [{ label: 'Water it', primary: true, run: (T) => { if (gpGet(key)) return; gpSet(key, 1); gpbSet('veg.w' + gpbMe(), day, '', 600); gpbAct('water', 1.4); gpWin('deed-veg', { good: .6, with: [0], round: 'veg' + day }); T.say(`That will put ${_gtgKg(GTG_VEG.friend)} kg on it. ${name} will see.`, []); } }] });
 }
 function gardenVegOpen() {
   gpStage('The prize vegetable', (el) => {
@@ -88,7 +98,7 @@ function _gtgvDraw(m) {
   else { const P = _gtgvGet(); if (P) { on = true; I = Math.max(0, GTG_VEG.kinds.findIndex(k => k.id === P.k)); u = _gtgvUnits(); } }
   if (!on) { gtgSprite('veg', null); return; }
   const K = GTG_VEG.kinds[I] || GTG_VEG.kinds[0], kg = u / 10, svg = gtgVegSvg(I, u) + (kg >= 1 ? gtgSaySvg(`${_gtgKg(u)} kg`, 12) : '');
-  gtgSprite('veg', { x: T.x, y: T.y, z: T.y, hit: Math.min(2.2, 0.8 + Math.sqrt(kg) * 0.08), hitUp: 18, label: m.visit ? `Their ${K.name.toLowerCase()}` : `Your ${K.name.toLowerCase()}`, svg, onClick: () => (m.visit ? wdTalk({ own: 1, lines: [`${_gscFirst(m.visit.fid)}’s ${K.name.toLowerCase()}. ${_gtgKg(u)} kg, and it is not done yet.`], bye: 'Blimey' }) : gardenVegOpen()) });
+  gtgSprite('veg', { x: T.x, y: T.y, z: T.y, hit: Math.min(2.2, 0.8 + Math.sqrt(kg) * 0.08), hitUp: 18, label: m.visit ? `Their ${K.name.toLowerCase()}` : `Your ${K.name.toLowerCase()}`, svg, onClick: () => (m.visit ? _gtgvVisit(m, K, u) : gardenVegOpen()) });
 }
 gardenPlayAdd({ id: 'tg-veg', name: 'The prize vegetable', icon: 'carrot', group: 'pet', blurb: 'Tend one vegetable a day, and your real work feeds it. It stands in your garden at its real size, and friends can see it.', status: () => { try { const P = _gtgvGet(); return P ? `${_gtgKg(_gtgvUnits())} kg` : ''; } catch (e) { return ''; } }, open: gardenVegOpen });
 wdMod({ id: 'tg-veg', visit: true, begin(m) { _gtgvDraw(m); }, painted(m) { _gtgvDraw(m); } });

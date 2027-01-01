@@ -225,7 +225,7 @@ gardenShoreFxOn('castle', (A, ev) => {   // a guest's piece: the host decides
   const W = _gdG().wd, T = gardenTideNow();
   if (piece === 9) {
     if (W['tdc.' + uid] != null) return;
-    const m = /^(\d{1,3})-(\d{1,3})$/.exec(String(ev.i || '')); if (!m) return;
+    const m = /^(\d{1,4})-(\d{1,4})$/.exec(String(ev.i || '')); if (!m) return;
     const x = Number(m[1]) / 10, y = Number(m[2]) / 10;
     if (!_gtkCanBuild(x, y, T) || gardenTideCastles().filter(c => c.own).length >= GT_CASTLE.max) { _gtkTellGone(uid); return; }
     W['tdc.' + uid] = [Math.round(x * 10), Math.round(y * 10), 0, Math.round(_gtdNowMs() / 60000), '']; _wdSave(); _gtk.listT = 0; _gtkTell(uid);
@@ -239,7 +239,7 @@ gardenShoreFxOn('castle', (A, ev) => {   // a guest's piece: the host decides
 function _gtkTellGone(uid) { try { gardenLiveFx('tide', 'cset', { v: uid, i: '0-0-0', tt: 1 }); } catch (e) { /* alone */ } }
 gardenShoreFxOn('cset', (A, ev) => {   // the host's word on a castle
   if (gardenShoreLive() !== 'guest') return;
-  const uid = String(ev.v || ''), m = /^([0-9a-z]{1,5})-(\d{1,3})-(\d{1,3})$/.exec(String(ev.i || '')); if (!m || !/^[a-z0-9-]{1,32}$/.test(uid)) return;
+  const uid = String(ev.v || ''), m = /^([0-9a-z]{1,5})-(\d{1,4})-(\d{1,4})$/.exec(String(ev.i || '')); if (!m || !/^[a-z0-9-]{1,32}$/.test(uid)) return;
   const b = Number(ev.tt) || 0, was = _gtk.live.get(uid);
   if (b <= 1) { _gtk.live.delete(uid); _gtk.listT = 0; return; }
   const c = { uid, look: parseInt(m[1], 36) & 1048575, x: Number(m[2]) / 10, y: Number(m[3]) / 10, b };
