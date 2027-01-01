@@ -42,6 +42,7 @@ const GART_EMOTES = Object.freeze({
   airguitar: { name: 'Air guitar', icon: 'music', ms: 3600, how: { free: 1 } },
   robot: { name: 'Robot', icon: 'bot', ms: 3600, how: { free: 1 } },
   tube: { name: 'The tube', icon: 'wind', ms: 4200, how: { won: 'tube-dance', say: 'won on the dance floor, two of you' } },   // (4.12: a prize, 94-garden-win-2prizes.js)
+  whistle: { name: 'The long way home', icon: 'music', ms: 10800, how: { won: 'whistle-tune', say: 'won on bells and chimes, two of you' }, fx: 'note' },   // (a tune to whistle; a second one comes in as a round: src/vale3d/79-body-sound.js)
   playdead: { name: 'Play dead', icon: 'bed', ms: 900, how: { free: 1 }, hold: true },
   handstand: { name: 'Handstand', icon: 'arrow-down-up', ms: 3400, how: { free: 1 } },
   startled: { name: 'Startled', icon: 'zap', ms: 900, how: { hidden: 1 }, root: [[0.08, { y: 1, sy: 0.92 }, 'l'], [0.14, { y: -18, sy: 1.14, sx: 0.92 }, 'o'], [0.4, { y: -20 }, 'i'], [0.56, { y: 1, sy: 0.86, sx: 1.1 }, 'o'], [0.74, { sy: 1.03 }, 'io']], armL: [[0.14, { r: 120 }, 'o'], [0.5, { r: 110 }, 'o'], [0.8, {}]], armR: [[0.14, { r: -120 }, 'o'], [0.5, { r: -110 }, 'o'], [0.8, {}]] },
