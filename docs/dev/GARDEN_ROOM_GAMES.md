@@ -13,6 +13,8 @@ The kit does the rest: the place in every room of its kind, the tip and the key,
 | `src/app/94-garden-zz-rgames-0craft.js` | `RGK`: surfaces, light, bits, physics, sounds |
 | `src/app/94-garden-zz-rgames-0kit.js` | the list, which room has which, Play, friends |
 | `src/app/94-garden-zz-rgames-0stage.js` | the stage and a round |
+| `src/app/94-garden-zz-rgames-0two.js` | against a friend: in every game |
+| `src/app/94-garden-zz-rgames-0both.js` | two at one bench: `ctx.two` |
 | `src/vale3d/67b-city-8g-0kit.js` | where the thing stands |
 
 ## A whole small game
@@ -78,6 +80,22 @@ What made the first two look right: one lamp and `K.lamp` over everything last; 
 ## Rooms
 
 `roomGameAt(roomId)` says which game a room has. Homes: one of the `at: ['home']` games or none, by the home's id, so each new home game moves the deal. Stations are put on free floor after the room is laid (`P.station`), smaller if need be, and only where everything can still be reached. Hidden rooms have fixed places (`RG_HIDDEN` in `-0kit.js`). There is no police station: `police` means the watch house (`RG_ALIAS`).
+
+## With a friend
+
+When a friend is in the garden the start card offers them first. Two ways, and the first costs a game nothing:
+
+- **Against each other**: every game has it. The same round (the seed is the round's), the same start (three, two, one), each at a bench of their own. You see the other's hand over your bench, their score in the corner, and both on one end card. Whoever pauses or leaves holds nobody up, and who comes late plays the same round. (`-0two.js`; asking and joining: `94-garden-live-9with.js`.)
+  A row may add `so(G)`: the score as it would be now, `G` being what `make` returns as `dbg`. Without it `G.score` or `G.sum` is taken; with none of them the corner shows no number.
+- **Both pairs of hands on one bench**: `both: true` in the row, and a game that uses `ctx.two` (null when it is not shared). `-0both.js` has the whole list. Each page runs the game; you tell what a hand has done, and the lead says what the bench does by itself.
+
+What made the first four (`knots`, `the-forger`, `mind-your-ps`, `all-the-pieces`) work:
+
+1. All luck of a net, page or vase from `two.rng(<its number>)`, started anew for each: then both pages lay out the same.
+2. What was put down is told as it lies (`two.set('p3_7', x, y)`), not what was done. It is read again in `make` and whenever the next net begins: that is late joining, coming back and a lost message in one.
+3. What is in a hand is `two.grip('3_7')`; the other page moves the thing with `two.hands`, and nobody can take it out of that hand. Two at once: the lower number keeps it.
+4. Crabs, mice, trams, the clock, winning: only `if (two.lead)`, told with `two.say` about 8 times a second. The lead changes when somebody pauses or goes, so ask each time and keep everything ready on both pages.
+5. Jump forward when the lead is further on, never back.
 
 ## Pay and records
 
