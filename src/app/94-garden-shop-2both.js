@@ -10,7 +10,7 @@ const SHOP_BOTH = Object.freeze({ beat: 4000, gone: 10500, space: 260, again: 15
 const _vsbKey = (k) => String(k).replace(/\./g, '__').replace(/:/g, '_'), _vsbUn = (v) => String(v).replace(/__/g, '.').replace(/_/g, ':');
 const _vsbMe = () => (_gll.role === 'host' ? 0 : _gll.role === 'visit' ? _glv.w : -1), _vsbNow = () => performance.now();
 /** Which counter: the room you are in, or the stall. */
-function _vsbPlace(S) { return _grm.on && _grm.R ? String(_grm.R.id) : 'stall-' + S.shop.kind; }
+function _vsbPlace(S) { return _grm.on && _grm.R ? String(_grm.R.id) : S.shop.stall ? S.shop.id : 'stall-' + S.shop.kind; }
 const _vsbAny = () => _vsbMe() >= 0 && _gll.actors && _gll.actors.size > 0;
 const SHOP_GIFT_RE = /^(seed|decor|dish|crop|fish|bug|jar|bq|craft|wear|egg|flour|honey|fertiliser)(:[a-z0-9.-]{1,60})?$/;
 function _vsbSend(p, o) { gardenLiveFx('hall', 'shop', Object.assign({ p }, o)); }

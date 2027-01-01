@@ -42,7 +42,6 @@ const GST_SAY = Object.freeze({
   you: ['Picked this morning.', 'The last buyer cried a little.', 'I would keep it, but I have eaten nine.', 'My hen recommends it.', 'It is ugly because it is real.', 'Take it home. If you hate it, lie to me.'],
   note: ['Took {q}. The money is right. Count it if you like, I would.', 'Nobody here, so I talked to your {i} for a while. Better than most evenings.', 'Left two coins more. You will need them for a sign that stands straight.', 'I took {q}, thank you. A goose watched me pay. It nodded.', 'I had no change, so I took {q} and will think of you.', 'I was going to steal it. Then I read your prices and was ashamed for both of us.', 'Lovely {i}. My mother says hello. She has not spoken since Easter, so well done.', 'Came for a look, left with {q}. You are a danger to the public.', 'If you have more {i} on Thursday, put some under the counter for me. Knock twice. There is no door, but still.'],
 });
-const GST_PRICE = Object.freeze([['A friend’s price', 'heart'], ['A fair price', 'scale'], ['A cheeky price', 'sparkles']]);
 
 function gardenStallOn() { return !!(window.Vale3D && Vale3D.height) && typeof _gw !== 'undefined' && _gw.on && _gw.px < GARDEN_ROOM_X && !(typeof gardenLayer === 'function' && gardenLayer()) && typeof cityHomes === 'function' && gardenFun() !== 'off'; }
 const _gstPace = () => (typeof GARDEN_PACE !== 'undefined' && GARDEN_PACE.stall) || { tier: [.85, 1.15, 1.6], away: 10, most: 10 };
@@ -149,14 +148,9 @@ function gardenStallSpeak(id, text, x, y) {
 /* ---------- the rows ---------- */
 /** What you carry that people would buy, the dearest first. */
 function _gstBag() { const w = gardenWallet(), out = []; for (const [item, n] of Object.entries(w.items || {})) { if (n < 1 || !/^(crop|milk|cheese|honey|jar|fish|bq|brew|jug)\b|^egg$/.test(item)) continue; const p = _gstBase(item); if (!p) continue; out.push({ item, n, p }); } return out.sort((a, b) => b.p - a.p || (a.item < b.item ? -1 : 1)).slice(0, 12); }
-function _gstPut(s0, item) {
-  _gst.at = 0; const s = gardenStalls().find(q => q.uid === s0.uid) || s0, had = s.trays.find(q => q[0] === item), have = gardenHas(item), n = Math.min(GST.take, have, GST.full - (had ? had[1] : 0)); if (n < 1) { gardenToast(have ? 'That tray is as full as it gets.' : 'You have none left.', { icon: 'package' }); return false; } if (!had && s.trays.length >= GST.trays) { gardenToast('All six trays are in use.', { icon: 'package' }); return false; }
-  return gcoDo('put', { s: _gstAt(s), i: item, n }, [item, n]) && n;
-}
 const _gstAt = (s) => s.home.x + ',' + s.home.y;
 /** Whose money it is, in one line: only when there is somebody to share it with. */
 function _gstWhose(s) { if (s.visit) { const f = _gcoFriend(); return ` What you bring pays you, what is ${f}’s pays ${f}.`; } const o = s.rec && s.rec.o || {}, f = Object.values(o).flatMap(w => Object.keys(w))[0]; if (!f) return ''; const N = _glhByName(f); return ` What is yours pays you, what ${N} brought pays ${N}.`; }
-function _gstAsk(s) { return _gstChoose({ x: s.x, y: s.home.y }, 'What shall go out?', 'Five at a time. Six trays.' + _gstWhose(s), (it) => `${gardenStallName(it)}: ${gardenStallPrice(it, s.tier)} coins each`, (it) => { const n = _gstPut(s, it); if (n) gardenGrowDo('stallput', 700, { x: s.x, y: s.y, id: it }); return n; }); }
 /** Out of your store, a handful at a time: on to a stall, into a basket. put(item) -> how many went. */
 function _gstChoose(at, title, sub, label, put) {
   const bag = _gstBag(); if (!bag.length) { gardenToast('Your basket is empty. Pick, milk or fish something first.', { icon: 'package' }); return true; }
@@ -168,7 +162,6 @@ function _gstNotes(s) {
   const L = s.log.slice(); if (!L.length) return true; gcoDo('notes', { s: _gstAt(s) }); const one = ([id, item, n, i]) => { const p = cityResident(id); return { who: p ? p.name : 'Somebody', text: GST_SAY.note[i % GST_SAY.note.length].replace(/\{i\}/g, gardenStallWords(item)).replace(/\{q\}/g, gardenStallWords(item, n)) }; };
   const N = L.slice(-3).map(one), T = wdTalk({ name: 'Notes under the box', lines: N.map(q => `“${q.text}” ${q.who}`), at: { x: s.x, y: s.home.y }, bye: 'Put them away', closeQuiet: true }); if (T && T.el) T.el.classList.add('gst-notes'); gardenSfx('paper'); return true;
 }
-function _gstPriceNext(s) { const p = (s.tier + 1) % 3; if (!gcoDo('price', { s: _gstAt(s) })) return true; gardenSfx('tick'); gardenToast(['A friend’s price. People will take more, and pity you.', 'A fair price: a little over what the shops pay.', 'A cheeky price. The rich will not notice. The others will.'][p], { icon: 'coins' }); return true; }
 function _gstBackIn(s) { if (!s.trays.length || !gcoDo('in', { s: _gstAt(s) })) return true; gardenGrowDo('stallput', 700, { x: s.x, y: s.y }); gardenSfx('crate'); return true; }
 /** Say something for it. Once each. */
 function _gstTalked(s, c) { const d = c.deal; if (!d || d.talked) return false; d.talked = 1; if (c.t0 == null) { const W = _gstWays(s), A = W[gardenHash('in' + s.sid + c.k) % W.length]; c.t0 = A.l / GST.pace + GST.look; } d.end = GST_SAY[d.won ? 'won' : 'lost'][gardenHash(c.id + c.k) % 3]; d.after = Math.min(GST.say + 1.2, (_gdNow() - c.k * GST.slot) / 1000 - c.t0 + 1.9); if (!s.visit) gcoTalked(s, c.k); return true; }
@@ -179,7 +172,7 @@ function gardenStallRows(px, py) {
   if (!gardenStallOn()) return []; const out = []; for (const s of gardenStalls()) {
     const far = _gstFar(s, px, py); if (far > 2.6) continue; let pri = 1.9; const row = (k, words, icon, run) => { out.push({ key: 'stall:' + s.uid + k, act: 'stall', words, icon, src: 'b2:' + s.uid, x: Math.max(s.x - .8, Math.min(s.x + .8, px)), y: s.y, promptY: s.y - 2, pri, run }); pri -= .22; };
     if (s.co) for (const c of gardenStallCalls(s, _gdNow())) if (c.step === 'say' && c.deal && c.deal.verdict === 'doubt' && !c.deal.talked) { const W = _gstWays(s), A = W[gardenHash('in' + s.sid + c.k) % W.length]; c.t0 = A.l / GST.pace + GST.look; out.push({ key: 'stall:t' + c.k, act: 'stall', words: 'Say something for it', icon: 'message-circle', src: 'stall:' + c.id, x: c.x, y: c.y, stand: { x: px, y: py }, promptY: c.y - 2.3, pri: 6, run: () => _gstTalk(s, c) }); }   /* (stand: it is offered whichever way you face) */
-    if (!s.co || far > 1.25) continue; const all = s.coins + s.theirs; if (all) row('box', `Empty the box (${all} coin${all === 1 ? '' : 's'}${s.mine < all ? ', ' + (s.mine || 'none') + ' of them yours' : ''})`, 'coins', () => _gstBox(s)); if (s.log.length) row('note', 'Read the notes they left', 'scroll-text', () => _gstNotes(s)); row('put', s.trays.length ? 'Put out more' : 'Put something out to sell', 'package', () => _gstAsk(s)); row('price', GST_PRICE[s.tier][0] + ': change it', 'coins', () => _gstPriceNext(s)); if (s.trays.length) row('in', 'Take it all back in', 'package', () => _gstBackIn(s));
+    if (!s.co || far > 1.25) continue; const all = s.coins + s.theirs; if (all) row('box', `Empty the box (${all} coin${all === 1 ? '' : 's'}${s.mine < all ? ', ' + (s.mine || 'none') + ' of them yours' : ''})`, 'coins', () => _gstBox(s)); if (s.log.length) row('note', 'Read the notes they left', 'scroll-text', () => _gstNotes(s)); row('put', s.trays.length ? 'Fill the trays' : 'Put something out to sell', 'store', () => gardenFarmStallGo(s));   /* (trays, price, taking back in: all on the shops' own screen, 94-garden-shop-4own.js) */
   } return out;
 }
 if (typeof _gsSfx !== 'undefined') Object.assign(_gsSfx, {
