@@ -105,7 +105,7 @@ function _gckServe(S) {
   const d = gpDish(S.dish), both = S.who.length > 1, all = !S.hits.includes('0'), n = (all ? 2 : 1) + (both ? 1 : 0), first = !gpGet('ck.' + d.id), spend = {}; _gck.done = S.id;
   for (const it of _gck.round === S.id && _gck.mine || gpCookIn().filter(q => q.w === gpbMe()).map(q => q.item)) if (gardenHas(it) + (spend[it] || 0) > 0) spend[it] = (spend[it] || 0) - 1;
   const flour = 'flour' in spend; spend['dish:' + d.id] = n; gpSpend('cooking', spend, `You made ${d.name}`); const undo = _gd.undo[_gd.undo.length - 1]; gpSet('ck.' + d.id, _gdToday()); if (flour) gpSet('ev.flour', 1);
-  const won = gpWin('cook', { stars: (first ? 2 : 0) + (all ? 1 : 0), both, xp: first ? 5 : 1 }); gpTone(first ? [523, 659, 784, 1047] : [523, 659], {}); _gck.got = { id: S.id, d, n, first, both, won, undo, who: S.who.filter(w => w !== gpbMe()).map(gpbName) }; _gckEmpty(); _gck.mine = null;
+  gpWin('cook', { stars: (first ? 2 : 0) + (all ? 1 : 0), with: S.who, round: 'cook' + S.id }); gpTone(first ? [523, 659, 784, 1047] : [523, 659], {}); _gck.got = { id: S.id, d, n, first, both, undo, who: S.who.filter(w => w !== gpbMe()).map(gpbName) }; _gckEmpty(); _gck.mine = null;
   if (!_gpb.at.has('cook')) gpNote(`${d.name} is ready: ${n === 1 ? 'yours is' : n + ' are'} in your bag.`);
 }
 gpbOn('cook', (k, r) => {
@@ -128,8 +128,9 @@ function _gpCookOpen() {
 function _gpCookPaint(el, paint) {
   el.textContent = '';
   if (typeof gardenGrowPotSides === 'function' && gardenGrowPotSides(el, paint)) return;   // (Phase 5) the pot's Preserve and Tea sides (94-garden-grow-6larder.js)
-  const chosen = gpCookIn(), me = gpbMe(), pal = gpbWith('cook'), here = gpbHere();
-  el.appendChild(gpEl('p', 'gp-lead', pal ? `You and ${pal} are at the pot together. Four things go in, from either of you. You stir in turns, and everybody gets a full share and one more.` : 'Choose up to four things and put them in. There is no wrong answer, only mash. Eggs come from a hen coop, flour from the mill.' + (here.length ? ` ${gpbName(here[0])} can come to the pot too: some dishes only come out for two.` : '')));
+  const chosen = gpCookIn(), me = gpbMe(), pal = gpbWith('cook');
+  gpbAskRow(el, 'cook', '% can cook with you. Some dishes only come out for two.', 'Cook with %');
+  el.appendChild(gpEl('p', 'gp-lead', pal ? `You and ${pal} are at the pot together. Four things go in, from either of you. You stir in turns, and everybody gets a full share and one more.` : 'Choose up to four things and put them in. There is no wrong answer, only mash. Eggs come from a hen coop, flour from the mill.'));
   const pot = gpEl('div', 'gp-potrow'), slots = gpEl('div', 'gp-slots');
   for (let i = 0; i < 4; i++) {
     const q = chosen[i], s = gpEl('button', 'gp-slotb' + (q ? ' is-full' : '') + (q && q.w !== me ? ' is-theirs' : '')); s.type = 'button';
@@ -189,10 +190,10 @@ function _gpStir(el, S0) {
   });
 }
 function _gpServed(el, back) {
-  const { d, n, first, both, won, undo, who } = _gck.got; el.textContent = ''; const r = gpEl('div', 'gp-served');
-  r.innerHTML = `${gpDishSvg(d, 150)}<h3>${esc(d.name)}${n > 1 ? `, ${n} of them` : ''}</h3><p class="muted">${esc(first ? 'New in the cookbook. ' : '')}${esc(GP_FX[d.fx])}.${both ? ` ${esc(who.join(' and ') || 'Your friend')} has the same.` : ''} ${esc(gpWinLine(won))}</p>`;
+  const { d, n, first, both, undo, who } = _gck.got; el.textContent = ''; const r = gpEl('div', 'gp-served');
+  r.innerHTML = `${gpDishSvg(d, 150)}<h3>${esc(d.name)}${n > 1 ? `, ${n} of them` : ''}</h3><p class="muted">${esc(first ? 'New in the cookbook. ' : '')}${esc(GP_FX[d.fx])}.${both ? ` ${esc(who.join(' and ') || 'Your friend')} has the same.` : ''}</p>`;
   el.appendChild(r); const row = gpEl('div', 'gp-row');
   if (undo && !both) row.appendChild(uiButton({ label: 'Undo that', size: 'sm', kind: 'ghost', icon: 'undo-2', run: () => { if (_gd.undo[_gd.undo.length - 1] === undo) gardenUndo(); back(); } }));
   row.appendChild(uiButton({ label: 'Back to the pot', kind: 'primary', size: 'sm', run: () => back() })); el.appendChild(row);
 }
-gardenPlayAdd({ id: 'cook', name: 'The cooking pot', icon: 'utensils', group: 'make', both: true, verb: () => (gpbWith('cook') ? 'Cook with ' + gpbWith('cook') : 'Cook something'), blurb: 'One pot for everybody in the garden. Put in what you like, stir in turns, find every dish.', status: () => { const n = GP_DISHES.filter(d => gpGet('ck.' + d.id)).length; return n ? `${n} of ${GP_DISHES.length} dishes found` : ''; }, open: _gpCookOpen });
+gardenPlayAdd({ id: 'cook', name: 'The cooking pot', asks: 'wants to cook with you', icon: 'utensils', group: 'make', both: true, verb: () => (gpbWith('cook') ? 'Cook with ' + gpbWith('cook') : 'Cook something'), blurb: 'One pot for everybody in the garden. Put in what you like, stir in turns, find every dish.', status: () => { const n = GP_DISHES.filter(d => gpGet('ck.' + d.id)).length; return n ? `${n} of ${GP_DISHES.length} dishes found` : ''; }, open: _gpCookOpen });

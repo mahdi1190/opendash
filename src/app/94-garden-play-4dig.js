@@ -59,10 +59,10 @@ function _gpDigPay(D) {
   const n0 = S.paid.size + S.won; D.items.forEach((it, i) => {
     if (!it.got || S.paid.has(i)) return; S.paid.add(i); gpTone([784, 988, 1175], { gap: .08 });
     if (it.kind === 'fos') { const was = gardenHas(it.key); gpPay('dig', { items: { [it.key]: 1 }, xp: 2 }); say = `${it.name}!${was ? ' You have one of those, but it is still a nice thing to have.' : ' New for the shelf.'}`; _gpFossilCheck(); }
-    else { _gdLed('pl', { c: it.tickets * 3, n: 1, w: 'dig' }); _gdSave(); say = `${it.name}. Worth ${it.tickets * 3} coins.`; }
+    else { _gdLed('pl', { c: it.tickets, n: 1, w: 'dig' }); _gdSave(); say = `${it.name}. Worth ${it.tickets} ${it.tickets === 1 ? 'coin' : 'coins'}.`; }
     if (both) say += ' One for each of you.';
   });
-  if (D.over && !S.won) { S.won = 1; const got = D.items.filter(i => i.got).length, w = gpWin('dig', { stars: Math.round(got / D.items.length * 3), both, xp: 2 }); S.end = `${D.all ? 'Everything is out.' : 'The wall gives way, and the rest is buried again.'} ${both ? 'Together you' : 'You'} got ${got} of ${D.items.length}. ${gpWinLine(w)}`; }
+  if (D.over && !S.won) { S.won = 1; const got = D.items.filter(i => i.got).length; gpWin('dig', { good: got / D.items.length, with: [...D.who], round: 'dig' + S.id }); S.end = `${D.all ? 'Everything is out.' : 'The wall gives way, and the rest is buried again.'} ${both ? 'Together you' : 'You'} got ${got} of ${D.items.length}.`; }
   if (S.paid.size + S.won !== n0) gpSet('dgpd', [S.id, [...S.paid].join(), S.won].join(':')); return say;
 }
 function _gpDigOpen() {
@@ -75,10 +75,10 @@ function _gpDigOpen() {
       gpbSet('dig.s', 1 + Math.floor(Math.random() * 999998), [Math.floor(Math.random() * 1e9), mask, gpbWho('dig').length ? 1 : 0].join('.'), 1800); const D = _gpDigNow(); if (D) D.fresh = 1; paint();
     };
     const intro = () => {
-      stage = 'intro'; el.textContent = ''; const pal = gpbWith('dig'), here = gpbHere(), done = Number(gpGet('dg.' + day, 0)), left = _gpDigsLeft(day);
+      stage = 'intro'; el.textContent = ''; const pal = gpbWith('dig'), done = Number(gpGet('dg.' + day, 0)), left = _gpDigsLeft(day);
       el.appendChild(gpEl('p', 'gp-lead', 'Old ground, with old things in it. Clear the soil to get them out. The brush takes one layer and hardly hurts the wall. The pick takes more, in a wider patch, but the wall cracks faster. When the wall gives way, you keep only what is fully clear.'));
       if (pal) el.appendChild(gpEl('p', 'gp-with', `${pal} is here too: start, and you get a bigger patch with more in it. One of you with the pick and one with the brush goes well. Everything that comes out is for both, and it costs only one of you a dig.`));
-      else if (here.length) el.appendChild(gpEl('p', 'gp-with', `${gpbName(here[0])} can dig with you, now or when you have begun. What comes out is for both.`));
+      gpbAskRow(el, 'dig', '% can dig with you. What comes out is for both.', 'Dig with %');
       el.appendChild(uiButton({ label: !left ? pal ? `${pal} can start one` : 'Back tomorrow' : pal ? `Dig with ${pal}` : done ? `Dig again (${left} waiting)` : 'Start today’s dig', icon: 'shovel', kind: 'primary', disabled: !left, run: start })); _gpFossilShelf(el);
     };
     const patch = (D) => {
@@ -117,7 +117,7 @@ function _gpFossilShelf(el) {
   }
   el.appendChild(wrap);
 }
-gardenPlayAdd({ id: 'dig', name: 'The dig', icon: 'shovel', group: 'games', both: true, blurb: 'One patch of old ground for all of you. Clear it before the wall gives way. Fossils join up into skeletons.', status: () => { const whole = GP_FOSSILS.filter(F => F.parts.every(P => gardenHas(`fos:${F.id}-${P[0]}`) > 0)).length, has = GP_FOSSILS.reduce((a, F) => a + F.parts.filter(P => gardenHas(`fos:${F.id}-${P[0]}`) > 0).length, 0); return gpGet('dg.' + _gdToday()) ? `Dug today. ${has} pieces` : `${has ? has + ' pieces, ' + whole + ' skeletons. ' : ''}A dig is free today`; }, open: _gpDigOpen });
+gardenPlayAdd({ id: 'dig', name: 'The dig', asks: 'wants to dig with you', icon: 'shovel', group: 'games', both: true, blurb: 'One patch of old ground for all of you. Clear it before the wall gives way. Fossils join up into skeletons.', status: () => { const whole = GP_FOSSILS.filter(F => F.parts.every(P => gardenHas(`fos:${F.id}-${P[0]}`) > 0)).length, has = GP_FOSSILS.reduce((a, F) => a + F.parts.filter(P => gardenHas(`fos:${F.id}-${P[0]}`) > 0).length, 0); return gpGet('dg.' + _gdToday()) ? `Dug today. ${has} pieces` : `${has ? has + ' pieces, ' + whole + ' skeletons. ' : ''}A dig is free today`; }, open: _gpDigOpen });
 
 /* ---------- the drawings: skeletons, the mill, the marble jar (a variant says how far along) ---------- */
 {

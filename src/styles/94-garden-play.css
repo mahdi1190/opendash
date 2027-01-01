@@ -73,6 +73,8 @@ html.gp-away .gd-pet.is-me, html.gp-seeking .gd-pet.is-me, html.gp-away .gd-pet-
 .gp-run { position: relative; border-radius: 12px; overflow: hidden; outline: none; cursor: pointer; touch-action: none; }
 .gp-runpet { position: absolute; left: 14.5%; bottom: 17%; width: 11%; pointer-events: none; transform-origin: 50% 90%; }
 .gp-runpet svg { width: 100%; height: auto; display: block; }
+.gp-runpet.is-theirs { bottom: 20%; opacity: .78; } .gp-runpet.is-theirs b { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); padding: 0 6px; border-radius: 8px; font-size: 11px; color: #1c2a20; white-space: nowrap; }
+.gp-askrow { flex-wrap: wrap; align-items: center; }
 /* four in a row */
 .gp-4top { display: flex; align-items: center; gap: 10px; min-height: 76px; } .gp-4say { margin: 0; font-style: italic; }
 .gp-4board { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px; border-radius: 12px; background: #5a7a48; max-width: 420px; margin: 0 auto 8px; }
