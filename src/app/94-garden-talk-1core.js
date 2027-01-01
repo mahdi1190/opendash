@@ -127,7 +127,9 @@ coOn('tk', { ok: (k, q) => q.o === 'del' || TK_WHO.has(k.split('.')[0]), on(k, r
 /** Two opened the same talk in the same moment: the host's stands. */
 const _tkYield = (S, q) => q.lead === 0 || S.lead !== 0;
 /** Am I close enough to hear them? */
-function _tkEar(id) { const q = cityWhere(id); if (!q) return false; const here = _tkIn(); if (here) return typeof tkHead === 'function' && !!tkHead(id); return !q.room && Number.isFinite(q.x) && _tkFar(q.x, q.y) < TKR.hear; }
+function _tkEar(id) { const S = _tk.S; if (S && S.full && S.id === id && !_tkIn()) return _tkFar(S.at.x, S.at.y) < TKR.hear;   /* (they stand still for you, whatever their day says) */ const q = typeof _ctl !== 'undefined' && _ctl.shown.get(id) || cityWhere(id); if (!q) return false; const here = _tkIn(); if (here) return typeof tkHead === 'function' && !!tkHead(id); return !q.room && Number.isFinite(q.x) && _tkFar(q.x, q.y) < TKR.hear; }
+/** Whom I am talking to just now, or ''. */
+function tkWith() { const S = _tk.S; return S && S.full && S.card ? S.id : ''; }
 /** May I answer: in it, or standing close by. */
 function tkMay(S) { return S.full || !!_tkIn() || _tkFar(S.at.x, S.at.y) < TKR.near; }
 /** Twice a second: a talk of a friend's you have walked up to, one you have walked away from, somebody calling out to you. */
