@@ -10,6 +10,9 @@
      facePurse(n)                                    coins and the sum; .set(n) counts up or down to it
      faceSay(text, {name, yours, up})                words by a head; move its point with el.style.setProperty('--x', '30%')
      faceAnswers([{label, run}])                     what you can say, 1 to 9 on the keys; .key(ev) true when the key was one of them
+     facePic(kind, svg)                              the real thing as a picture (FOUND.picture's kinds: shopPic(key) knows them); until it is taken its shape in shadow. svg(px): its drawn icon, shown when there is no model
+     faceFly(el, from, to, o)                        a picture or a coin flies from one place of the page to another (rects); o {n, ms, size, done}
+     sounds: gardenSfx('vfpaper' a tag, 'vfbrass' a press, 'vfcoins' money {n}, 'vfcloth' clothes, 'vfno' not now)
    ============================================================ */
 function faceEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function facePlate(text, o) { o = o || {}; return faceEl(o.tag || 'h2', 'vf-enamel vf-plate' + (o.small ? ' is-small' : '') + (o.yours ? ' is-yours' : ''), text); }
@@ -31,3 +34,21 @@ function faceAnswers(list) {
   const el = faceEl('div', 'vf-answers'); el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'What you can say'); const B = (list || []).map((a, i) => { const b = faceButton(a.label, { yours: true, key: String(i + 1), off: a.off, run: a.run }); el.appendChild(b); return b; });
   el.key = (ev) => { const b = /^[1-9]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey && B[+ev.key - 1]; if (!b || b.disabled) return false; b.click(); return true; }; return el;
 }
+/** The picture of a thing. Asked for when it comes into view, never before. */
+const _facePics = typeof IntersectionObserver === 'function' ? new IntersectionObserver((L) => { for (const e of L) if (e.isIntersecting) { _facePics.unobserve(e.target); _facePicGo(e.target); } }, { rootMargin: '160px' }) : null;
+function _facePicGo(el) { const q = el._pic, V = window.Vale3D; if (!q) return; el._pic = null; const flat = () => { if (q.svg) { el.innerHTML = q.svg(128); el.classList.add('is-flat'); } el.classList.remove('is-dark'); }; if (!q.kind || !V || !V.found || !V.found.picture) { flat(); return; } if (q.svg) { el.innerHTML = q.svg(128); el.classList.add('is-dark'); } V.found.picture(q.kind, (u) => { if (!u) { flat(); return; } const im = new Image(); im.alt = ''; im.draggable = false; im.onload = () => { el.textContent = ''; el.classList.remove('is-dark', 'is-flat'); el.appendChild(im); }; im.src = u; }); }
+function facePic(kind, svg) { const el = faceEl('span', 'vf-pic'); el.setAttribute('aria-hidden', 'true'); el._pic = { kind, svg }; if (_facePics) _facePics.observe(el); else _facePicGo(el); return el; }
+/** The same picture once more, for the air. */
+function _facePicCopy(el) { const c = faceEl('span', 'vf-pic'); for (const n of el.childNodes) c.appendChild(n.cloneNode(true)); return c; }
+function faceFly(el, from, to, o) {
+  o = o || {}; if (!from || !to || _faceCalm()) { if (o.done) o.done(); return; } const n = o.n || 1, z = o.size || Math.min(from.width, 90), x0 = from.left + from.width / 2 - z / 2, y0 = from.top + from.height / 2 - z / 2, dx = to.left + to.width / 2 - z / 2 - x0, dy = to.top + to.height / 2 - z / 2 - y0; let left = n;
+  for (let i = 0; i < n; i++) { const e = i ? el.cloneNode(true) : el, k = i - (n - 1) / 2, bow = -Math.min(160, 50 + Math.abs(dx) * .16) + k * 12; e.classList.add('vf-fly'); Object.assign(e.style, { left: x0 + 'px', top: y0 + 'px', width: z + 'px', height: z + 'px' }); document.body.appendChild(e); const a = e.animate([{ transform: 'translate(0,0) scale(1)', offset: 0 }, { transform: `translate(${dx * .5 + k * 14}px, ${dy * .5 + bow}px) scale(${o.mid || 1.12})`, offset: .5, easing: 'cubic-bezier(.4,0,.8,.6)' }, { transform: `translate(${dx}px, ${dy}px) scale(${o.end || .6})`, offset: 1 }], { duration: o.ms || 430, delay: i * 46, fill: 'both', easing: 'cubic-bezier(.2,.4,.5,1)' }); a.onfinish = a.oncancel = () => { e.remove(); if (--left === 0 && o.done) o.done(); }; }
+}
+/* ---------- sounds of paper, brass and coins ---------- */
+Promise.resolve().then(() => Object.assign(_gsSfx, {   // (once the whole of the script is read: the sounds come after this file)
+  vfpaper: (c, o, t, R) => { _gsHiss(c, o, t, { f: _gsJ(R, 3400, .12), q: .7, a: .004, d: .05, peak: .03 }); _gsHiss(c, o, t + .035, { f: 2100, q: .8, a: .003, d: .04, peak: .018 }); },
+  vfbrass: (c, o, t, R) => { const f = _gsJ(R, 1180, .02); _gsTone(c, o, t, { f, d: .09, peak: .03 }); _gsTone(c, o, t, { f: f * 2.41, d: .05, peak: .012 }); _gsHiss(c, o, t, { f: 1700, q: 1, a: .001, d: .02, peak: .03 }); },
+  vfcoins: (c, o, t, R, x) => { const n = Math.min(5, 1 + (x && x.n || 1)); for (let i = 0; i < n; i++) { const f = _gsJ(R, 2500, .09), a = t + i * .055 + R() * .012; _gsTone(c, o, a, { f, d: .2, peak: .026 }); _gsTone(c, o, a, { f: f * 2.71, d: .09, peak: .009 }); } },
+  vfcloth: (c, o, t) => { _gsHiss(c, o, t, { f: 2600, q: .5, a: .03, d: .13, peak: .06 }); _gsHiss(c, o, t + .07, { f: 1500, q: .6, a: .02, d: .1, peak: .045 }); },
+  vfno: (c, o, t) => { _gsTone(c, o, t, { f: 210, d: .09, peak: .035 }); _gsTone(c, o, t + .1, { f: 168, d: .13, peak: .035 }); },
+}));

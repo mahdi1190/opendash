@@ -51,6 +51,7 @@ function gardenPopupOpen(tab, o) {
   // the old books are pages of the Field Journal now: their ways in open it
   if (tab === 'nature' || tab === 'wonder' || tab === 'goals') { if (typeof _gj !== 'undefined') _gj.sec = tab === 'wonder' ? 'stories' : 'creatures'; tab = 'journal'; o = { title: 'Field Journal' }; }
   if (tab === 'catch' && ['fish', 'bugs', 'best', 'map'].includes(o.sub)) { if (typeof _gj !== 'undefined') { _gj.sec = o.sub === 'best' ? 'photos' : 'creatures'; if (o.sub === 'bugs') _gj.kind = 'bug'; else if (o.sub === 'fish') _gj.kind = 'fish'; } tab = 'journal'; o = { title: 'Field Journal' }; }
+  if (typeof gardenShopOpen === 'function' && _gdpopInGarden() && (tab === 'shop' || tab === 'catch' && o.sub === 'tackle') && gardenEnsure() && gardenShopOpen({ kind: tab === 'shop' ? 'garden' : 'tackle' })) { if (typeof _gdx !== 'undefined' && _gdx.shop === 'market') _gdx.shop = 'seeds'; return; }   // (buying and selling has its own screen: 94-garden-shop-1screen.js)
   const def = _GDPOP[tab] || (typeof gardenB2Popup === 'function' ? gardenB2Popup(tab) : null);   // (build2: the museum, 94-garden-build2-3museum.js)
   if (!def) return;
   if (!gardenEnsure()) return;
