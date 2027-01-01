@@ -107,7 +107,7 @@ function _rgsStart(T) {
 /** A new round for me alone. */
 function _rgsAlone(T) { _rgtFree(T); T.go = null; _rgsCard(T); _rgsNew(T); T.state = 'play'; T.el.focus({ preventScroll: true }); RGK.sfx.pop(.6); _rgsCall(T, 'begin'); }
 function _rgsPause(T) { if (T.state !== 'play') return; _rgsLetGo(T); T.pid = null; T.state = 'pause'; RGK.quiet(); const c = _rgsCard(T, 'is-pause', _rgtOthers(T).some(_rgtBusy) ? `<h2>${T.duo ? 'Your hands are resting' : 'Your bench waits'}</h2><p>${esc(_rgtOthers(T).find(_rgtBusy).name)} ${T.duo ? 'keeps at it' : 'plays on'}. Click, or press a key, to go on.</p>` : '<h2>Everything waits</h2><p>Click, or press a key, to go on.</p>'); c.onclick = () => _rgsGoOn(T); }
-function _rgsGoOn(T) { if (T.state !== 'pause') return; _rgsCard(T); T.state = 'play'; T.last = performance.now(); T.el.focus({ preventScroll: true }); }
+function _rgsGoOn(T) { if (T.state !== 'pause') return; _rgsCard(T); T.state = 'play'; T.last = T.freshAt = performance.now(); T.el.focus({ preventScroll: true }); }
 /** What a round brings (gardenWin, 94-garden-win-1core.js). With a friend: the round's name on both pages, and who really played (94-garden-zz-rgames-0two.js). */
 function _rgsPay(T, n) { if (T.daily && !T.two) gpSet('rg.d.' + T.row.id, gardenDay()); T.with = _rgtWith(T); T.round = T.two ? 'rg.' + T.two.tag : undefined; const two = T.with.length > 0, f = rgGood(T.row, n); return n || two ? gardenWin({ game: T.row.id, round: T.round, good: two ? .5 + .5 * f : f, won: n > T.row.keeper.score, with: T.with, show: false }) : null; }
 function _rgsEnd(T) {

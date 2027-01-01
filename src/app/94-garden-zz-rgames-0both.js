@@ -22,14 +22,16 @@ const _rgbOn = (T) => !!T.two && T.two.kind === 'rb';
 /** The round of a friend's that is on for this game, of either kind: one bench first. */
 const _rgtFind = (id) => withFind('rb', id) || withFind('rg', id);
 function _rgbDuo(T, r) {
-  const near = (q) => q.here && q.st === 'in' && !_rgtRead(r.live(q.w)).rest, D = {
+  const near = (q) => q.here && q.st === 'in' && !_rgtRead(r.live(q.w)).rest, sure = (q) => near(q) && !_rgtRead(r.live(q.w)).fresh, D = {
     get me() { return _wtMe(); }, rng: (k) => RGK.rng(r.seed + '|' + k),
-    get lead() { const me = _wtMe(); return !r.others().some(q => q.w < me && near(q)); },
+    /** (Whoever has just come, or come back from a pause, hears first how it stands, and does not lead for a moment.) */
+    get lead() { const me = _wtMe(), L = r.others().filter(sure); return !L.length || !_rgbFresh(T) && !L.some(q => q.w < me); },
     get hands() { const L = []; for (const q of r.others()) { const G = T.ghosts.get(q.w); if (G && near(q) && performance.now() - G.at < 3500) L.push({ w: q.w, name: q.name, colour: q.colour, x: G.x, y: G.y, down: G.down, grip: G.grip || '' }); } return L; },
     grip: (t) => { T.grip = String(t || '').replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 16); }, say: (t) => { T.word = String(t || '').replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 44); },
     set: (k, n, t) => r.put(k, n, t), get: (k) => r.got(k), each: (f) => { for (const [k, q] of r.x) f(k, q); }, tell: (what, t) => r.tell(what, t),
   }; return D;
 }
+const _rgbFresh = (T) => performance.now() - (T.freshAt || -1e9) < 2500;
 /** Something came in for the game. */
 function _rgbHear(T, ...a) { const G = T.game; if (!_rgbOn(T) || !G || typeof G.two !== 'function' || T.over) return; try { G.two(...a); } catch (e) { if (T.bad++ < 3) console.error('[room games] ' + T.row.id, e); } }
 /** One of us is through with it: both are. */
