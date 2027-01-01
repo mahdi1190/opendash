@@ -79,6 +79,12 @@ const GARDEN_HELD = Object.freeze([
   _gsHeld('hd-frame', 'Portrait of a goose, attributed', {}, 'Won at the forger’s', { won: 'forged-goose', open: () => false, art: 'frame', c: '#e2b13c', c2: '#3a4a3f' }),
   _gsHeld('hd-fireflies', 'A jar of fireflies, lid optional', {}, 'Won at the firefly letters', { won: 'firefly-jar', open: () => false, art: 'fireflies', c: '#f4ff9a', c2: '#9fc0b8' }),
   _gsHeld('hd-tamestar', 'A star on a string', {}, 'A rare find', { won: 'tame-star', open: () => false, art: 'tamestar', c: '#ffdf7e', c2: '#a07045' }),
+  _gsHeld('hd-baguette', 'A loaf, still warm', {}, 'Won at the bakery', { won: 'warm-loaf', open: () => false, art: 'baguette', c: '#c98a42', c2: '#e6bd78' }),
+  _gsHeld('hd-anchor', 'An anchor that would rather not', {}, 'Won at the knots', { won: 'light-anchor', open: () => false, art: 'anchor', c: '#4a5f74', c2: '#e9dcc0' }),
+  _gsHeld('hd-lolly', 'A lolly the size of a plate', {}, 'Won at the toffee', { won: 'big-lolly', open: () => false, art: 'lolly', c: '#e0584a', c2: '#f6efe0' }),
+  _gsHeld('hd-bouquet', 'A very large apology', {}, 'Won at the florist’s', { won: 'big-bouquet', open: () => false, art: 'bouquet', c: '#e0584a', c2: '#5f7f4a' }),
+  _gsHeld('hd-teacup', 'The lost blend, all of it', {}, 'Won at the tea shop', { won: 'lost-blend', open: () => false, art: 'teacup', c: '#f4f0e6', c2: '#3f6f9a' }),
+  _gsHeld('hd-tache', 'Somebody else, on a stick', {}, 'Won at the police station', { won: 'other-face', open: () => false, art: 'tache', c: '#3a2620', c2: '#e6a083' }),
 ]);
 const _GS_LOOK = new Map(GARDEN_ROD_SKINS.concat(GARDEN_NET_SKINS, GARDEN_HELD).map(r => [r.id, r]));
 const _GS_PREF = Object.freeze({ rod: 'lkRod', net: 'lkNet', held: 'lkHeld' });
