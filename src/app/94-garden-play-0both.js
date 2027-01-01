@@ -93,6 +93,8 @@ function gpbOver(r, n, over) {
 /** The same, and paid. good: 0 to 1, for a round as good as mine. */
 function gpbDone(r, game, n, good, over) { gpbOver(r, n, (L, V) => { gpWin(game, { good: V.both ? .5 + .5 * good : good, won: V.won, with: V.with, round: V.round }); over(L); }); }
 const gpbTable = (L) => (L.length < 2 ? '' : (L[0].n === L[1].n ? 'A draw: ' : L[0].me ? 'You win: ' : `${L[0].name} wins: `) + L.map(q => `${q.name} ${q.n}`).join(', ') + '.');
+/** A game that has a real table in the world: sit down at one with it, and call whoever is here to the other stool. */
+function gpbTableFor(game) { gardenTablesOpen(game); let n = 0; const tm = setInterval(() => { const T = gtMine(); if (!T && n++ < 24) return; clearInterval(tm); if (T && T.seats.some(q => !q)) for (const w of gpbHere()) gtDo(['ask', T.id, w]); }, 300); }
 /** What a finished game pays: 94-garden-win-1core.js shows it by itself. */
 function gpWin(game, o) { return gardenWin({ game, round: o.round == null ? '' : String(o.round), stars: o.stars, good: o.good, won: !!o.won, with: o.with || [] }) || { coins: 0 }; }
 /** May who visits use it as well (a row of Play with `both`)? */

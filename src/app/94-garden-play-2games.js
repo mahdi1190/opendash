@@ -265,12 +265,8 @@ function gp4PetMove(b, focus, rnd) {
 function _gp4Open() {
   gpStage('Four in a row', (el, close) => {
     const near = withNear(); if (!near) { _gp4Pet(el); return; } el.appendChild(gpEl('p', 'gp-lead', `${near} is here. Play each other at a real table, out in the garden, where anybody can come and watch.`)); const row = gpEl('div', 'gp-row');
-    row.append(uiButton({ label: `Against ${near}`, icon: 'users', kind: 'primary', run: () => { close(); setTimeout(() => _gp4Table(), 60); } }), uiButton({ label: 'Against my pet', kind: 'ghost', run: () => { el.textContent = ''; _gp4Pet(el); } })); el.appendChild(row);
+    row.append(uiButton({ label: `Against ${near}`, icon: 'users', kind: 'primary', run: () => { close(); setTimeout(() => gpbTableFor('four'), 60); } }), uiButton({ label: 'Against my pet', kind: 'ghost', run: () => { el.textContent = ''; _gp4Pet(el); } })); el.appendChild(row);
   }, { size: 'md' });
-}
-/** Sit down at a table with it, and call whoever is here to the other stool. */
-function _gp4Table() {
-  gardenTablesOpen('four'); let n = 0; const tm = setInterval(() => { const T = gtMine(); if (!T && n++ < 24) return; clearInterval(tm); if (T && T.seats.some(q => !q)) for (const w of gpbHere()) gtDo(['ask', T.id, w]); }, 300);
 }
 function _gp4Pet(el) {
     const pet = gpPet(); if (!pet) { gpNeedPet(el); return; }
