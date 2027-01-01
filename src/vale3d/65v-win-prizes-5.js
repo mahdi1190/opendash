@@ -26,7 +26,6 @@ P3.egg = (k) => H.egg(k); P3.propeller = (k) => H.propeller(k);
 /* ---------- a tune ---------- */
 pose('whistler', { ex: 'blow', set: { lLz: .04, lRz: -.04 }, f(A, t, a) { const b = a.pt * TAU / 1.2, q = sin(b); V.reach(A, a, 'L', [.07, .0, -.15], .5); V.reach(A, a, 'R', [-.07, .0, -.15], -.5); A.gL = A.gR = .7; A.hz = sin(b / 2) * .13; A.hx = -.12 + .05 * q; A.hy = sin(b / 4) * .25; A.tz = sin(b / 2) * .035; A.tx = -.05; A.bob = .012 * Math.max(0, q); A.sR = .28 * Math.max(0, sin(b)); A.fR = 0; } });
 P3.whistle = (k) => {
-  const L = '#b5433c'; for (const s of [-1, 1]) for (const e of [-1, 1]) k.tube([[0, e * .12, .05], [s * .09, e * .11, .03], [s * .15, e * .02, 0]], [.055, .05, .035], L, { seg: 12 }); k.ball(.07, '#2c1614', { z: 0, sz: .5, seg: 12, rows: 8 });
   const note = (x, y, z, c, two) => k.group({ x, y, z, rz: -.12 }, () => { k.ball(.05, c, { sy: .72, sz: .6, rz: .4, seg: 12, rows: 8 }); k.tube([[.045, .01, 0], [.045, .24, 0]], .01, c, { seg: 6 }); if (two) { k.ball(.05, c, { x: .17, y: .03, sy: .72, sz: .6, rz: .4, seg: 12, rows: 8 }); k.tube([[.215, .04, 0], [.215, .27, 0]], .01, c, { seg: 6 }); k.tube([[.045, .235, 0], [.215, .265, 0]], .018, c, { seg: 6 }); } else k.tube([[.045, .24, 0], [.1, .19, 0], [.1, .13, 0]], [.014, .012, .004], c, { seg: 6 }); });
   note(.27, .1, .06, '#e2b13c'); note(.42, .34, -.04, '#2f6fa0', 1); note(.2, .46, .02, '#5f9a52');
 };
