@@ -96,6 +96,7 @@ What made the first ten (`knots`, `the-forger`, `mind-your-ps`, `all-the-pieces`
 3. What is in a hand is `two.grip('3_7')`; the other page moves the thing with `two.hands`, and nobody can take it out of that hand. Two at once: the lower number keeps it.
 4. Crabs, mice, trams, the clock, winning: only `if (two.lead)`, told with `two.say` about 8 times a second. The lead changes when somebody pauses or goes, so ask each time and keep everything ready on both pages.
 5. Jump forward when the lead is further on, never back.
+6. A game that draws the other's tool itself (the glass in `pipe-dream`) says so: `tool: (q) => true` while it does, and the stage leaves its own hand out.
 
 ## Pay and records
 

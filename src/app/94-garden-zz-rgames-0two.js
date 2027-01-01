@@ -79,7 +79,7 @@ function _rgtPop(T, s) { const r = T.two, now = performance.now(); if (!r || !r.
 /** The others' hands over my bench. */
 function _rgtDraw(T, g, dt) {
   if (!T.two || T.state !== 'play' && T.state !== 'count') return; const now = performance.now(), L = _rgtOthers(T);
-  for (const [w, q] of T.ghosts) { const o = L.find(p => p.w === w); if (!o || o.st !== 'in' || !o.here || now - q.at > 3500 || q.rest || !q.over) continue; const k = 1 - Math.exp(-dt * 11); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; const a = T.duo ? .95 : .62; g.save(); g.globalAlpha = a; g.fillStyle = o.colour; g.beginPath(); g.arc(q.x, q.y, q.down ? 17 : 11, 0, RGK.TAU); g.fill(); RGK.hand(g, q.x, q.y, q.down, .8); g.globalAlpha = .9; RGK.text(g, o.name, q.x + 20, q.y + 134, { size: 23, c: o.colour, edge: 'rgba(30,16,8,.85)', edgeW: 6 }); g.restore(); }
+  for (const [w, q] of T.ghosts) { const o = L.find(p => p.w === w); if (!o || o.st !== 'in' || !o.here || now - q.at > 3500 || q.rest || !q.over) continue; const k = 1 - Math.exp(-dt * 11); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; const a = T.duo ? .95 : .62; g.save(); g.globalAlpha = a; if (!(T.duo && T.game && T.game.tool && T.game.tool(q))) { g.fillStyle = o.colour; g.beginPath(); g.arc(q.x, q.y, q.down ? 17 : 11, 0, RGK.TAU); g.fill(); RGK.hand(g, q.x, q.y, q.down, .8); } g.globalAlpha = .9; RGK.text(g, o.name, q.x + 20, q.y + 134, { size: 23, c: o.colour, edge: 'rgba(30,16,8,.85)', edgeW: 6 }); g.restore(); }
 }
 /** The strip in the corner: who is how far. */
 function _rgtStrip(T) {

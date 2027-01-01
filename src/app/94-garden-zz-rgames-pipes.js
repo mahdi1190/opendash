@@ -70,7 +70,7 @@ roomGame({
     if (two) two.each((k, q) => lay(k, q, true));
 
     return {
-      two: hear, dbg: G, PLAN, THING, wy, loud,
+      two: hear, tool: (q) => q.grip === 't' || !q.grip && inWall(q.x, q.y), dbg: G, PLAN, THING, wy, loud,
       down(x, y) { if (G.over) return; let b = null, bd = 60; for (const o of G.things) if (o.s === 'shelf' || o.s === 'fly') { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; b = o; } } if (b) { b.s = 'held'; G.held = b; if (two) two.grip('g' + G.things.indexOf(b)); b.gx = b.x; b.gy = b.y; sfx.pop(.4, 500); ctx.cursor('grabbing'); return; } if (inWall(x, y)) { G.tear = { x, y, x0: x, y0: y, n: 0, a: 0 }; if (two) two.grip('t'); ctx.cursor('none'); } },
       move(x, y) { const r = G.tear; if (r) { let d = Math.hypot(x - r.x, y - r.y); while (d > 22 && inWall(r.x, r.y)) { const u = 22 / d; r.a = Math.atan2(y - r.y, x - r.x); r.x = lerp(r.x, x, u); r.y = lerp(r.y, y, u); r.n++; rip(r.x, r.y); sfx.hold('rub', 1.2, { f: 1500 + Math.random() * 900 }); d = Math.hypot(x - r.x, y - r.y); } } else if (!G.held) ctx.cursor(inWall(x, y) ? 'none' : G.things.some(o => o.s === 'shelf' && Math.hypot(o.x - x, o.y - y) < 60) ? 'grab' : ''); },
       up() { const o = G.held; if (two) two.grip(''); if (G.tear && !G.tear.n && !G.said++) say('Press and pull, to tear', G.tear.x, G.tear.y - 80, { size: 32 }); G.tear = null; if (o) { G.held = null; ctx.cursor(''); o.s = 'fly'; o.vx = 0; o.vy = 0; } },
