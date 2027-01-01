@@ -40,17 +40,39 @@ function _gtskAbove() { return _gtskLadder()[_gtskMine().r] || null; }
 
 /* ---------- at the water's edge ---------- */
 gardenShoreWaterOn((w) => {
-  const left = _gtskLeft(); if (!left) return [];
-  return [{ key: 'water-league', act: 'skim', tide: { kind: 'league' }, words: `A league throw (${left} left today)`, name: 'the skimming league', x: w.x, y: w.y, stand: null, deg: w.deg, src: 'water-league' }];
+  const near = withNear(), q = withFind('skim'), left = gpVisiting() ? 0 : _gtskLeft(), out = near && !(q && q.in) ? [{ key: 'water-duel', act: 'skim', tide: { kind: 'skimduel' }, words: q ? `Skim stones: join ${near}` : `Skim stones against ${near}`, name: 'skimming', x: w.x, y: w.y, stand: null, deg: w.deg, src: 'water-duel' }] : []; if (!left) return out;
+  return [...out, { key: 'water-league', act: 'skim', tide: { kind: 'league' }, words: `A league throw (${left} left today)`, name: 'the skimming league', x: w.x, y: w.y, stand: null, deg: w.deg, src: 'water-league' }];
 });
+/* Against a friend (94-garden-live-9with.js), on the real water, side by side: three throws each, as fast or as slow as you like; the most skips win. */
+withOn('skim', { name: () => 'skimming stones', ask: (r, who) => `${who} wants to skim stones against you.`, open: (r) => _gtskDuel(r) });
+GT_RUN.skimduel = (spot) => { const r = withStart('skim'); if (r) _gtskDuel(r, spot); return true; };
+function _gtskDuel(r, spot) {
+  const w = spot || gardenTerrainWaterAhead(_gw.px, _gw.py), q = r.got('w'); if (!w && !q) { r.leave(); return; } const at = w ? { x: w.x, y: w.y, deg: w.deg } : { x: Number(q.v.split(',')[0]) / 100, y: Number(q.v.split(',')[1]) / 100, deg: q.n }; if (w && !q) r.put('w', Math.round(w.deg || 0), Math.round(w.x * 100) + ',' + Math.round(w.y * 100));
+  const got = [], box = _gw.box, el = gpEl('div', 'gfa-play'), line = gpEl('p', 'gfa-play-how', ''), row = gpEl('div', 'gfa-play-go'); el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Skimming stones'); line.setAttribute('role', 'status'); let busy = false, over = false, last = '', x0 = _gw.px, y0 = _gw.py; if (!box) { r.leave(); return; }
+  const sum = () => got.reduce((a, n) => a + n, 0), stop = () => { if (_gtskDuel.stop === stop) _gtskDuel.stop = null; clearInterval(tm); _gtskGaugeEnd(); el.remove(); if (!over) r.leave(); }, btn = (t, primary, f) => { const b = gpEl('button', 'btn btn-sm ' + (primary ? 'btn-primary' : 'btn-ghost'), t); b.type = 'button'; b.onclick = (ev) => { ev.stopPropagation(); f(b); }; row.append(b); return b; };
+  if (_gtskDuel.stop) _gtskDuel.stop(); _gtskDuel.stop = stop; const begin = btn('Begin now', true, (b) => { b.hidden = true; r.go(); }); btn('Stop', false, stop); el.append(gpEl('b', '', 'Skimming stones'), line, row); el.addEventListener('pointerdown', (ev) => ev.stopPropagation()); box.append(el);
+  const shot = () => {
+    busy = true; _gtskGauge(at, (d, slate) => {
+      const res = gardenSkimThrowScore(d, false, gardenRand(gardenHash('skimduel|' + r.seed + '|' + gpbMe() + '|' + got.length))), end = () => { if (end.did || !el.isConnected) return; end.did = true; busy = false; got.push(res.skips); last = `${res.skips} ${res.skips === 1 ? 'skip' : 'skips'}${res.gold ? ', and it curved beautifully' : ''}.`; r.say(sum() + ',' + got.length); if (got.length >= 3) finish(); }; void slate;
+      if (!gartActRun('skim', { key: 'water:skim', act: 'skim', name: 'still water', x: at.x, y: at.y, stand: null, deg: at.deg, src: 'water', skips: res.skips, onSkips: end })) end(); setTimeout(end, 6000);
+    });
+  };
+  const finish = () => { over = true; gpbDone(r, 'skim', sum(), Math.min(1, Math.max(...got) / 9), (L) => { clearInterval(tm); line.textContent = L.length > 1 ? gpbTable(L) : `${got.join(' and ')}: ${sum()} skips in all.`; row.textContent = ''; btn('Again', true, () => { stop(); const q2 = withStart('skim'); if (q2) _gtskDuel(q2, at); }); btn('Done', false, stop); }); };
+  const tm = setInterval(() => {
+    if (!el.isConnected || !_gw.on) { stop(); return; } const t = r.time(); if (t != null) begin.hidden = true; if (Math.hypot(_gw.px - x0, _gw.py - y0) > 2.6) { stop(); return; }
+    const theirs = r.others().filter(p => p.live).map(p => `${p.name} ${p.live.split(',')[0]} after ${p.live.split(',')[1]}`).join(', '); line.textContent = t == null ? r.words() || 'You can begin.' : t < 0 ? `Together in ${Math.ceil(-t)}.` : over ? `${last} You have ${sum()}. ${theirs ? theirs + ' of 3.' : ''}` : `${last} ${got.length ? `You ${sum()} after ${got.length}` : 'Three throws each'}${theirs ? ', ' + theirs : ''}.`.trim();
+    if (t >= 0 && t != null && !over && !busy && !_gtsk.el && !(_ga.cur && _ga.cur.id === 'skim')) shot(); else if (busy && !_gtsk.el && !_gtskDuel.thrown && performance.now() - _gtskDuel.at > 1500) busy = false;   // (the bar was put away with Esc: it comes back)
+  }, 200);
+}
 GT_RUN.league = (spot) => { _gtskGauge(spot); return true; };
 /** The throw: a marker runs along the bar; press as it crosses the middle. */
-function _gtskGauge(spot) {
-  _gtskGaugeEnd();
+/** thrown(d, slate): what happens with it, when it is not for the league. */
+function _gtskGauge(spot, thrown) {
+  _gtskGaugeEnd(); _gtskDuel.at = performance.now(); _gtskDuel.thrown = false;
   const box = typeof _gw !== 'undefined' && _gw.box; if (!box) return;
-  const slate = (() => { try { return (gardenWallet().items || {})['sh:slate'] > 0; } catch (e) { return false; } })();
+  const slate = !thrown && (() => { try { return (gardenWallet().items || {})['sh:slate'] > 0; } catch (e) { return false; } })();
   const el = document.createElement('div'); el.className = 'gtsk-gauge'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'League throw');
-  el.innerHTML = `<p class="gtsk-t">League throw${slate ? ' <small>with a thin slate</small>' : ''}</p><div class="gtsk-bar" aria-hidden="true"><i class="gtsk-zone"></i><i class="gtsk-gold"></i><i class="gtsk-mark"></i></div><p class="gtsk-h">Click or <kbd>Space</kbd> as it crosses the middle. <kbd>Esc</kbd> to stop.</p>`;
+  el.innerHTML = `<p class="gtsk-t">${thrown ? 'Your throw' : 'League throw'}${slate ? ' <small>with a thin slate</small>' : ''}</p><div class="gtsk-bar" aria-hidden="true"><i class="gtsk-zone"></i><i class="gtsk-gold"></i><i class="gtsk-mark"></i></div><p class="gtsk-h">Click or <kbd>Space</kbd> as it crosses the middle. <kbd>Esc</kbd> to stop.</p>`;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'gtsk-go'; b.textContent = 'Throw!'; el.appendChild(b);
   box.appendChild(el); box.classList.add('gt-quick-on'); _gtsk.el = el;
   const mark = el.querySelector('.gtsk-mark'), t0 = performance.now(), motion = typeof gardenMotionOn !== 'function' || gardenMotionOn(), sweep = GT_SKIM.sweepMs * (motion ? 1 : 1.8);
@@ -61,7 +83,7 @@ function _gtskGauge(spot) {
   const go = (ev) => {
     if (ev && ev.type === 'keydown') { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); _gtskGaugeEnd(); return; } if (!(ev.key === 'e' || ev.key === 'E' || ev.key === ' ')) return; }
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-    const d = Math.abs(pos - .5); _gtskGaugeEnd(); _gtskThrow(spot, d, slate);
+    const d = Math.abs(pos - .5); _gtskGaugeEnd(); _gtskDuel.thrown = true; if (thrown) thrown(d, slate); else _gtskThrow(spot, d, slate);
   };
   b.addEventListener('click', go); el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
   document.addEventListener('keydown', go, true);
@@ -127,4 +149,4 @@ function gardenSkimBoardOpen() {
     el.appendChild(gpEl('p', 'gtsk-foot', (above ? `Next to beat: ${gardenShoreFolkName(above.who)}, with ${above.score}.` : 'You are champion this month. Pip says he wants a rematch.') + ` ${left ? left + ' throw' + (left === 1 ? '' : 's') + ' left today.' : 'No throws left today: tomorrow.'}${me.b ? ' Your best: ' + me.b + '.' : ''}`));
   });
 }
-if (typeof gardenPlayAdd === 'function') gardenPlayAdd({ id: 'tide-skim', name: 'The skimming league', icon: 'waves', group: 'games', blurb: 'Three league throws a day at any still water. Climb the board past the villagers to Pip, the champion.', status: () => { try { const a = _gtskAbove(), l = _gtskLeft(); return a ? `Next: ${gardenShoreFolkName(a.who)} · ${l} left today` : 'Champion this month'; } catch (e) { return ''; } }, open: () => gardenSkimBoardOpen() });
+if (typeof gardenPlayAdd === 'function') gardenPlayAdd({ id: 'tide-skim', name: 'The skimming league', icon: 'waves', group: 'games', blurb: 'Three league throws a day at any still water, and as many as you like against a friend. Climb the board past the villagers to Pip, the champion.', status: () => { try { const a = _gtskAbove(), l = _gtskLeft(); return a ? `Next: ${gardenShoreFolkName(a.who)} · ${l} left today` : 'Champion this month'; } catch (e) { return ''; } }, open: () => gardenSkimBoardOpen() });

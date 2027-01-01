@@ -20,13 +20,6 @@ class BKit extends Kit {
   }
   /** Everything inside fn is cut from this cloth. */
   wear(o, fn) { const s = [this.tex, this.pat, this.c2]; if (o.tex != null) this.tex = o.tex; if (o.pat != null) this.pat = o.pat; if (o.c2) this.c2 = o.c2; fn(this); [this.tex, this.pat, this.c2] = s; return this; }
-  /** A surface through rows of points; wrap joins the last column to the first (which must be given twice). cen(j) = the axis the outside faces away from. */
-  grid(rows, c, o) {
-    o = o || {}; const h = rows.length, w = rows[0].length, P = [], N = [], I = [], wrap = o.wrap, cen = o.cen; let sg = 0; for (const r of rows) for (const p of r) P.push(p[0], p[1], p[2]);
-    const at = (j, i) => rows[clamp(j, 0, h - 1)][wrap ? (i < 0 ? w - 1 + i : i > w - 1 ? i - w + 1 : i) : clamp(i, 0, w - 1)];
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = at(j, i - 1), b = at(j, i + 1), d = at(j - 1, i), e = at(j + 1, i), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = e[0] - d[0], vy = e[1] - d[1], vz = e[2] - d[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z); if (l < 1e-12) { x = 0; y = j ? 1 : -1; z = 0; if (cen) { const q = cen(j, i), p = rows[j][i]; x = p[0] - q[0]; y = p[1] - q[1]; z = p[2] - q[2]; const m = Math.hypot(x, y, z) || 1; x /= m; y /= m; z /= m; } N.push(x, y, z, 0); continue; } x /= l; y /= l; z /= l; if (cen) { const q = cen(j, i), p = rows[j][i]; sg += x * (p[0] - q[0]) + y * (p[1] - q[1]) + z * (p[2] - q[2]); } N.push(x, y, z, 1); }
-    const M = []; for (let i = 0; i < N.length; i += 4) { const f = N[i + 3] && sg < 0 ? -1 : 1; M.push(N[i] * f, N[i + 1] * f, N[i + 2] * f); } for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); } return this.raw(P, M, I, c, o);
-  }
   /** THE CARVED FORM: soft rings up an axis. rings: [y, half width, half depth, z centre, x centre]. o: seg, sub, arc [from, to] (0 = front, toward +x), sq (boxy > 1),
    *  def(p, angle, y, row) bends each corner, cells (pattern size), vo. */
   loft(rings, c, o) {
