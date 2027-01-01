@@ -17,6 +17,8 @@
   /* (a plant of a colour of its own is named by its recipe, 31-flora.js: this side has to learn it too) */
   const greenBack = (L) => L && L.map(([id, m, v, t]) => { const i = id.indexOf('~'); if (i > 0) V.flora(id.slice(0, i), JSON.parse(id.slice(i + 1))); return [id, new THREE.Matrix4().fromArray(m), v, t]; });
   V.cutters = {}; const plainly = (o, deep) => o == null || typeof o !== 'object' ? typeof o !== 'function' && typeof o !== 'symbol' : deep > 6 ? false : Array.isArray(o) ? o.length < 200 && o.every(q => plainly(q, deep + 1)) : Object.getPrototypeOf(o) === Object.prototype && Object.keys(o).length < 60 && Object.values(o).every(q => plainly(q, deep + 1));
+  /* (more: how many may wait in a helper's line beyond two. V.cutLine: what lies nearer than the nearest house still due may fill the line, what lies farther leaves the last places to the houses; else a street full of lanterns kept both lines full and the houses beside you stood plain) */
+  V.cutLine = (d) => (V.cityDue && d > V.cityDue() ? 0 : 2);
   V.cutAsk = (what, key, m, more) => { const H = V.helpers && V.helpers.cut; if (!H || H.over || !H.room(more || 0)) return null; if (!plainly(m, 0)) return false; return H.ask({ ...m, job: 'cut', what, k: what + ':' + key }); };
   V.cutCame = (key, by) => { const r = V.baked('cut:' + key); if (!r) return by.over ? null : undefined; if (r.dead) return null; { const { dry, cast } = r.g; r.g = V.geoBack(r.g); if (dry != null) r.g.userData.dry = dry; if (cast != null) r.g.userData.cast = cast; } r.green = greenBack(r.green); return r; };
   /** Something all of them have to know from now on: V.told[what](m). */

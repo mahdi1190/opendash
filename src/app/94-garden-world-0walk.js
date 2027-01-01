@@ -1077,6 +1077,11 @@ function gardenWalkToPoint(pt, then, o) {
   _gwEnsureLoop();
   return true;
 }
+/** Under the cover, before the garden is seen: a few ways are looked for and thrown away. The first one ever asked costs the page thirty thousandths of a second (all it runs through is met for the first time), and that was your first click. */
+function gardenWayLearn() {
+  if (_gw.boat || window.GardenNative && GardenNative.inRoom()) return;
+  for (const [dx, dy] of [[14, 9], [-15, 8], [-9, -14], [12, -12]]) { const t = _gwNearestFreePt(_gw.px + dx, _gw.py + dy, 3); if (!t) continue; if (typeof gardenWayAcross === 'function') gardenWayAcross(t.x, t.y, _m6.pl); /* (which places hang together, over every floor) */ _gwRoute({ x: _gw.px, y: _gw.py }, t); }
+}
 function gardenWorldFace(cell) { if (!cell) return; _gwFacePt({ x: cell.x + 0.5, y: cell.y + 0.5 }); }
 function _gwFacePt(pt) { const dx = pt.x - (pt.x >= GARDEN_ROOM_X && _grm.me ? gardenRoomMeCell().x : _gw.px); if (Math.abs(dx) > 0.05) _gw.face = dx > 0 ? 1 : -1; _gwBody(); }
 /** Where on the stage (in cells, fractions allowed) a pointer event is. */
