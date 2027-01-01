@@ -72,6 +72,9 @@ const GARDEN_HELD = Object.freeze([
   // (4.12) won, never bought: won is the prize's id (94-garden-win-2prizes.js)
   _gsHeld('hd-sparkler', 'The last sparkler', {}, 'Won at the strength tester', { won: 'last-sparkler', open: () => false, art: 'sparkler', c: '#ffd36a', c2: '#fff3cf' }),
   _gsHeld('hd-cloud', 'A small private cloud', {}, 'Won at the boats, two of you', { won: 'private-cloud', open: () => false, art: 'cloud', c: '#aab2bd', c2: '#7fa9c4' }),
+  _gsHeld('hd-toffee', 'Toffee apple, one bite gone', {}, 'Won at the hoops', { won: 'toffee-apple', open: () => false, art: 'toffee', c: '#b3261f', c2: '#e0c79a' }),
+  _gsHeld('hd-duckrod', 'The duck you hooked', {}, 'Won at the duck stall', { won: 'hooked-duck', open: () => false, art: 'duckrod', c: '#f2c43c', c2: '#c99a5a' }),
+  _gsHeld('hd-popcorn', 'Popcorn that is not finished', {}, 'Won at the popcorn, two of you', { won: 'hot-popcorn', open: () => false, art: 'popcorn', c: '#c0352b', c2: '#fbf3da' }),
 ]);
 const _GS_LOOK = new Map(GARDEN_ROD_SKINS.concat(GARDEN_NET_SKINS, GARDEN_HELD).map(r => [r.id, r]));
 const _GS_PREF = Object.freeze({ rod: 'lkRod', net: 'lkNet', held: 'lkHeld' });
