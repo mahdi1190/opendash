@@ -13,6 +13,8 @@ export const PATHS = [
   { id: 'meadow-steps', tier: 'trail', w: 1.5, line: [[349.4, 110], [347.6, 107.6], [346.5, 105], [346.2, 103.7]] },
   
   { id: 'pine-stair', tier: 'trail', w: 1.4, line: [[314, 52], [313, 49.4], [310.4, 47.6]], steps: 1 },
+  // the common between the hill village and the lake line: in from the village road, from the stop and from the cliff walk
+  { id: 'common-west', tier: 'trail', w: 1.6, line: [[230.2, 133.6], [232.8, 133.6]] }, { id: 'common-east', tier: 'trail', w: 1.6, line: [[264.2, 130.2], [260.6, 131.4]] }, { id: 'common-south', tier: 'trail', w: 1.5, line: [[253.4, 141.7], [253.4, 139.8]] },
   { id: 'picnic-turn', tier: 'trail', w: 1.4, line: [[262.4, 111], [260, 112], [258.4, 113.6]] }];
 
 const bay = (id, name, poly) => ({ id, name, poly, floor: 'gravel', border: 0 });
@@ -27,7 +29,9 @@ export const PLACES = [
   { id: 'steam-terrace', name: 'The Boil', poly: [[327.7, 77.2], [329.4, 75.9], [332.6, 75.8], [334.2, 77.6], [334.2, 81.2], [333, 82.8], [329.6, 82.8], [328, 81.4]], floor: 'flags', border: .3 },
   { id: 'temple-lawn', name: 'The Lawn of Minor Doubts', poly: [[292.8, 73.4], [299.6, 73.4], [299.6, 79], [292.8, 79]], floor: 'lawn', border: 0 },
   { id: 'bathing-meadow', name: 'The Bathing Meadow', poly: [[339, 107.6], [347.6, 103.9], [352, 100], [355.2, 101.4], [353.4, 104.4], [346, 109.6], [339.6, 112]], floor: 'lawn', border: 0 },
-  { id: 'picnic-lawn', name: 'The Long Lunch', poly: [[254.4, 112.4], [259.6, 112.4], [260.8, 114.4], [260.6, 118.4], [254.8, 118.2]], floor: 'lawn', border: 0 }];
+  { id: 'picnic-lawn', name: 'The Long Lunch', poly: [[254.4, 112.4], [259.6, 112.4], [260.8, 114.4], [260.6, 118.4], [254.8, 118.2]], floor: 'lawn', border: 0 },
+  // open and level on purpose: the travelling fair stands here (assets/garden/vale-fair.json), and on every other day there are games at its village end and the view over its edge
+  { id: 'halfway-common', name: 'Halfway Common', poly: [[232.4, 129.4], [238, 128.9], [250, 128.7], [260.4, 129], [261, 132], [260.8, 140], [248, 140.3], [240.4, 140], [239.6, 138.4], [232.6, 137.4]], floor: 'lawn', border: 0 }];
 
 export const MARKS = [
   ['boathouse', 'lake-boathouse', 270.2, 74.2, 90, 'Oars & Remorse', [5, 4]],
@@ -60,6 +64,8 @@ export const TREES = [
   ['tree-acer', 328.4, 72.6, 1.1], ['tree-acer', 334.6, 73.6, .9], ['tree-birch', 338.9, 77.4, 1.1], ['tree-birch', 326.1, 83.8, .8], ['tree-pine', 331.4, 71.8, .8],
   // the long lunch, under limes
   ...row('tree-lime', [255.6, 113.6], [255.6, 117.4], 2, .95), ['tree-lime', 259.6, 117.6, .85],
+  // Halfway Common: limes along its back, a pair where each road comes in, and never one on the grass
+  ...row('tree-lime', [248.4, 143.6], [260.4, 143.6], 4, 1.05), ['tree-oak', 231.9, 139.6, 1.1], ['tree-lime', 231.9, 127.6, .9], ['tree-oak', 262.2, 127.4, .9], ['tree-birch', 262.4, 134.6, .85], ['tree-birch', 262.6, 136, 1],
   // the wide meadow over the river: one group of oaks, and room
   ['tree-oak', 345.6, 125.6, 1.45], ['tree-oak', 349.2, 127.4, 1.1], ['tree-oak', 347, 129.4, .85], ['tree-thorn', 341.4, 130, .9]];
 
@@ -84,6 +90,8 @@ export const THINGS = [
   ['pier-2', 346.2, 102.3, 180], ['beach-hut', 342.4, 109.6, 160, null, 'Changed'], ['beach-hut', 344.4, 108.8, 158, null, 'Changed Utterly'],  ['deckchair', 342.2, 106.9, 160], ['deckchair', 343.4, 106.5, 160], ['picnic-blanket', 350.6, 104.2, 60], ['lifebuoy-post', 344.6, 104.9, 180], ['pedalo', 343, 102.6, 160], ['pedalo', 341.2, 103.3, 160],
   // the angler, who has not had a bite since the spring of some year or other
   ['old-angler', 353.5, 69.3, 45], ['fish-crates', 349.4, 63.2, 30], ['log-pile', 350.6, 62.4, 30],
+  // Halfway Common: the games at the village end, two benches for the view over the edge, one bench to watch from
+  ['maypole', 234.9, 133.6, 0, 'common-maypole'], ['quoits', 234.6, 136.2, 90], ['bench-double', 234.6, 131.2, 90], ['long-bench', 243, 129.3, 180], ['long-bench', 253, 129.1, 180],
   // the long lunch
   ['picnic-blanket', 257.4, 114.4, 20], ['tavern-table', 257.6, 116.4, 0], ['hammock', 255.6, 115.5, 90]];
 

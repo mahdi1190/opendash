@@ -111,6 +111,8 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
     if (typeof _plStoneAt === 'function' && _plStoneAt(qx, qy)) return 'on paving';
     try { if (typeof gardenAreaOpenAt === 'function' && !gardenAreaOpenAt(Math.floor(qx), Math.floor(qy))) return 'on closed land'; } catch (e) { /* open */ }
   }
+  // level ground: a tent does not stand half down a bank (the corners, the middle and where one stands before it, within half a step of each other)
+  { const V = window.Vale3D; let lo = 1e9, hi = -1e9; for (const [u, v] of [[-hw, -h], [hw, -h], [0, -h / 2], [-hw, 0.6], [hw, 0.6]]) { const g = V && V.height ? V.height(x + u, y + v) : NaN; if (Number.isFinite(g)) { lo = Math.min(lo, g); hi = Math.max(hi, g); } } if (hi - lo > 0.6) return 'on a slope'; }
   for (const t of ctx.things) if (gardenKindBoxesMeet(x, y, w, h, t.x, t.y, t.w || 1, t.h || 1)) return 'on ' + t.id;
   // what stops the feet (a painted thing, a trunk, a wall), the fair's own pieces apart
   try {
@@ -126,6 +128,7 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   if (GARDEN_WORLD.v >= 6 || typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) for (const t of ctx.trunks) if (t.y > y && t.y < y + 4.4 && Math.abs(t.x - x) < hw * 0.5 + 0.45) return 'behind a tree';
   // (a tall piece, the bell's tower or the carousel's canopy, stands up into the crown of a tree just beside it: its scale was drawn over the leaves)
   if (rise >= 4) for (const t of ctx.trunks) if (Math.abs(t.y - y) <= 1.2 && Math.abs(t.x - x) < hw + 1.2) return 'against a tree';
+  for (const q of rows) for (const sp of gardenKindSpots({ kind: q.kind, x: q.x, y: q.y, w: q.w })) if (Math.abs(sp.stand.x - x) < hw + 0.2 && sp.stand.y > y - h - 0.2 && sp.stand.y < y + 0.25) return 'where one stands for the ' + q.id;
   for (const sp of gardenKindSpots({ kind, x, y, w })) {
     if (typeof _gwFree === 'function' && !_gwFree(sp.stand.x, sp.stand.y)) return 'its standing spot is shut in';
     try { if (typeof gardenReachableFromArrival === 'function' && !gardenReachableFromArrival(Math.floor(sp.stand.x), Math.floor(sp.stand.y))) return 'its standing spot cannot be reached'; } catch (e) { /* no map */ }
@@ -159,7 +162,8 @@ function _gfaPlanCtx() {
     try { if (typeof gardenAreaOpenAt === 'function' && !gardenAreaOpenAt(x, y)) return false; } catch (e) { /* open */ }
     return true;
   };
-  return { kinds: GARDEN_KINDS, grounds, route, cellOpen, cols: GARDEN_WORLD.cols, rows: GARDEN_WORLD.rows, fault: (k, x, y, w, h, rows) => gardenFairFault(k, x, y, w, h, rows, c) || (extra[k] ? extra[k](x, y) : ''), debug: c };
+  const climb = (x0, y0, x1, y1) => { const V = window.Vale3D, d = V && V.height ? Math.abs(V.height(x0, y0) - V.height(x1, y1)) : 0; return Number.isFinite(d) ? d : 0; };
+  return { kinds: GARDEN_KINDS, grounds, route, cellOpen, climb, cols: GARDEN_WORLD.cols, rows: GARDEN_WORLD.rows, fault: (k, x, y, w, h, rows) => gardenFairFault(k, x, y, w, h, rows, c) || (extra[k] ? extra[k](x, y) : ''), debug: c };
 }
 /** Is the ground known as it really is: the walker's grid, and in the 3D world every tree and bush as thick as it has grown (a plan made before that stood a stall in a hedge). */
 function _gfaGroundKnown() {

@@ -260,7 +260,7 @@ function* _faPlanOnce(ctx, pack, spiral, base) {
     }
     // (step 2) a piece that may stand off the grounds: after them, the open ground round the fair, nearest first (the middle of what step
     // 1 placed, else of the grounds, else the landing's walk), out to FAIR_YARD_R cells; each place still passes the same fault rule
-    if (P.spiral) { const mid = _faMiddle(rows, grounds, ctx.route); if (mid) for (const q of _faSpiral(P.far ? FAIR_YARD_FAR : FAIR_YARD_R)) if (!P.far || q[2] > FAIR_YARD_R) cands.push({ x: r2(Math.round(mid.x * 2) / 2 + q[0]), y: r2(Math.round(mid.y * 2) / 2 + q[1]), s: 1000 + q[2] }); }
+    if (P.spiral) { const mid = _faMiddle(rows, grounds, ctx.route); if (mid) for (const q of _faSpiral(P.far ? FAIR_YARD_FAR : FAIR_YARD_R)) if (!P.far || q[2] > FAIR_YARD_R) { const x = r2(Math.round(mid.x * 2) / 2 + q[0]), y = r2(Math.round(mid.y * 2) / 2 + q[1]); if (P.far || !ctx.climb || ctx.climb(mid.x, mid.y, x, y) < 2) cands.push({ x, y, s: 1000 + q[2] }); } }   // (near is near on foot: never down the cliff the fair looks over)
     if (rest) {
       const own = grounds.filter(g => !Array.isArray(g.pieces) || !g.pieces.length || g.pieces.includes(P.id)).map(g => ({ x: g.x, y: g.y - g.h / 2 })), mids = own.length ? own : [_faMiddle(rows, grounds, ctx.route)].filter(Boolean), had = new Set();
       for (const mid of mids) for (const q of _faSpiral(FAIR_YARD_FAR)) { const x = r2(Math.round(mid.x * 2) / 2 + q[0]), y = r2(Math.round(mid.y * 2) / 2 + q[1]), key = x + ',' + y; if (had.has(key)) continue; had.add(key); cands.push({ x, y, s: 1000 + q[2] }); }
