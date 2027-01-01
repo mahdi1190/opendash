@@ -90,7 +90,7 @@ roomGame({
     function tell() { G.said = G.t; two.say([G.r, G.k, Math.round(G.kt * 100), Math.round(Math.min(1, G.frame) * 1000), Math.round(Math.max(0, G.wait) * 100), G.done ? 1 : 0].join('_')); }
     function hear(what, a, b) {
       if (what === 'set') { lay(a); count(); if (a[0] === 'b') G.mood = -1; return; } if (what !== 'say' || two.lead) return; const L = String(a).split('_').map(Number); if (L.length !== 6 || !L.every(Number.isFinite)) return; const [r, k, kt, fr, wait, done] = L;
-      if (r > G.r && r < 4 && !G.done) { start(r); return; } if (r !== G.r || G.done || done) return; if (Math.abs(wait / 100 - G.wait) > .3) G.wait = wait / 100; if (live()) { if (fr / 1000 > G.frame + .04) G.frame = fr / 1000; return; }
+      if (r < 4 && (r > G.r + 1 || r > G.r && !G.done)) { start(r); return; } if (r !== G.r || G.done || done) return; if (Math.abs(wait / 100 - G.wait) > .3) G.wait = wait / 100; if (live()) { if (fr / 1000 > G.frame + .04) G.frame = fr / 1000; return; }
       if (k > G.k || k === G.k && kt / 100 > G.kt + .3) { for (let i = 0; i < Math.min(k, pic().F.length); i++) if (!G.on[i]) { G.on[i] = .02; G.V[i] = G.plan[i] && i !== G.late ? G.plan[i] : 0; } G.k = Math.min(k, pic().F.length); G.kt = kt / 100; } if (fr / 1000 > G.frame + .04) G.frame = fr / 1000;
     }
     const title = () => { say('“' + pic().name + '”', 800, 330, { size: 56, life: 2 }); if (G.r === 2) ctx.after(1.2, () => { sfx.knock(.5, 1200); say('One candle', 800, 420, { size: 36, c: '#ffd9a0' }); }); if (G.r === 3) ctx.after(1.4, () => say('She got it right. So...', 1204, 120, { size: 38, c: '#ffd9a0', life: 2.4 })); };
