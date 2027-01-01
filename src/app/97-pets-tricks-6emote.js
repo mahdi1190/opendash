@@ -166,7 +166,7 @@ function _peKey(ev) {
   const w = _pe.wheel; if (!w || !w.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
   if (/^[1-8]$/.test(ev.key)) { const b = w.querySelectorAll('.pew-usual .pew-b')[Number(ev.key) - 1]; if (b) b.click(); return true; }
   if (!/^Arrow/.test(ev.key) || !w.contains(document.activeElement)) return false;
-  const all = [...w.querySelectorAll('.pew-b')], at = all.indexOf(document.activeElement); if (at < 0) return false;
+  const all = [...w.querySelectorAll('.pew-b,.pew-t')], at = all.indexOf(document.activeElement); if (at < 0) return false;
   if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { all[(at + (ev.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length].focus(); return true; }
   const r = all[at].getBoundingClientRect(), dn = ev.key === 'ArrowDown', cx = r.left + r.width / 2; let best = null, bs = Infinity;
   for (const b of all) { const q = b.getBoundingClientRect(), dy = dn ? q.top - r.top : r.top - q.top; if (dy < 8) continue; const sc = dy * 4 + Math.abs(q.left + q.width / 2 - cx); if (sc < bs) { bs = sc; best = b; } }
@@ -178,16 +178,16 @@ function gartEmoteWheel(force) {
   const box = _gw && _gw.box; if (!box) return;
   const origin = _pe.wheel ? _pe.wheel._peOrigin : document.activeElement;
   if (_pe.wheel) _peWheelClose(false);
-  const w = _ptEl('div', 'pew'); w.setAttribute('role', 'menu'); w.setAttribute('aria-label', 'Moves');
+  const w = _ptEl('div', 'pew vf-enamel'); w.setAttribute('role', 'menu'); w.setAttribute('aria-label', 'Moves'); w.style.setProperty('--fu', faceUnit(box.clientWidth, box.clientHeight).toFixed(2) + 'px');
   w._peOrigin = origin;
-  let i = -1; const usual = _peUsual(), pal = typeof gardenBothNear === 'function' ? gardenBothNear()[0] : null; for (const [group, all] of [['Your usual', usual], ...(pal ? [['With ' + (pal.n || 'your friend'), Object.keys(GARDEN_BOTH).map(k => 'two:' + k)]] : []), ...Object.entries(_PE_TRAY)]) { const top = all === usual, ids = all.filter(id => _peWheelRow(id)); if (!ids.length) continue; const G = _ptEl('div', 'pew-g' + (top ? ' pew-usual' : group.startsWith('With ') ? ' pew-two' : '')), H = _ptEl('span', 'pew-h'); H.textContent = group; G.appendChild(H); w.appendChild(G); ids.forEach((id, k) => { i++;
+  const usual = _peUsual(), pal = typeof gardenBothNear === 'function' ? gardenBothNear()[0] : null, me = _faceKey(profileGet().avatar), groups = [...(pal ? [['With ' + (pal.n || 'your friend'), Object.keys(GARDEN_BOTH).map(k => 'two:' + k)]] : []), ...Object.entries(_PE_TRAY)].map(([n, all]) => [n, all.filter(id => _peWheelRow(id))]).filter(g => g[1].length);
+  const board = (ids, top) => { const G = _ptEl('div', 'pew-g' + (top ? ' pew-usual' : '')); ids.forEach((id, k) => {
     const e = _peWheelRow(id), own = e.act || gartEmoteOwned(id);
     const want = own ? '' : e.how.won ? e.how.say : e.how.craft ? (e.how.say || 'made at the crafting bench') : e.how.treats ? `${e.how.treats} treats` : e.how.coins ? `${e.how.coins} coins` : '';
-    const b = _ptEl('button', 'pew-b' + (own ? '' : ' is-locked')); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-tip', want ? `${e.name}: ${want}` : e.name); b.setAttribute('aria-label', want ? `${e.name}: ${want}` : e.name);
-    b.style.setProperty('--i', i);
-    // its own picture and its name, always; a locked one is dimmed, with what it wants underneath
-    b.innerHTML = `${icon(e.icon)}<span class="pew-n">${esc(e.name)}</span>${top ? `<kbd>${k + 1}</kbd>` : ''}`;
-    if (!own) { const cost = e.how.treats ? ['treats', e.how.treats] : e.how.coins ? ['coins', e.how.coins] : null; if (cost) b.appendChild(_ptCostIcon(cost[0], cost[1], 13)); else if (e.how.craft) { const k = _ptEl('span', 'ptl-cost'); k.innerHTML = icon('hammer', 'i-xs'); b.appendChild(k); } }
+    const b = _ptEl('button', 'pew-b' + (own ? '' : ' is-locked')); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('aria-label', want ? `${e.name}: ${want}` : e.name); if (want) b.setAttribute('data-tip', `${e.name}: ${want}`);
+    // you, doing it; what you cannot do yet is a shape, with what it asks
+    b.appendChild(facePic(e.two ? '' : 'pose:' + id + '.' + me, () => icon(e.icon), !own)); b.appendChild(faceEl('span', 'pew-n', e.name)); if (top) b.appendChild(faceEl('kbd', 'vf-key', String(k + 1)));
+    if (!own) { const c = e.how.treats ? ['treats', e.how.treats] : e.how.coins ? ['coins', e.how.coins] : null; if (c) b.appendChild(_ptCostIcon(c[0], c[1], 13)); else if (e.how.craft) { const h = _ptEl('span', 'ptl-cost'); h.innerHTML = icon('hammer', 'i-xs'); b.appendChild(h); } }
     b.onclick = () => {
       if (!own) {
         if (e.how.say) { gartEmoteWheel(); try { gardenToast(e.name + ': ' + e.how.say + '.', { icon: e.icon }); } catch (x) { /* fine */ } return; }   // (a move learned in the world, not at the bench: where)
@@ -201,7 +201,10 @@ function gartEmoteWheel(force) {
       if (e.act && typeof gartActRun === 'function') gartActRun(id); else if (id === 'sit') _peSit(); else gartEmoteRun(id);
     };
     G.appendChild(b);
-  }); }
+  }); return G; };
+  const rails = _ptEl('div', 'vs-rails pew-rails'), low = _ptEl('div', 'pew-low'), turn = (n) => { const g = groups.find(q => q[0] === n) || groups[0]; _pe.rail = g[0]; for (const r of rails.children) r.setAttribute('aria-selected', String(r._n === g[0])); low.replaceChildren(board(g[1])); };
+  for (const [n] of groups) { const r = faceEl('button', 'vs-rail vf-hit pew-t', n); r.type = 'button'; r._n = n; r.onclick = () => { gardenSfx('vfbrass'); turn(n); }; rails.appendChild(r); }
+  turn(pal ? groups[0][0] : _pe.rail); const out = faceButton('Close', { plain: true, key: 'Esc', run: () => _peWheelClose(true) }); out.classList.add('pew-x'); w.append(board(usual, true), rails, low, out);
   box.appendChild(w);
   _pe.wheel = w;
   document.addEventListener('pointerdown', _peOutside, true);

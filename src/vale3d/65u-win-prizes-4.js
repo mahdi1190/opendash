@@ -105,7 +105,7 @@ const more = {
   teacup(up) { for (let j = 0; j < 5; j++) alive(kit('wonsteam' + j, k => k.ball(.03, '#f6f4ee', { seg: 9, rows: 7, glow: .2 })), up, (m, s) => { const q = s * .45 + j / 5, u = q % 1; m.position.set(sin(u * 7 + j * 2) * .03, .3 + u * .32, .09 + cos(u * 5 + j) * .02); m.scale.setScalar(still() ? .0001 : max(.0001, sin(u * PI) * (.5 + u * .7))); }); },
   baguette(up) { for (let j = 0; j < 3; j++) alive(kit('wonwarm' + j, k => k.ball(.02, '#f6f4ee', { seg: 8, rows: 6, glow: .2 })), up, (m, s) => { const u = (s * .4 + j / 3) % 1; m.position.set(.06 + sin(u * 6 + j) * .025, .3 + j * .12 + u * .22, .05); m.scale.setScalar(still() ? .0001 : max(.0001, sin(u * PI) * .8)); }); },
 };
-{ const look0 = V.look3; V.look3 = (id) => { const m = look0(id), r = m && typeof gardenLookDef === 'function' && gardenLookDef(id), f = r && more[r.art]; if (f) { const up = new THREE.Group(); m.add(up); f(up, r); } return m; }; }
+for (const n in more) L3[n].more = more[n];   // (42b-carry.js hangs it on whatever shows the thing: the hand, a friend's hand, the shelf)
 
 /* ---------- worn ---------- */
 const RX = .0975, RZ = .114, crown = (k, rs, c, o) => k.loft(rs.map(([y, r, z]) => [y, r * RX, r * RZ, z || 0]), c, Object.assign({ seg: 22, tex: 9, shade: .12, cut: .02 }, o));
