@@ -29,6 +29,10 @@ function _hsTake(R, S, ids) {
 /** With whom a thing would be shared, if you took it now: the words for it, or ''. */
 function _hsWith(S, first) { const t = S.P && S.P.twos.find(q => q.of === first), u = t && _ctuOf(S, first), W = u && _twAtFirst(S, u); return W ? _CTU[t.k].does + ', with ' + _twName(W) : ''; }
 const _hsFirst = (S, n) => { if (!n || !S.P) return ''; if (n.shell) return n.shell === 'window' ? 'w1' : n.shell === 'fire' ? 'f1' : ''; const u = n.p && n.p.u, q = u && S.P.uses.find(o => o.id === 's1-' + u || o.id === 'b1-' + u || o.id === 'k1-' + u); return q ? q.id : ''; };
+/** You stand at the free half of what a friend is at: that first, whatever else lies within reach (the chest at the foot of the bed). */
+function _hsBeside(S) {
+  const M = _grm.me; if (!M || !S.P || S.move || S.carry) return null; for (const t of S.P.twos) { if (Math.hypot(M.x - t.x, (M.y - t.y) * 1.2) > 60 || !_ctuFree(_grm.R, S, t)) continue; const words = _hsWith(S, t.of), p = t.on && S.pieces.find(q => q.u === t.on); if (!words) continue; if (p) return { p, words, x: p.x, y: p.y - 90 }; if (!t.on && /^[wf]/.test(t.of)) return { shell: t.of[0] === 'w' ? 'window' : 'fire', words, x: t.x, y: t.y - 130 }; } return null;
+}
 /* eslint-disable no-func-assign */
 Promise.resolve().then(function houseForTwo() {
   if (typeof HOUSE_PLAY === 'undefined' || typeof _twPress !== 'function') return; const P0 = HOUSE_PLAY, begin0 = P0.begin, key0 = P0.key, esc0 = P0.esc, tap0 = P0.tap, frame0 = P0.frame;
@@ -43,7 +47,7 @@ Promise.resolve().then(function houseForTwo() {
     if (S.use) { const u = _ctuOf(S, S.use), me = _ctuSlot(); for (const Q of _grm.m.values()) if (!Q.off && Q.use === S.use && Q.w < me) { _ctuEnd(R, S); _grmSay('You were both going to sit there. They were quicker.'); break; } void u; }
     try { _twHud(R, S); } catch (e) { if (!_tw.bad) { _tw.bad = 1; console.error('[two]', e); } }
   };
-  { const f = _hsNearest; _hsNearest = function (S) { if (S.use) { const M = _grm.me, u = _ctuOf(S, S.use), w = u && _CTU[u.k]; return M && w ? { up: 1, words: w.up, x: M.x, y: M.y - 110 } : null; } const n = f(S), w = n && _hsWith(S, _hsFirst(S, n)); if (w) n.words = w; return n; }; }
+  { const f = _hsNearest; _hsNearest = function (S) { if (S.use) { const M = _grm.me, u = _ctuOf(S, S.use), w = u && _CTU[u.k]; return M && w ? { up: 1, words: w.up, x: M.x, y: M.y - 110 } : null; } const b = _hsBeside(S); if (b) return b; const n = f(S), w = n && _hsWith(S, _hsFirst(S, n)); if (w) n.words = w; return n; }; }
   { const f = _hsUse; _hsUse = function (R, S, p) { const id = _hsFirst(S, { p }); if (!id) return f(R, S, p); const two = id.replace(/^(.)1/, '$12'), u = _ctuOf(S, id), held = !_ctuFree(R, S, u); if (!held) { if (u.k !== 'lie' || !coLinked()) f(R, S, p); else if (!gpVisiting() && _hsGive('house.nap', { 'mat:timber': 1 })) _grmSay('You lie down, and something is under the pillow: a good piece of timber.', 6000); } return _hsTake(R, S, [id, two]); }; }
   { const f = _hsShellUse; _hsShellUse = function (R, S, what) { const id = what === 'window' ? 'w1' : what === 'fire' ? 'f1' : '', u = id && _ctuOf(S, id); if (!u) return f(R, S, what); if (_ctuFree(R, S, u)) f(R, S, what); return _hsTake(R, S, [id, id[0] + '2']); }; }
 });
