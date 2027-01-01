@@ -89,7 +89,7 @@ When a friend is in the garden the start card offers them first. Two ways, and t
   A row may add `so(G)`: the score as it would be now, `G` being what `make` returns as `dbg`. Without it `G.score` or `G.sum` is taken; with none of them the corner shows no number.
 - **Both pairs of hands on one bench**: `both: true` in the row, and a game that uses `ctx.two` (null when it is not shared). `-0both.js` has the whole list. Each page runs the game; you tell what a hand has done, and the lead says what the bench does by itself.
 
-What made the first four (`knots`, `the-forger`, `mind-your-ps`, `all-the-pieces`) work:
+What made the first seven (`knots`, `the-forger`, `mind-your-ps`, `all-the-pieces`, `tubes`, `three-witnesses`, `by-the-stem`) work:
 
 1. All luck of a net, page or vase from `two.rng(<its number>)`, started anew for each: then both pages lay out the same.
 2. What was put down is told as it lies (`two.set('p3_7', x, y)`), not what was done. It is read again in `make` and whenever the next net begins: that is late joining, coming back and a lost message in one.
