@@ -9,8 +9,9 @@ const _rgs = { on: null, tries: 0 };
 Promise.resolve().then(() => { const V = window.GardenVale3D; if (!V || !V.frame || Object.isFrozen(V)) return; const paint = V.frame; V.frame = function (t) { const T = _rgs.on; if (T && T.last - T.born > 400) return; return paint.apply(this, arguments); }; });
 const RGS_LINES = [['Well. It was warm in here, at least.', 'The bench has seen worse. Not often.'], ['There is something in it. Deep in it.', 'Not bad for a hand that was only passing.'], ['Good work. You could be left alone with it.', 'That is properly done. Do not tell the others.'], ['Beautiful. I have nothing to teach you but the washing up.', 'I shall pretend I did that one.']];
 
-function gardenRoomGame(id, room) {
-  const row = ROOM_GAMES.get(String(id)), host = typeof _gw !== 'undefined' && _gw.on && _gw.box; if (!row || !host) return false; if (_rgs.on) { if (_rgs.on.row === row) return true; _rgsClose(true); }
+/** r: the round of a friend's that is joined with it (94-garden-zz-rgames-0two.js). */
+function gardenRoomGame(id, room, r) {
+  const row = ROOM_GAMES.get(String(id)), host = typeof _gw !== 'undefined' && _gw.on && _gw.box; if (!row || !host) return false; if (_rgs.on) { if (_rgs.on.row === row) { if (r) _rgtTake(_rgs.on, r); return true; } _rgsClose(true); }
   room = room === undefined ? _grm.on && _grm.R || null : room; try { _gw.keys.clear(); _gw.path = []; _grm.keys.clear(); if (_grm.me) Object.assign(_grm.me, { tx: null, ty: null, go: null }); gardenBubbleClose(); } catch (e) { /* not in the way */ }
   const el = gpEl('div', 'rgs'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', row.name); el.tabIndex = -1;
   el.innerHTML = `<canvas class="rgs-c" aria-hidden="true"></canvas><div class="rgs-bar"><button type="button" class="rgs-b" data-do="mute"></button><button type="button" class="rgs-b" data-do="close" aria-label="Leave" title="Leave (Esc)">${icon('x')}</button></div><div class="rgs-cards"></div><p class="rgs-live" aria-live="polite"></p>`;
@@ -23,13 +24,13 @@ function gardenRoomGame(id, room) {
   // nothing done on the bench is done in the room behind it
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick', 'wheel', 'touchstart', 'touchmove', 'touchend', 'contextmenu']) el.addEventListener(t, (ev) => { ev.stopPropagation(); if (t === 'contextmenu') ev.preventDefault(); }, { passive: t !== 'contextmenu' && t !== 'wheel' });
   el.querySelector('.rgs-bar').addEventListener('click', (ev) => { const b = ev.target.closest('[data-do]'); if (!b) return; if (b.dataset.do === 'close') _rgsClose(); else { gpSet('rg.mute', RGK.muted() ? 0 : 1); RGK.quiet(); _rgsMute(T); el.focus({ preventScroll: true }); } });
-  T.vis = () => { if (document.hidden) _rgsPause(T); }; T.blur = () => { if (T.state === 'play') _rgsPause(T); }; document.addEventListener('visibilitychange', T.vis); window.addEventListener('blur', T.blur); _rgsMute(T); el.focus({ preventScroll: true }); _rgsNew(T); _rgsStart(T); T.last = T.born = performance.now(); T.hands = setInterval(() => { if (T.state === 'play' && T.room && _grm.R === T.room) gardenRoomDo('hold', 4200); }, 4000);   // (whoever is in the room with you sees your hands at it, not somebody asleep on their feet)
+  T.vis = () => { if (document.hidden) _rgsPause(T); }; T.blur = () => { if (T.state === 'play') _rgsPause(T); }; document.addEventListener('visibilitychange', T.vis); window.addEventListener('blur', T.blur); _rgsMute(T); el.focus({ preventScroll: true }); _rgsNew(T); if (r) _rgtTake(T, r); else _rgsStart(T); T.last = T.born = performance.now(); T.hands = setInterval(() => { if (T.state === 'play' && T.room && _grm.R === T.room) gardenRoomDo('hold', 4200); }, 4000);   // (whoever is in the room with you sees your hands at it, not somebody asleep on their feet)
   T.raf = requestAnimationFrame((t) => _rgsLoop(T, t)); requestAnimationFrame(() => el.classList.add('is-on')); return true;
 }
 function _rgsMute(T) { const b = T.el.querySelector('[data-do="mute"]'), m = RGK.muted(); b.innerHTML = icon(m ? 'volume-x' : 'volume-2'); b.title = m ? 'Sound on' : 'Sound off'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(m)); }
 function gardenRoomGameClose() { if (_rgs.on) _rgsClose(); }
 function _rgsClose(now) {
-  const T = _rgs.on; if (!T || T.closing) return; T.closing = true; _rgs.on = null; RGKEYS.fn = null; cancelAnimationFrame(T.raf); clearInterval(T.hands); RGK.quiet(); document.removeEventListener('visibilitychange', T.vis); window.removeEventListener('blur', T.blur); try { if (T.game && T.game.end) T.game.end(); } catch (e) { console.error('[room games] ' + T.row.id, e); }
+  const T = _rgs.on; if (!T || T.closing) return; T.closing = true; _rgtFree(T); _rgs.on = null; RGKEYS.fn = null; cancelAnimationFrame(T.raf); clearInterval(T.hands); RGK.quiet(); document.removeEventListener('visibilitychange', T.vis); window.removeEventListener('blur', T.blur); try { if (T.game && T.game.end) T.game.end(); } catch (e) { console.error('[room games] ' + T.row.id, e); }
   T.el.classList.remove('is-on'); T.el.inert = true; T.bakes.clear(); if (now || RGK.calm()) T.el.remove(); else setTimeout(() => T.el.remove(), 220);
   try { _gw.keys.clear(); _grm.keys.clear(); T.host.focus({ preventScroll: true }); } catch (e) { /* nowhere to go back to */ }
   if (T.said && T.room && _grm.on && _grm.R === T.room) setTimeout(() => { if (_grm.R !== T.room) return; if (T.keeper.id) cityVoice(T.keeper.id, T.said); _grmSay(T.keeper.name + ': “' + T.said + '”', 7000); }, 350);
@@ -37,14 +38,14 @@ function _rgsClose(now) {
 
 /* ---------- a round ---------- */
 function _rgsNew(T) {
-  const row = T.row, day = gardenDay(), daily = gpGet('rg.d.' + row.id) !== day, seed = gardenHash('rg|' + row.id + '|' + (daily ? day : 'p' + Date.now() + (_rgs.tries++))), bits = new RGK.Bits(); try { if (T.game && T.game.end) T.game.end(); } catch (e) { /* it is over */ }
+  const row = T.row, day = gardenDay(), daily = gpGet('rg.d.' + row.id) !== day, seed = gardenHash('rg|' + row.id + '|' + (T.two ? 't' + T.two.seed : daily ? day : 'p' + Date.now() + (_rgs.tries++))), bits = new RGK.Bits(); try { if (T.game && T.game.end) T.game.end(); } catch (e) { /* it is over */ }
   T.daily = daily; T.bits = bits; T.t = 0; T.shake = 0; T.pops = []; T.timers = []; T.over = null; T.held.clear(); T.bakes.clear(); T.cur = '';
   const ctx = T.ctx = {
     W: RGS_W, H: RGS_H, get view() { return T.view; }, get t() { return T.t; }, seed, day, daily, rand: RGK.rng(seed), get calm() { return RGK.calm(); }, get playing() { return T.state === 'play'; }, ptr: T.ptr, held: T.held, bits, sfx: RGK.sfx, keeper: T.keeper.name, best: rgBest(row.id),
     /** The bench jolts: 1 is a good knock. */
     shake: (k) => { if (!RGK.calm()) T.shake = Math.min(2.5, Math.max(T.shake, k == null ? 1 : k)); },
     /** Words that rise from a place and go. o: { c, size, life } */
-    pop: (s, x, y, o) => { T.pops.push(Object.assign({ s, x, y, t: 0, life: 1.3, size: 40, c: '#fff2cf' }, o)); },
+    pop: (s, x, y, o) => { _rgtPop(T, s); T.pops.push(Object.assign({ s, x, y, t: 0, life: 1.3, size: 40, c: '#fff2cf' }, o)); },
     /** Later, in the game's own time (it stops while the game is paused). */
     after: (s, fn) => { T.timers.push({ at: T.t + s, fn }); },
     cursor: (c) => { if (T.cur !== c) { T.cur = c; T.cv.style.cursor = c || ''; } },
@@ -93,6 +94,7 @@ function _rgsLoop(T, now) {
   const g = T.g, s = T.k * T.dpr, a = T.shake > .02 ? T.shake * 7 : 0, sx = a * Math.sin(now * .071), sy = a * Math.cos(now * .093); g.setTransform(1, 0, 0, 1, 0, 0); if (T.sub) g.clearRect(0, 0, T.cv.width, T.cv.height); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.setTransform(s, 0, 0, s, (T.ox + sx * T.k) * T.dpr, (T.oy + sy * T.k) * T.dpr);
   g.save(); try { if (T.game && T.game.draw) T.game.draw(g, RGS_W, RGS_H, T.view); } catch (e) { if (T.bad++ < 3) console.error('[room games] ' + T.row.id, e); } g.restore(); g.setTransform(s, 0, 0, s, T.ox * T.dpr, T.oy * T.dpr); T.bits.draw(g);
   for (const p of T.pops) { const u = p.t / p.life; g.globalAlpha = u > .65 ? (1 - u) / .35 : 1; const z = RGK.ease.back(Math.min(1, p.t * 5)); RGK.text(g, p.s, p.x, p.y - (RGK.calm() ? 0 : 70 * RGK.ease.out(u)), { size: p.size * z, c: p.c, edge: 'rgba(40,18,6,.8)', edgeW: p.size * .22, jig: .6 }); } g.globalAlpha = 1;
+  _rgtFrame(T, g, now, dt);
   if (T.ptr.pad && T.state === 'play') { g.strokeStyle = '#3a2010'; g.lineWidth = 7; g.beginPath(); g.arc(T.ptr.x, T.ptr.y, T.ptr.down ? 13 : 18, 0, RGK.TAU); g.stroke(); g.strokeStyle = '#ffe9b0'; g.lineWidth = 3.5; g.stroke(); }
 }
 
@@ -100,22 +102,24 @@ function _rgsLoop(T, now) {
 function _rgsCard(T, cls, html) { const B = T.el.querySelector('.rgs-cards'); B.innerHTML = ''; if (!html) return null; const c = gpEl('div', 'rgs-card ' + cls); c.innerHTML = html; B.append(c); return c; }
 const _rgsFacts = (T) => { const r = T.row, b = rgBest(r.id), f = _rgFriend(r), L = [`<span><i>${esc(T.keeper.name)}</i><b>${r.keeper.score}</b></span>`]; if (b) L.push(`<span><i>Your best</i><b>${b}</b></span>`); if (f) L.push(`<span><i>${esc(f.who)}, today</i><b>${f.n}</b></span>`); return `<div class="rgs-facts">${L.join('')}</div>`; };
 function _rgsStart(T) {
-  T.state = 'card'; const r = T.row, c = _rgsCard(T, 'is-start', `<small>${T.daily ? 'Today’s round, the same for everybody' : 'Another go'}</small><h2>${esc(r.name)}</h2><p>${esc(r.how)}</p>${_rgsFacts(T)}<button type="button" class="rgs-go">Begin</button>`); T.go = () => { T.go = null; _rgsCard(T); T.state = 'play'; T.el.focus({ preventScroll: true }); RGK.sfx.pop(.6); _rgsCall(T, 'begin'); }; c.querySelector('.rgs-go').onclick = () => T.go && T.go();
+  T.state = 'card'; const r = T.row, q = _rgtStart(T), c = _rgsCard(T, 'is-start', `<small>${T.daily ? 'Today’s round, the same for everybody' : 'Another go'}</small><h2>${esc(r.name)}</h2><p>${esc(r.how)}</p>${_rgsFacts(T)}${q.note}${q.html}`), alone = () => { T.go = null; _rgsCard(T); T.state = 'play'; T.el.focus({ preventScroll: true }); RGK.sfx.pop(.6); _rgsCall(T, 'begin'); }; T.go = q.go || alone; c.querySelector('.rgs-go').onclick = () => T.go && T.go(); const al = c.querySelector('[data-a="alone"]'); if (al) al.onclick = alone;
 }
-function _rgsPause(T) { if (T.state !== 'play') return; _rgsLetGo(T); T.pid = null; T.state = 'pause'; RGK.quiet(); const c = _rgsCard(T, 'is-pause', '<h2>Everything waits</h2><p>Click, or press a key, to go on.</p>'); c.onclick = () => _rgsGoOn(T); }
+/** A new round for me alone. */
+function _rgsAlone(T) { _rgtFree(T); T.go = null; _rgsCard(T); _rgsNew(T); T.state = 'play'; T.el.focus({ preventScroll: true }); RGK.sfx.pop(.6); _rgsCall(T, 'begin'); }
+function _rgsPause(T) { if (T.state !== 'play') return; _rgsLetGo(T); T.pid = null; T.state = 'pause'; RGK.quiet(); const c = _rgsCard(T, 'is-pause', _rgtOthers(T).some(_rgtBusy) ? `<h2>Your bench waits</h2><p>${esc(_rgtOthers(T).find(_rgtBusy).name)} plays on. Click, or press a key, to go on.</p>` : '<h2>Everything waits</h2><p>Click, or press a key, to go on.</p>'); c.onclick = () => _rgsGoOn(T); }
 function _rgsGoOn(T) { if (T.state !== 'pause') return; _rgsCard(T); T.state = 'play'; T.last = performance.now(); T.el.focus({ preventScroll: true }); }
 /** What a round brings: the day's first of each game, a little experience and a coin or two out of the halls' own day's purse (VN.dayCap). */
 function _rgsPay(T, stars) {
   if (!T.daily) return 0; gpSet('rg.d.' + T.row.id, gardenDay()); gpPay(T.row.name.toLowerCase(), { xp: 2 + stars }); let c = 0; try { const key = 'vn.' + _gdToday() + '.rg' + T.row.id.replace(/[^a-z0-9]/g, '') + '.1', led = _gdG().led; if (!led[key]) { c = Math.max(0, Math.min(VN.dayCap - vnCoinsToday(), stars * 2)); led[key] = { d: _gdToday(), k: 'pl', c, x: 0, n: 1, w: 'room game' }; _gdSave(); gardenTickSoon(); } } catch (e) { c = 0; } return c;
 }
 function _rgsEnd(T) {
-  T.state = 'end'; _rgsUp(T); T.held.clear(); T.cv.style.cursor = ''; const r = T.row, n = T.over.score, st = rgStars(r, n), was = rgBest(r.id), best = n > was, beat = n > r.keeper.score, first = beat && !gpGet('rg.k.' + r.id), coins = _rgsPay(T, st); if (best) gpSet('rg.' + r.id, n); if (first) gpSet('rg.k.' + r.id, 1); if (n) _rgTell(r, n);
+  T.state = 'end'; _rgsUp(T); T.held.clear(); T.cv.style.cursor = ''; const r = T.row, n = T.over.score, st = rgStars(r, n), was = rgBest(r.id), best = n > was, beat = n > r.keeper.score, first = beat && !gpGet('rg.k.' + r.id), coins = _rgsPay(T, st) + _rgtPay(T); if (T.two) T.two.done(n); T.endHtml = ''; if (best) gpSet('rg.' + r.id, n); if (first) gpSet('rg.k.' + r.id, 1); if (n) _rgTell(r, n);
   let line = T.over.line; if (!line) { let L = typeof r.lines === 'function' ? r.lines(st, n) : r.lines[st]; if (!L || !L.length) L = RGS_LINES[st]; line = Array.isArray(L) ? L[gardenHash('l' + n + T.ctx.seed) % L.length] : L; }
   T.said = beat ? r.keeper.line || 'That was my record. I had only just got used to it.' : ''; const D = RGK.calm() ? 0 : 1;
   const show = () => { if (_rgs.on !== T || T.state !== 'end') return;
-    const c = _rgsCard(T, 'is-end', `<div class="rgs-stars" role="img" aria-label="${st} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < st ? 'is-on' : ''}" style="--n:${i}">★</i>`).join('')}</div><div class="rgs-score"><b>0</b><small>${esc(r.unit)}</small></div>${best && was ? '<span class="rgs-new">Your best yet</span>' : ''}<p class="rgs-line">${esc(line)}</p>${T.said ? `<blockquote>${esc(T.keeper.name)}: “${esc(T.said)}”</blockquote>` : ''}${_rgsFacts(T)}${coins ? `<small>+${coins} coins for the day’s first</small>` : ''}<div class="rgs-row"><button type="button" class="rgs-go" data-a="again">Again</button><button type="button" class="rgs-no" data-a="leave">Leave</button></div>`);
+    const c = _rgsCard(T, 'is-end', `<div class="rgs-stars" role="img" aria-label="${st} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < st ? 'is-on' : ''}" style="--n:${i}">★</i>`).join('')}</div><div class="rgs-score"><b>0</b><small>${esc(r.unit)}</small></div>${best && was ? '<span class="rgs-new">Your best yet</span>' : ''}<p class="rgs-line">${esc(line)}</p>${T.said ? `<blockquote>${esc(T.keeper.name)}: “${esc(T.said)}”</blockquote>` : ''}${T.two ? '<div class="rgs-two-end"></div>' : _rgsFacts(T)}${coins ? `<small>+${coins} coins${T.two ? '' : ' for the day’s first'}</small>` : ''}<div class="rgs-row"><button type="button" class="rgs-go" data-a="again">${esc(_rgtAgain(T).label)}</button><button type="button" class="rgs-no" data-a="alone"${_rgtAgain(T).two ? '' : ' hidden'}>Alone</button><button type="button" class="rgs-no" data-a="leave">Leave</button></div>`);
     T.el.querySelector('.rgs-live').textContent = `${n} ${r.unit}, ${st} of 3 stars. ${line}`; const num = c.querySelector('.rgs-score b'), t0 = performance.now(), tick = () => { if (!num.isConnected) return; const u = D ? Math.min(1, (performance.now() - t0) / 700) : 1; num.textContent = String(Math.round(n * RGK.ease.out(u))); if (u < 1) requestAnimationFrame(tick); }; tick();
     for (let i = 0; i < st; i++) setTimeout(() => { if (_rgs.on === T && T.state === 'end') RGK.sfx.chime([523, 659, 784][i], 1.3); }, D * (350 + i * 260)); if (!st) RGK.sfx.fail(.8); if (st === 3) setTimeout(() => { if (_rgs.on === T && T.state === 'end') T.bits.burst('paper', RGS_W / 2, RGS_H * .3, 70, { k: 1.3 }); }, D * 900);
-    const again = () => { T.go = null; _rgsCard(T); _rgsNew(T); T.state = 'play'; T.el.focus({ preventScroll: true }); RGK.sfx.pop(.6); _rgsCall(T, 'begin'); }; c.querySelector('[data-a="again"]').onclick = again; c.querySelector('[data-a="leave"]').onclick = () => _rgsClose(); setTimeout(() => { if (_rgs.on === T && T.state === 'end') T.go = again; }, 650);
+    const again = () => _rgtAgain(T).run(); _rgtEnd(T); c.querySelector('[data-a="alone"]').onclick = () => _rgsAlone(T); c.querySelector('[data-a="again"]').onclick = again; c.querySelector('[data-a="leave"]').onclick = () => _rgsClose(); setTimeout(() => { if (_rgs.on === T && T.state === 'end') T.go = again; }, 650);
   }; T.go = null; setTimeout(show, D * 700);
 }
