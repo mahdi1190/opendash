@@ -7,6 +7,12 @@
 .gd-reel-tn.is-hot { box-shadow: 0 0 0 2px color-mix(in srgb, #e8503a 60%, transparent); }
 .gd-boathud { position: absolute; z-index: 5; right: 12px; bottom: 150px; display: flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid var(--border-subtle); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: var(--shadow-md); font: inherit; font-size: var(--text-sm); color: var(--fg); cursor: pointer; }
 .gd-helpbtn { position: absolute; z-index: 6; left: 50%; top: 70px; transform: translateX(-50%); padding: 7px 16px; border: 1px solid color-mix(in srgb, var(--sw-amber) 70%, var(--border-subtle)); border-radius: 999px; background: color-mix(in srgb, var(--sw-amber) 26%, var(--surface)); box-shadow: var(--shadow-md); font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--fg); cursor: pointer; }
+.gd-netring { position: absolute; z-index: 7; left: -42px; top: -42px; width: 84px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer; color: #fff; }
+.gd-netring i, .gd-netring b { position: absolute; inset: 20px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(20, 30, 40, .45), inset 0 0 0 1px rgba(20, 30, 40, .35); }
+.gd-netring b { border-color: var(--sw-amber, #e8a83a); background: color-mix(in srgb, var(--sw-amber, #e8a83a) 18%, transparent); }
+.gd-netring.is-near b { background: color-mix(in srgb, var(--sw-amber, #e8a83a) 55%, transparent); }
+.gd-netring.is-miss b { border-color: #e8503a; }
+.gd-netring span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--fg); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 @keyframes gca-drift { 0%, 100% { transform: translateX(-26px); } 50% { transform: translateX(26px); } }
 @keyframes gca-flash { 0%, 91%, 95%, 100% { fill-opacity: 0; } 92%, 96% { fill-opacity: .36; } }
 @keyframes gca-streak { 0%, 86% { opacity: 0; transform: translate(0, 0); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(-90px, 44px); } }

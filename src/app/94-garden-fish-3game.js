@@ -158,6 +158,7 @@ function _gwRodPoints(fx) {
 }
 function _gwFishFrame(dt) {
   if (typeof _gfsFrame === 'function') _gfsFrame(dt);
+  if (typeof gardenFishNetFrame === 'function') gardenFishNetFrame();   // (a friend with the landing net, or you with theirs: 94-garden-fish-9net.js)
   const F = _gw.fishing;
   if (!F || F.state === 'idle') { if (_gw.fx) _gwFishClearFx(); return; }
   const fx = _gwFx(); if (!fx) return;
@@ -449,7 +450,7 @@ function _gwFishStrike() {
   _gwReelOpen(plan);
 }
 function _gwFishLand(res) {
-  const F = _gw.fishing; F.state = 'land'; F.t = 0; F.res = res; _gwReelClose(); if (typeof gardenSfx === 'function') gardenSfx('splash'); if (typeof gardenLiveFx === 'function') gardenLiveFx('fish', 'land');
+  const F = _gw.fishing; F.state = 'land'; F.t = 0; F.res = res; { const R = _gw.reel; if (R && res.mate == null && R.helpAt != null && R.helpW != null) res.mate = R.helpW; } _gwReelClose(); if (typeof gardenSfx === 'function') gardenSfx('splash'); if (typeof gardenLiveFx === 'function') gardenLiveFx('fish', 'land');
   if (gardenMotionOn()) { const [x, y] = _gwPx(F.bx, F.by); _gwRing(x, y, 1.6); }
 }
 function _gwFishFinish() {
@@ -463,6 +464,7 @@ function _gwFishFinish() {
   const d = r.def;
   const held = gardenCatchMoment('fish', d.id, { cm: r.cm, q: r.q, isNew: r.isNew, record: r.record, contest: !!r.contest, v: r.v });   // held up over your head, and told to the others
   if (!held) _gwHeldUp(gardenFishArt(d.id, { uid: 'held', v: r.v }), 1500);
+  const mate = F.res && F.res.mate != null && !r.contest && d.cat === 'fish' ? gardenFishNetShown(F.res.mate, r) : '';   // (two of you landed it: one each)
   const rare = ['rare', 'epic', 'legendary'].includes(d.rarity) || gardenVariantRank(r.v) >= 2;
   if (typeof gardenSfx === 'function') gardenSfx('catch', { rare: rare || !!r.isNew || !!r.record });
   let sub, name = r.v ? gardenSpecName('fish', d.id, r.v) : d.name;
@@ -472,6 +474,7 @@ function _gwFishFinish() {
   else if (r.items) { const k = Object.keys(r.items)[0], pl = gardenPlant(String(k).replace('seed:', '')); sub = pl ? `A ${pl.name.toLowerCase()} seed packet and 10 coins` : 'A seed packet'; }
   else sub = d.cat === 'junk' ? 'Junk, but the market takes it' : 'Treasure!';
   if (r.spec) sub += ` · ${gardenSpecWeight('fish', r.spec.rec.g)} · No. ${r.spec.rec.n}`;
+  if (mate) sub += `. One for you, one for ${mate}`;
   if (r.story) sub = `${sub}. ${r.story}`;   // the one that got away, a job for the old angler, a piece of a map
   // always said in words too, where nothing covers it: what you caught, and a line about it
   _gwCatchCard({ svg: gardenCatchSvg('fish', d.id, 64, { uid: 'cc', v: r.v }), newV: !!(r.spec && r.spec.newVariant), name: `You ${d.cat === 'fish' ? 'caught' : 'fished up'} ${_gscA(name.toLowerCase())}!`, sub: d.blurb ? `${sub}. ${d.blurb}` : sub, q: r.q, isNew: r.isNew, record: r.record, rare, open: r.v ? 'best' : 'fish', ms: r.v ? 7000 : 5200, item: !r.contest && d.cat === 'fish' ? gardenFishKey(d.id, r.q || 0) : '' });
