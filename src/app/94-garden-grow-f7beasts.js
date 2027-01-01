@@ -28,17 +28,20 @@ function _gbeaSay(t, icon) { gardenToast(t, { icon: icon || 'paw-print' }); }
 function gardenBeastOn() { return !!(window.Vale3D && Vale3D.height) && typeof _gw !== 'undefined' && _gw.on && _gw.px < GARDEN_ROOM_X && !(typeof gardenLayer === 'function' && gardenLayer()) && gardenFun() !== 'off'; }
 
 /* ---------- who there is ---------- */
+/** A yard's own name, the same on both pages: a guest's page names things by their cell, so the garden's page says which yard stands there (fu.<x>_<y>). The animals' names, coats and care hang on it. */
+function _gbeaUid(d, m) { const k = 'fu.' + d.x + '_' + d.y, r = coGet(k); if (m.visit) return r && r.v || d.uid; if (/^[A-Za-z0-9_-]{1,40}$/.test(d.uid) && !(r && r.v === d.uid)) coSet(k, 1, { v: d.uid }); return d.uid; }
 function gardenBeasts() {
   const now = performance.now(); if (now - _gbea.at < 900) return _gbea.list; _gbea.at = now; let m = null; try { m = gardenHere(); } catch (e) { return _gbea.list; } if (!m || m.worldPending) return _gbea.list;
-  const homes = (m.decor || []).filter(gardenBeastKind), key = (m.visit ? 'v' : 'o') + homes.map(d => d.uid + ':' + d.x + ',' + d.y).join('|'); if (key === _gbea.key) { for (const b of _gbea.list) b.m = m; return _gbea.list; }
+  const homes = (m.decor || []).filter(gardenBeastKind), uid = (d) => _gbeaUid(d, m), key = (m.visit ? 'v' : 'o') + homes.map(d => uid(d) + ':' + d.x + ',' + d.y).join('|'); if (key === _gbea.key) { for (const b of _gbea.list) b.m = m; return _gbea.list; }
   _gbea.key = key; _gbea.spots.clear(); const used = new Set(), out = [];
   for (const d of homes) { const kind = gardenBeastKind(d), K = GBEA_KINDS[kind]; for (let i = 0; i < K.n; i++) {
-    const id = d.uid + '.' + i, h = gardenHash('beast|' + id); let q = h % K.names.length; for (let j = 0; j < K.names.length && used.has(kind + q); j++) q = (q + 1) % K.names.length; used.add(kind + q); const likes = K.likes.filter(p => gardenPlant(p));
+    const id = uid(d) + '.' + i, h = gardenHash('beast|' + id); let q = h % K.names.length; for (let j = 0; j < K.names.length && used.has(kind + q); j++) q = (q + 1) % K.names.length; used.add(kind + q); const likes = K.likes.filter(p => gardenPlant(p));
     out.push({ id, uid: d.uid, i, kind, K, name: K.names[q][0], line: K.names[q][1], coat: (h >>> 5) % K.coats, seed: h, fav: likes.length ? likes[(h >>> 9) % likes.length] : '', home: d, m }); } }
   for (const id of [..._gbea.pos.keys()]) if (!out.some(b => b.id === id)) _gbea.pos.delete(id); return _gbea.list = out;
 }
 /* The animals know both of you: what is done for one is done for it in the garden it lives in, whoever did it ('fa.<animal>': its trust and the days of its care;
    'fc.<yard>': the cheese that ripens there, n = the minute it was set; a yard is mucked out once a day by whoever comes first). */
+coOn('fu', { ok: () => false });   // (only the garden's own page names its yards)
 const _gbeaCo = (id) => { const r = _owAway() && _ow.ready ? coGet('fa.' + id) : null; return r ? r.co || (r.co = r.v.split(',').slice(0, 5).map(Number)) : null; };
 coWorld('fa', { ok: (k, q) => /^[\w-]{1,40}\.\d$/.test(k) && (q.o === 'del' ? false : /^\d{1,2}(,\d{1,6}){4}$/.test(q.v || '')), list: () => Object.entries(_gdG().wd).filter(([k, v]) => k.startsWith('fa.') && Array.isArray(v)).map(([k, v]) => [k.slice(3), 0, [0, 1, 2, 3, 4].map(i => Math.max(0, Math.round(Number(v[i]) || 0))).join(',')]),
   give(k, r) { if (_owAway()) return; const a = r.v.split(',').map(Number), was = _gdG().wd['fa.' + k], t = Array.isArray(was) ? Number(was[0]) || 0 : 0; a[0] = Math.max(t, Math.min(99, t + 12, a[0])); _gdG().wd['fa.' + k] = a; _gdSaveQuiet(); } });

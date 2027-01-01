@@ -30,6 +30,6 @@ function gardenPitsPaid(G, won, draw) {
 }
 GT_ROW_SOURCES.push((px, py) => {
   if (_gtp2.game || !coLinked() || !_gtp2Bare(px, py)) return []; let b = null, d = GT_PITS.near; for (const A of _gll.actors.values()) if (!A.stale && !A.away && gardenFriendHere(A)) { const q = Math.hypot(A.x - px, (A.y - py) * .8); if (q < d) { d = q; b = A; } } if (!b) return [];
-  const on = withFind('pits'); return [{ key: 'tide:pits:friend', act: 'pits', tide: { kind: 'pitsf' }, words: on && !on.in ? `Sit down to pebble pits with ${withName(b.w)}` : `Play pebble pits with ${withName(b.w)}`, name: 'pebble pits', x: px, y: py, stand: null, pri: on && !on.in ? 1.2 : -.7 }];
+  const on = withFind('pits'); return [{ key: 'tide:pits:friend', act: 'pits', tide: { kind: 'pitsf' }, words: on && !on.in ? `Sit down to pebble pits with ${withName(b.w)}` : `Play pebble pits with ${withName(b.w)}`, name: 'pebble pits', x: px, y: py, stand: null, pri: on && !on.in ? 1.2 : -2.5 }];
 });
 GT_RUN.pitsf = () => gardenPitsFriend();
