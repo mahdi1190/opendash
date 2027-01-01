@@ -96,7 +96,7 @@ function _flTo(N, F, f, t, st, mx, mz) {
 /** The way in right before your feet while you press towards it. Its side holds you a hand's breadth off, and one step in one picture is shorter than that (a slow walk, a quick screen): without this you stood before an open door for ever. */
 function _flSill(F, x, z, dx, dz) { for (const r of F.all || F.rects) { const g = r[5] && r[5].gate; if (!g || !_flHeads(g, dx, dz)) continue; if (x > _flL(r, z) - .08 && x < _flR(r, z) + .08 && z > r[2] - .08 && z < r[3] + .08) return r; } return null; }
 /** You walk somewhere (a click) and it only stands in the way: you go round it. Where you walk to is on it: that is how you get on. */
-const _flPast = (N, F) => { const P = _gw.path; if (!P || !P.length || _gw.keys.size) return false; const e = P[P.length - 1], t = _flLocal(N.g, e.x, e.y * RIDE_ZS, {}); _fl.end = t; return Math.abs(t.x) > F.hull[0] + .05 || Math.abs(t.z) > F.hull[1] + .05; };
+const _flPast = (N, F) => { const P = _gw.path; if (!P || !P.length || _gw.keys.size) return false; const e = P[P.length - 1], t = _flLocal(N.g, e.x, e.y * RIDE_ZS, {}); _fl.end = t; return !(Math.abs(t.x) < F.hull[0] + .05 && Math.abs(t.z) < F.hull[1] + .05) && !_flRect(F, t.x, t.z, .12); };   // (its gangway is a part of it)
 /** Along its side to the end that is the shorter way round. */
 function _flRound(F, f, t, st) { const e = _fl.end, side = Math.abs(f.x) >= _flWide(F, f.z) && Math.abs(f.z) < F.hull[1] + .13, k = side ? 'z' : 'x', m = (side ? F.hull[1] : F.hull[0]) + .2, up = Math.abs(m - f[k]) + Math.abs(m - e[k]), dn = Math.abs(-m - f[k]) + Math.abs(-m - e[k]); t[k] = f[k] + (up <= dn ? st : -st); }
 /** From the ground: on to it by a gate or out of the air, never into its side. */

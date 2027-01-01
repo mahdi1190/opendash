@@ -9,7 +9,7 @@
    By kind only: every boat of GARDEN_BOATS, on any water.
      gardenSeaJumpOut()   out of her, here        gardenSeaInto(B)   into a boat that was left        gardenSeaAfloatAt(B)   she lies on open water, not on a bank
    ============================================================ */
-const GSHOP = Object.freeze({ side: .3, up: 1.1, press: .4, lost: 1300, wait: 5000, near: 2.6, home: 2.2 });
+const GSHOP = Object.freeze({ side: .6, up: 1.1, press: .4, lost: 1300, wait: 5000, near: 2.6, home: 2.2 });
 const _gshp = { t: 0, x: 0, y: 0, lost: 0, last: new Map(), homes: [] };
 /** How far (x, y) is from her middle line, in world steps, and how wide she is there. */
 function _gshpOff(T, bx, by, h, x, y) {
