@@ -187,3 +187,5 @@ Found by playing first, a rule since (tools/world-weird.mjs):
 - a cart has no road or drives through water, a boat has no way or leaves her water;
 - a pocket of open ground near a way, shut in by what is built;
 - boards that end over a drop.
+
+How the marks were set (29 December): every B row of one whole map, about 140, was drawn from a player's eye and looked at. A kind, or a size, that nobody would notice went down to C: single lamps, wall ends, benches near a trunk, small gaps, small slopes, a faint change of paving, a bunting over a path. The limits are in `tools/world-grade.mjs` (MARKS). They fit the map they were set on, so test them on rows of the next one before trusting them.
