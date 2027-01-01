@@ -11,8 +11,13 @@ const _fos9 = { by: new Map(), box: new Map(), job: null, L: null, at: 0, card: 
 function _fosFits(size, x, y) { let n = 0, all = 0; const S = FO_SIZE[size], cx = x / 2 - .5, cy = y / 2 - .5; for (let ty = Math.floor(cy - S.ry); ty <= Math.ceil(cy + S.ry); ty++) for (let tx = Math.floor(cx - S.rx); tx <= Math.ceil(cx + S.rx); tx++) { const u = Math.abs(tx - cx) / S.rx, v = Math.abs(ty - cy) / S.ry; if (u ** 3.4 + v ** 3.4 > 1) continue; all++; if (!foTileWhy(tx, ty)) n++; } return n / all; }
 /** Does something grow there in rows or beds (the map's own fields)? */
 function _fosField(x, y) { const P = window.GardenCity7; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) for (const p of (P && P.plants) || []) { if (!p.poly) continue; const b9 = (_fos9.box.get(p) || _fos9.box.set(p, [Math.min(...p.poly.map(q => q[0])), Math.min(...p.poly.map(q => q[1])), Math.max(...p.poly.map(q => q[0])), Math.max(...p.poly.map(q => q[1]))]).get(p)); if (x + a > b9[0] && x + a < b9[2] && y + b > b9[1] && y + b < b9[3] && foPolyDist(p.poly, x + a, y + b) < 0) return true; } return false; }
-/** The public way nearest a piece, looked for along eight lines: [x, y, dx, dy, how far]. */
-function _fosWay(x, y) { const c = _fogBase(); let b = null; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, dx = Math.cos(a), dy = Math.sin(a); for (let r = 6; r < 15 && !(b && r >= b[4]); r += .5) { const u = Math.floor(x + dx * r), v = Math.floor(y + dy * r / .8); if (u < 1 || v < 1 || u >= c.C || v >= c.R) break; if (c.route[v * c.C + u]) { b = [x + dx * r, y + dy * r / .8, dx, dy, r]; break; } } } return b; }
+/** The public way nearest a piece that one can walk in from, looked for along sixteen lines: [x, y, dx, dy, how far]. Nothing stands between the two: no wall, no house, no water, no step in the ground. */
+function _fosWay(x, y) {
+  const c = _fogBase(), V = _fogV(); let b = null; for (let i = 0; i < 16; i++) {
+    const a = i / 16 * 6.2832, dx = Math.cos(a), dy = Math.sin(a) / .8; let h = V ? V.height(x + dx * 3, y + dy * 3) : 0;
+    for (let r = 3.5; r < 15 && !(b && r >= b[4]); r += .5) { const px = x + dx * r, py = y + dy * r, u = Math.floor(px), v = Math.floor(py); if (u < 1 || v < 1 || u >= c.C || v >= c.R || /sea|water|rock|house/.test(foCellWhat(px, py)) || !_gfaOpen6(px, py)) break; const g = V ? V.height(px, py) : 0; if (Math.abs(g - h) > .45) break; h = g; if (r >= 6 && c.route[v * c.C + u]) { b = [px, py, dx, dy * .8, r]; break; } }
+  } return b;
+}
 /** A town's boards, two at most: the whole country that is nearer to it than to any other town is looked over, a ring a step (a generator: the page gives it a few ms at a time).
  *  Near and free all over is best; a piece that lacks a corner is sold as the card sells it. Never in a field. */
 function* _fosTown(t) {
