@@ -15,6 +15,7 @@ export const PATHS = [
   { id: 'pine-stair', tier: 'trail', w: 1.4, line: [[314, 52], [313, 49.4], [310.4, 47.6]], steps: 1 },
   // the common between the hill village and the lake line: in from the village road, from the stop and from the cliff walk
   { id: 'common-west', tier: 'trail', w: 1.6, line: [[229.4, 130.3], [233.4, 130.6]] }, { id: 'common-east', tier: 'trail', w: 1.6, line: [[266.3, 133.4], [263.6, 134.5], [261.7, 134.5]] }, { id: 'common-south', tier: 'trail', w: 1.5, line: [[253.4, 141.7], [253.4, 139.8]] },
+  { id: 'nursery-way', tier: 'trail', w: 1.4, line: [[239, 152.8], [242.6, 152.8]] }, { id: 'pear-way', tier: 'trail', w: 1.4, line: [[229.6, 134], [228.2, 134]] },
   { id: 'picnic-turn', tier: 'trail', w: 1.4, line: [[262.4, 111], [260, 112], [258.4, 113.6]] }];
 
 const bay = (id, name, poly) => ({ id, name, poly, floor: 'gravel', border: 0 });

@@ -145,7 +145,7 @@ const FAIR_PIECES = Object.freeze([
   Object.freeze({ id: 'rings', kind: 'ring-toss', when: 'fair', pri: 9 }),
   Object.freeze({ id: 'band', kind: 'fair-organ', when: 'fair', pri: 13 }),
   // (step 2) placed after every piece of step 1, so step 1's places never move for them
-  Object.freeze({ id: 'marquee', kind: 'show-marquee', when: 'show', pri: 18, spiral: true }),
+  Object.freeze({ id: 'marquee', kind: 'show-marquee', when: 'show', pri: 12.5, spiral: true }),
   Object.freeze({ id: 'marble', kind: 'marble-run', when: 'always', pri: 14, spiral: true, yard: 'marble-workshop' }),
   Object.freeze({ id: 'shadow', kind: 'shadow-booth', when: 'always', pri: 15, spiral: true, yard: 'shadow-courtyard' }),
   Object.freeze({ id: 'bubbles', kind: 'bubble-stall', when: 'always', pri: 16, spiral: true, yard: 'soap-film' }),
@@ -219,12 +219,12 @@ function* _faPlanOnce(ctx, pack, spiral, base) {
   const open = spiral ? ctx._open : null;
   const r2 = (v) => Math.round(v * 20) / 20;
   // side by side, a lane between; one behind the other only when the back one stands clear above the front one's picture
-  const clash = (k, x, y, w) => {
+  const clash = (k, x, y, w, h) => {
     const rise = FAIR_RISE[k] || 3;
     for (const q of rows) {
       if (Math.abs(q.x - x) - (q.w + w) / 2 >= FAIR_GAP) continue;
       const qFront = q.y >= y, frontY = qFront ? q.y : y, frontRise = qFront ? (FAIR_RISE[q.kind] || 3) : rise, backY = qFront ? y : q.y;
-      if (backY > frontY - frontRise - 0.4) return 'by the ' + q.id;
+      if (backY > frontY - Math.max(frontRise, (qFront ? q.h : h) + 0.3) - 0.4) return 'by the ' + q.id;   // (a low ring is deeper than it is tall: nothing stands in it)
     }
     return '';
   };
@@ -272,7 +272,7 @@ function* _faPlanOnce(ctx, pack, spiral, base) {
       // (the yard's spiral: a footprint not all on open cells is no place, asked at once from the table)
       if (open && c.s >= 1000 && !open(c.x - w / 2, c.y - h, c.x + w / 2, c.y)) { if (++skipped % 400 === 0) yield; continue; }
       if (++n % (spiral ? 5 : 20) === 0) yield;
-      const why = clash(k, c.x, c.y, w) || (ctx.fault ? ctx.fault(k, c.x, c.y, w, h, rows) : '');
+      const why = clash(k, c.x, c.y, w, h) || (ctx.fault ? ctx.fault(k, c.x, c.y, w, h, rows) : '');
       if (!why) { got = c; break; }
       const key = P.id + ': ' + why.replace(/\d+(\.\d+)?/g, '#'); tally.set(key, (tally.get(key) || 0) + 1);
     }

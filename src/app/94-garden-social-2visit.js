@@ -100,12 +100,13 @@ async function _gsvNoteVisit(fid) {
 /** The saved copy is of another map. It says nothing of their version (it may be from the day before they updated): while you wait at the gate, a new copy is
  *  asked for, and if they are in, the garden comes live and this goes by itself. */
 function _gsvOld(root, f, snap) {
-  const who = _gscFirst(f.id), newer = (Number(snap.wv) || 1) > GARDEN_WORLD.v, fid = f.id;
+  const who = _gscFirst(f.id), newer = (Number(snap.wv) || 1) > GARDEN_WORLD.v, older = (Number(snap.wv) || 1) < GARDEN_WORLD.v, fid = f.id;
   if (typeof gardenVisitUnmount === 'function') gardenVisitUnmount();
   root.className = 'gd-page gd-full gsv-page gsv-full'; root.textContent = '';
   root.appendChild(_gsvBtn("Friends' gardens", { icon: 'chevron-left', kind: 'btn-ghost', cls: 'gsv-back', run: () => setView('garden:friends') }));
   if (newer) { root.appendChild(_gsvCalm('refresh-cw', `${who}’s garden is in a newer world`, 'Update Freeflo to visit (Settings > Updates).')); return; }
-  root.appendChild(_gsvCalm('loader-circle', `Waiting for ${who}’s garden…`, `The map has changed and the copy here is from before. A new one comes by itself while ${who} has Freeflo open. If it does not, check that you both have the same version (Settings > Updates).`));
+  if (older) root.appendChild(_gsvCalm('refresh-cw', `${who}’s garden is still on the old map`, `${who} needs to update Freeflo (Settings > Updates). Their garden opens here by itself as soon as they have.`));
+  else root.appendChild(_gsvCalm('loader-circle', `Waiting for ${who}’s garden…`, `The map has changed and the copy here is from before. A new one comes by itself while ${who} has Freeflo open. If it does not, check that you both have the same version (Settings > Updates).`));
   const again = () => {
     if (_gsv.root !== root || _gsv.fid !== fid || !root.isConnected) return;
     if (typeof document === 'undefined' || !document.hidden) {

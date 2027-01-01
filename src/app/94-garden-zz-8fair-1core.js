@@ -65,7 +65,7 @@ function _gfaPlanKey() {
   let id = ''; try { id = gardenIslandData().id; } catch (e) { id = ''; }
   const g = _gfaGrounds().map(q => [q.id, q.x, q.y, q.w, q.h, (q.pieces || []).join('.')].join(',')).join(';');
   const sizes = FAIR_PIECES.filter(Boolean).map(p => { const K = GARDEN_KINDS[p.kind] || {}; return p.id + K.w + 'x' + K.h; }).join('');
-  let h = 0; const s = 'r5|' + id + '|' + g + '|' + sizes;   // (r5: the plan's own rules, step 2's yard and Show, and what found no room on its ground; a new rule works every plan out again)
+  let h = 0; const s = 'r6|' + id + '|' + g + '|' + sizes;   // (r6: the plan's own rules, step 2's yard and Show, and what found no room on its ground; a new rule works every plan out again)
   for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
@@ -168,7 +168,7 @@ function _gfaPlanCtx() {
 /** Is the ground known as it really is: the walker's grid, and in the 3D world every tree and bush as thick as it has grown (a plan made before that stood a stall in a hedge). */
 function _gfaGroundKnown() {
   if (typeof _gw === 'undefined' || !_gw.grid || !_gw.solids) return false;
-  return !(GARDEN_WORLD.v === 7 && window.GardenBodies7 && window.GardenVale3D && GardenVale3D.wanted() && typeof _fos !== 'undefined' && !_fos.grew);
+  return !(GARDEN_WORLD.map === 7 && window.GardenBodies7 && window.GardenVale3D && GardenVale3D.wanted() && typeof _fos !== 'undefined' && !_fos.grew);
 }
 /** Once for each visit of the fair: does every piece of the kept plan still stand free? You may have built or planted there since. If not, it is laid out again. */
 function _gfaStillFree(key) {

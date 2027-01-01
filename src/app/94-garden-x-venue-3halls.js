@@ -101,10 +101,10 @@ function _vnHudDo(c, n) { if (c === 'use') { const R = vnBusy(); if (R && R.ph !
 
 /* ---------- the doors: a building opens through the city's rooms (94-garden-city-2rooms.js asks gardenVenueFor); landmarks and open places open here, by their kind in the plan ---------- */
 const _vnd = { list: [], of: null };
-/** The nearest dry, free ground to (x, y), by the map alone (the same for everybody): a sign stands on the bank, not in the water, and beside a stall, not in it. */
+/** The nearest dry, free ground to (x, y), by the map alone (the same for everybody): a sign stands on the bank, not in the water, beside a stall, not in it, and never before a town's board. */
 function _vnDry(x, y) {
   let F = null, L = null; try { L = _m6Data(); F = L && (L.full || L.sdf && L.sdf[0]); } catch (e) { F = null; } if (!F) return [x, y];
-  const ok = (a, b) => _m6Sdf(F, a, b) >= .34 && !(L.at[0][Math.floor(b) * GARDEN_WORLD.cols + Math.floor(a)] || []).some(q => { const dx = a - q.x, dz = b * .8 - q.z; return Math.abs(dx * q.c - dz * q.s) < q.hx + .3 && Math.abs(dx * q.s + dz * q.c) < q.hz + .3; }); if (ok(x, y)) return [x, y];
+  const B = (window.GardenCity7 && GardenCity7.spots || []).filter(s => s.kind === 'board'), ok = (a, b) => _m6Sdf(F, a, b) >= .34 && !B.some(s => Math.hypot(a - s.at[0], (b - s.at[1]) * .8) < 2.2) && !(L.at[0][Math.floor(b) * GARDEN_WORLD.cols + Math.floor(a)] || []).some(q => { const dx = a - q.x, dz = b * .8 - q.z; return Math.abs(dx * q.c - dz * q.s) < q.hx + .3 && Math.abs(dx * q.s + dz * q.c) < q.hz + .3; }); if (ok(x, y)) return [x, y];
   for (let r = .3; r < 6; r += .3) for (let i = 0; i < 20; i++) { const t = i / 20 * Math.PI * 2, a = x + Math.cos(t) * r, b = y + Math.sin(t) * r / .8; if (ok(a, b)) return [a, b]; } return [x, y];
 }
 /** Where a landmark's door is drawn, from its middle: [across, forward]. */

@@ -427,7 +427,7 @@ function gardenShownNow() {
 }
 /** One short note per device, the first time it shows a garden that has moved here. */
 function gardenMoveNote() {
-  const g = _gdG(), key = 'gd-move-note:' + GARDEN_WORLD.v;
+  const g = _gdG(), key = 'gd-move-note:' + GARDEN_WORLD.v + ':' + GARDEN_WORLD.lh.slice(0, 6);   // (each new map says so once)
   if (_gd.moveNoted || typeof document === 'undefined' || !g.seen || !g.seen['world' + GARDEN_WORLD.v + '.from']) return;
   _gd.moveNoted = true;
   try { if (localStorage.getItem(key)) return; } catch (e) { /* private mode: once per page */ }
