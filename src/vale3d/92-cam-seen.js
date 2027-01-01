@@ -26,6 +26,8 @@ function make(scene) {
     fragmentShader: 'uniform float uK; varying vec3 vN, vP; void main(){ float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColor = vec4(mix(vec3(.16, .27, .42), vec3(1.25, 1.1, .82), smoothstep(.35, .75, f)), uK * mix(.62, 1., smoothstep(.3, .75, f))); }', depthFunc: THREE.GreaterDepth, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, fog: false });
   shape = { me: ray({ value: 0 }), all: ray({ value: .9 }) };
 }
+/** Through a door (66-inside.js): nobody asks these parts in a room, and a friend's shape went in with their body and showed through every desk. */
+SN.rest = () => { for (const o of who.values()) o.m.visible = false; };
 /** The soft shape of somebody, for where they are out of sight: their own body again, drawn only where something is before it. */
 function veil(id, a, mat) { const o = who.get(id), b = a && a.mesh; if (o && o.b === b) return o.m; if (o) { o.m.removeFromParent(); who.delete(id); } if (!b || !b.skeleton) return null; const m = new THREE.SkinnedMesh(b.geometry, mat); m.bind(b.skeleton, b.bindMatrix); m.boundingSphere = b.boundingSphere; m.boundingBox = b.boundingBox; m.castShadow = m.receiveShadow = false; m.renderOrder = 59; m.raycast = () => {}; m.userData.shared = true; b.parent.add(m); who.set(id, { b, m }); return m; }
 /** Up on a house the lens goes over the ridge (V.riseFor): no hole in the slates you stand on. */
