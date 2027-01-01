@@ -7,7 +7,7 @@ tkWrite('hanne-vibert', 'hanne', [
   'If you see Mr Grimwade, I was very busy and very tidy!',
   'Somebody’s in love on Mill Lane! It’s all in the handwriting!',
 ], `
-== meet !met
+== meet !met  "Mind the bag! Sorry! Hello!"
 Good morning! Nothing for you!
 Oh. I mean hello! That’s just what I say first.
 - kind | Hello! Is it a long round? > round

@@ -7,7 +7,7 @@ tkWrite('bastian-roe', 'bastian', [
   'I’m in tune today. Only the cello isn’t.',
   'Lend me your face for a minute. Mine’s already been to all the shops.',
 ], `
-== meet !met
+== meet !met  "Ah! A stranger! At last!"
 Stop there! Don’t move. You’re the first person I’ve met today that I don’t owe money.
 - cheeky | Give it time. > time
 - blunt | And you’re not going to. > wont

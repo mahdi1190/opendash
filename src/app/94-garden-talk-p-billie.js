@@ -7,7 +7,7 @@ tkWrite('wilhelmina-stokes', 'billie', [
   'That’s not my good glass. I don’t let people see my good glass.',
   'You’ve eaten today? Don’t lie, I can hear it from here.',
 ], `
-== meet !met
+== meet !met  "In or out, pet!"
 Shut the door, pet, you’re letting the warm out.
 *smile
 A new face. Good. I was getting sick of the old ones.

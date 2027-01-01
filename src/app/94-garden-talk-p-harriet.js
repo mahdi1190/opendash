@@ -7,7 +7,7 @@ tkWrite('harriet-lowe', 'harriet', [
   'If you’re going to stand there, stand there quietly.',
   'I had my egg at ten. Everything after that is just weather.',
 ], `
-== meet !met
+== meet !met  "You’re in my light."
 You stand like a customs man.
 - cheeky | How do they stand? > how
 - nosy | Why, are you expecting one? > expect

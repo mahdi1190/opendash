@@ -7,7 +7,7 @@ tkWrite('hob-garrity', 'hob', [
   'You’re back. Good. Nothing’s happened.',
   'Ate a pear. It was all right.',
 ], `
-== meet !met
+== meet !met  "Mind out."
 You’re standing where the crate goes.
 - kind | Sorry. Where shall I stand? > where
 - cheeky | Where does the crate go if I stay here? > foot
