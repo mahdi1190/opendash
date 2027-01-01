@@ -23,7 +23,7 @@ function gardenFishNetOn() { return _gnet.of == null ? null : _gnetActor(_gnet.o
 function gardenFishNetRows(A) {
   if (!A || !coLinked() || _gnet.of === A.w || !A.fish || _gwFishBusy() || _gw.boat || !coGet('fnu.' + A.w) || _gnetFar(A) > GNET.offer) return [];
   const has = coNum('fnh.' + A.w); if (has && has - 1 !== _gfsSlot()) return [];   // (somebody has it already)
-  return [{ key: 'net:' + A.w, src: 'net:' + A.w, act: 'net', words: 'Hold the net for ' + (A.n || 'your friend'), icon: 'fish', name: A.n || 'your friend', x: A.x, y: A.y, promptY: A.y - 2.2, pri: .3, run: () => gardenFishNetTake(A) }];
+  return [{ key: 'net:' + A.w, src: 'net:' + A.w, act: 'net', words: 'Hold the net for ' + (A.n || 'your friend'), icon: 'fish', name: A.n || 'your friend', x: A.x, y: A.y, promptY: A.y - 2.2, pri: 1.1, run: () => gardenFishNetTake(A) }];
 }
 function gardenFishNetTake(A) {
   gardenFishNetLeave(); _gnet.of = A.w; _gnet.saidAt = 0; _gnet.in = 0; _gnet.up = 0; try { gardenB2PickTool('net'); } catch (e) { /* as you are */ }
@@ -37,12 +37,12 @@ function gardenFishNetLeave() {
 function _gnetRod(now) {
   const F = _gw.fishing, mine = _gfsSlot(), busy = _gwFishBusy() && F.state !== 'help';
   if (!busy) { if (_gnet.rodOn) { _gnet.rodOn = false; coSet('fnu.' + mine, 0, { ttl: 40 }); } return; }
-  const R = _gw.reel; if (!_gnet.rodOn || now - _gnet.rodAt > 15000) { _gnet.rodOn = true; _gnet.rodAt = now; coSet('fnu.' + mine, R && R.up || 0, { ttl: 40 }); }
+  const R = _gw.reel; if (!_gnet.rodOn || now - _gnet.rodAt > 15000) { _gnet.rodOn = true; _gnet.rodAt = now; coSet('fnu.' + mine, R && R.netUp || 0, { ttl: 40 }); }
   if (F.state !== 'reel' || !R || R.helper || F.plan.contest) return;
   const w = coNum('fnh.' + mine) - 1, A = w >= 0 && w !== mine ? _gnetActor(w) : null; if (!A) return;
   const who = A.n || 'Your friend';
-  if (!R.up) { if (R.round < R.rounds || R.rest > 0 || R.p < GNET.from) return; R.up = ++_gnet.n; _gnet.rodAt = now; coSet('fnu.' + mine, R.up, { ttl: 40 }); R.note = 'It is up. ' + who + ' has the net.'; R.noteTo = R.t + 2.5; return; }
-  if (coNum('fnn.' + mine) === R.up) { F.net = w; _gwFishLand({ perfect: R.perfect, net: 1, mate: w }); }
+  if (!R.netUp) { if (R.round < R.rounds || R.rest > 0 || R.p < GNET.from) return; R.netUp = ++_gnet.n; _gnet.rodAt = now; coSet('fnu.' + mine, R.netUp, { ttl: 40 }); R.note = 'It is up. ' + who + ' has the net.'; R.noteTo = R.t + 2.5; return; }
+  if (coNum('fnn.' + mine) === R.netUp) { F.net = w; _gwFishLand({ perfect: R.perfect, net: 1, mate: w }); }
 }
 
 /* ---------- the net's side ---------- */
