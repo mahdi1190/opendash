@@ -129,7 +129,19 @@ V.bodyFirst = (a) => { a.first = 1; if (!a.building) return; const i = SOON.inde
 V.bodyNow = (a) => { const i = SOON.indexOf(a); if (i >= 0) SOON.splice(i, 1); try { while (a.building && !a.building.next().done); } catch (e) { console.warn('[vale3d] body', e); a.broke = 1; } a.building = null; if (a.J.hip.parent !== a.root) a.root.add(a.J.hip); return !a.broke; };
 /** It melts in, as one just made does. */
 V.bodyBorn = (a) => { if (BORN.some(b => b.a === a)) return; V.bodyGo(a, -.03); BORN.push({ a, k: .03 }); };
-V.parts.push({ name: 'bodies', build() { SOON.length = BORN.length = 0; }, frame(dt) { V.bodiesSoon(dt); } });
+/** WHO GOES OUT OF REACH AND COMES BACK IS NOT MADE TWICE. Those at the edge of what is shown came and went within a second or two, and a body is some thousand corners each time (in 90 s of walking through the town
+ *  126 of 292 bodies were of somebody made a moment before). V.bodySame(who, spec): their own body again if it is still there and the spec is the same word for word, else a new one, made 'soon'.
+ *  V.bodyRest(a): instead of a.remove(): it is taken out of the picture and waits; of those that wait the longest unused goes. */
+const REST = new Map(), wordOf = (q) => Object.keys(q || {}).sort().map(k => typeof q[k] === 'string' || typeof q[k] === 'number' ? k + q[k] : '').join();
+V.bodySame = (who, spec) => {
+  const k = who + '|' + wordOf(spec) + '|' + wordOf(spec.body), a = REST.get(k); if (!a) { const b = new Actor(spec, 'soon'); b._rest = k; return b; } REST.delete(k);
+  a.lx = a.ly = a.gy = a.yaw = a.s0 = a.pose = a.gs = a.ex = a._pl = a._g = a.cur = null; a.sp = a.tr = a.stood = a.pt = 0; a.mix = 1; a.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; a.root.visible = true; S.actors.add(a.root); FACES.add(a); V.bodyBorn(a); return a;   /* (as one just made: it stands where it is put and has walked nowhere) */
+};
+V.bodyRest = (a) => {
+  if (!a._rest || a.building || a.broke || !a.mesh || a.held && (a.held.L && a.held.L !== a.sig || a.held.R && a.held.R !== a.sig)) { a.remove(); return; } for (let i = BORN.length - 1; i >= 0; i--) if (BORN[i].a === a) BORN.splice(i, 1); a.root.removeFromParent(); FACES.delete(a);
+  const o = REST.get(a._rest); if (o && o !== a) o.remove(); REST.delete(a._rest); REST.set(a._rest, a); while (REST.size > (V.level === 'low' ? 6 : 14)) { const [k, b] = REST.entries().next().value; REST.delete(k); b.remove(); }
+};
+V.parts.push({ name: 'bodies', build() { SOON.length = BORN.length = 0; REST.clear(); }, frame(dt) { V.bodiesSoon(dt); } });
 const _hm = [0, 0, 0];
 class Actor {
   /** later: only the joints now; the rest is made by a.building, a generator, a little at a time (67c-city-streets.js).

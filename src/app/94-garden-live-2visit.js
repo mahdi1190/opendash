@@ -107,7 +107,7 @@ function _glvTake(d) {
   if (!v || v.f !== _glv.fid || (v.ver || 0) < (_glv.ver || 0)) return;   // (an answer that left before the latest event)
   _glv.ver = v.ver || 0;
   const was = _glv.state, wasWhy = _glv.why, wasGen = _glv.gen, unseen = _glv.state === 'live' && _glv.seen === false;
-  _glv.state = v.state; _glv.why = v.why; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.seen = v.seen !== false; if (_glv.state !== 'live') { _glv.unseenAt = 0; _glv.hadSeen = false; } else if (_glv.seen) { _glv.unseenAt = 0; _glv.hadSeen = true; } else if (!_glv.unseenAt) _glv.unseenAt = _glv.hadSeen ? Date.now() : 1;   /* (never seen by them yet: said at once; a short gap later on is not worth a word) */ _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
+  _glv.state = v.state; _glv.why = v.why; _glv.next = Number(v.next) || 0; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.seen = v.seen !== false; if (_glv.state !== 'live') { _glv.unseenAt = 0; _glv.hadSeen = false; } else if (_glv.seen) { _glv.unseenAt = 0; _glv.hadSeen = true; } else if (!_glv.unseenAt) _glv.unseenAt = _glv.hadSeen ? Date.now() : 1;   /* (never seen by them yet: said at once; a short gap later on is not worth a word) */ _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
   if (wasGen != null && wasGen !== _glv.gen) _glvAmbientClear();
   if ((was === 'live' && _glv.state !== 'live' || wasWhy !== 'resume' && _glv.why === 'resume' || wasGen != null && wasGen !== _glv.gen) && typeof _gllPhotoReset === 'function') _gllPhotoReset();
   if (_glv.state === 'live' && _glv.why === 'resume') { if (wasWhy !== 'resume') _glv.resumeAt = Date.now(); } else _glv.resumeAt = 0;   // clock-ok: a brief drop is not worth a word
@@ -490,15 +490,16 @@ const _GLV_NOTES = Object.freeze({
   full: 'Their garden is full just now. Try again in a little while.',
   old: 'Their Freeflo needs an update before you can play together. Ask them to update it (Settings > Updates). Until then, this is the garden as they last shared it.',
   newer: 'Your Freeflo needs an update to play together: theirs is newer. Update it under Settings > Updates. Until then, this is the garden as they last shared it.',
-  road: 'Live play needs a quick update of the relay you share. This is the garden as they last shared it.',
+  road: 'The way to their garden did not open just now. It is tried again by itself. If it stays like this, the relay you share may need its update. Until then, this is the garden as they last shared it.',
   world: 'One of you needs to update Freeflo to play together: gardens are in Fleetwater Vale now, and both of you need the same version (Settings > Updates).',
   quiet: 'No answer yet. If they are in their garden, they can let you in and you walk straight in. Their Freeflo has to be open and up to date. Until then, this is the garden as they last shared it.',
-  unsent: 'Your knock could not be sent just now. Check your connection to friends under Settings > Your connection to friends, then knock again. This is the garden as they last shared it.',
+  unsent: 'Your knock could not be sent just now. It is tried again by itself. If it stays like this, check Settings > Your connection to friends. Until then, this is the garden as they last shared it.',
   limit: 'Their relay is turning your messages away for now (too many today). It opens again after midnight UTC, or at once when they press Update my connection under Settings > Your connection to friends. This is the garden as they last shared it.',
   lost: 'The connection dropped. Trying again…',
   home: 'They sent you home for now. This is the garden as they last shared it.',
   budget: 'That is all the live play for today. This is the garden as they last shared it.',
-  rest: 'The relay is resting for a little while. This is the garden as they last shared it.',
+  rest: 'The relay is resting for a little while. It is tried again by itself. This is the garden as they last shared it.',
+  gate: 'There was a lot of coming and going, so the relay lets nobody new in for a while, a quarter of an hour at most. You do not have to do anything: you walk in by yourself when it opens. Until then, this is the garden as they last shared it.',
 });
 /** How you are here changed: the tag says so, and what your level reaches is worked out again. */
 function _glvHud() { if (typeof _gdvTouch === 'function') _gdvTouch(); }
