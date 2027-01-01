@@ -14,7 +14,7 @@ function _fosWay(x, y) { const c = _fogBase(); let b = null; for (let i = 0; i <
 function _fosTown(t) {
   const far = (o, x, y) => Math.hypot(o.at[0] - x, (o.at[1] - y) * .8), near = (x, y) => { const d = far(t, x, y); return _ulTowns().some(o => o !== t && far(o, x, y) < d); }, out = []; for (let r = 14; r < 64 && out.length < 2; r += 3) for (let i = 0, n = Math.round(r * .9), o = gardenHash('sale' + t.id) % n; i < n && out.length < 2; i++) {
     const a = (i + o) / n * 6.2832, x = Math.round((t.at[0] + Math.cos(a) * r) / 2) * 2, y = Math.round((t.at[1] + Math.sin(a) * r / .8) / 2) * 2; if (x < 12 || y < 14 || x > GARDEN_WORLD.cols - 12 || y > GARDEN_WORLD.rows - 14 || foTileWhy(x >> 1, y >> 1) || near(x, y) || out.some(q => Math.hypot(q.at[0] - x, (q.at[1] - y) * .8) < 26) || !_fosFits('cottage', x, y)) continue;
-    const w = _fosWay(x, y); if (!w) continue; let s = null; for (let k = 1; k < 3.2 && !s; k += .4) { const px = w[0] - w[2] * k, py = w[1] - w[3] * k / .8; if (!foCellWhat(px, py)) s = [px, py]; } if (!s) continue; out.push({ id: 'sale-' + t.id + '-' + out.length, x: s[0], y: s[1], turn: _foDirTurn(w[2], w[3]), at: [x, y], town: t.name });
+    const w = _fosWay(x, y); if (!w) continue; let s = null; for (let k = 1; k < 3.2 && !s; k += .4) { const px = w[0] - w[2] * k, py = w[1] - w[3] * k / .8; if (!foCellWhat(px, py) && !foShared(px, py)) s = [px, py]; } if (!s) continue; out.push({ id: 'sale-' + t.id + '-' + out.length, x: s[0], y: s[1], turn: _foDirTurn(w[2], w[3]), at: [x, y], town: t.name });
   } return out;
 }
 const _fosFree = (s) => { for (let j = -2; j <= 2; j += 2) for (let i = -2; i <= 2; i += 2) if (foLandAt(s.at[0] + i, s.at[1] + j)) return false; return !foLandAt(s.x, s.y); };
