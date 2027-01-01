@@ -64,9 +64,11 @@ function _fgoRide(go, now) {
 function gardenFairGo(R) { gardenFarGo({ key: 'far:ride:' + R.id + ':0', act: 'way', _far: { key: 'far:ride:' + R.id + ':0', T: null, R } }); }
 /** To the foot of a thing at the fair, and on to it as soon as a car (a mat, the whole round of it) stands there with room. */
 function _fgoFair(go, now) {
-  const R = go.ride, q = R.stops[0], d = Math.hypot(q.x - _gw.px, q.z - _gw.py * RIDE_ZS), S = {};
-  if (go.stop == null) { if (d > 1 && !_fgoWalk(q.x, q.z / RIDE_ZS, 2)) { _fgo.go = null; _fgoDeny('You cannot get there.'); return; } go.stop = 0; return; }
-  if (_gw.path.length || _lp.r) return; if (d > R.door.r - .2 && !go.inn) { if (++go.tries > 4 || !_fgoWalk(q.x, q.z / RIDE_ZS, 2)) _fgo.go = null; return; } if (!go.wait) { go.wait = 1; go.t0 = now + 60000; const N = _rideNext(R, 0); if (N.d > 4) gardenToast(N.words + '. You get on when it stands.', { icon: R.icon }); }   /* (they come round in a minute; a key calls it off) */
+  const R = go.ride, S = {}, rim = R.floor ? R.floor[0].hull[0] : 0, walk = () => {   /* (a round floor is stepped on from any side: the nearest one you can get to) */
+    if (!rim) return _fgoWalk(R.stops[0].x, R.stops[0].z / RIDE_ZS, 2); const L = []; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = R.F.x + Math.sin(a) * (rim + .75), y = (R.F.z + Math.cos(a) * (rim + .75)) / RIDE_ZS; if (_gwFree(x, y)) L.push([x, y, Math.hypot(x - _gw.px, (y - _gw.py) * RIDE_ZS)]); } L.sort((a, b) => a[2] - b[2]); return L.some(p => _fgoWalk(p[0], p[1], .5)); };
+  const d = rim ? Math.hypot(R.F.x - _gw.px, R.F.z - _gw.py * RIDE_ZS) - rim : Math.hypot(R.stops[0].x - _gw.px, R.stops[0].z - _gw.py * RIDE_ZS);
+  if (go.stop == null) { if (d > 1 && !walk()) { _fgo.go = null; _fgoDeny('You cannot get there.'); return; } go.stop = 0; return; }
+  if (_gw.path.length || _lp.r) return; if (d > R.door.r - .2 && !go.inn) { if (++go.tries > 4 || !walk()) _fgo.go = null; return; } if (!go.wait) { go.wait = 1; go.t0 = now + 60000; const N = _rideNext(R, 0); if (N.d > 4) gardenToast(N.words + '. You get on when it stands.', { icon: R.icon }); }   /* (they come round in a minute; a key calls it off) */
   for (let c = 0; c < R.cars; c++) {
     const T = _rideT(R, c), s = R.state(c, T, S); if (s.stop !== 0 || s.left < Math.max(1, R.hop || 1) || _rideFree(R, c, 0, _gw.px, _gw.py * RIDE_ZS) < 0) continue; if (!R.floor) { _fgo.go = null; gardenRideOn(R, c, 0); return; }
     const g = R.place(c, 0, T, {}), x = _gw.px - g.x, z = _gw.py * RIDE_ZS - g.z, l = Math.hypot(x, z) || 1, r = R.floor[0].hull[0] * .74, k = Math.cos(g.yaw), n = Math.sin(g.yaw), wx = x / l * r, wz = z / l * r; if (!go.inn) { go.inn = 1; _gw.path = [{ x: g.x + wx, y: (g.z + wz) / RIDE_ZS }]; _gw.then = null; _gwEnsureLoop(); return; }
