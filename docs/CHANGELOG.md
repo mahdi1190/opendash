@@ -10,6 +10,30 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.13.0] - 2027-01-01
+
+Rooms and garden jobs for two, and more to win.
+
+### Added
+- **Rooms for two**: a second place at nearly everything you can use in the flats, shops, museum, cinema, hidden rooms and your own house. Walk up to your friend and press Enter to join.
+- **The museum**: a round with the keeper where each of you knows half, and the keepers' box of cards on the desk.
+- **The cinema**: thread the film together in the booth, and throw popcorn to each other.
+- **A two-man saw** for trees of the wood: slow alone, a third of the time with a friend.
+- **Fishing for two**: your friend holds the landing net, and the fish is for both.
+- **Garden jobs for two**: milking, mending, shaking trees, brushing finds, rock pools, sea chests and pebble pits against each other.
+- **Your friend's pet**: throw a stick for both pets, or play hide and seek with theirs.
+- **Building for two**: you see what your friend is holding, and can carry the far end of their wall.
+- **Ten more prizes**, with a carousel for two when you have the whole fair set.
+
+### Changed
+- A visitor can forage, pick a posy, scatter seed and brush pollen as the host does, and what either of you picks is for both.
+
+### Fixed
+- Benches and chairs you set out yourself can be sat on.
+- What you carry stands upright in your hand.
+- A friend's pet has its body in 3D.
+- The camera no longer jumps to your head while you ride the carousel.
+
 ## [4.12.0] - 2027-01-01
 
 The garden is for two first. More follows in the next versions.

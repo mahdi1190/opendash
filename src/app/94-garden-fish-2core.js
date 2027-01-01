@@ -175,6 +175,8 @@ function gardenCatchFish(plan, res) {
   if (def.cat === 'fish') {
     if (perfect) q = Math.min(plan.qmax || 1, 1 + (rnd() < 0.35 ? 1 : 0) + (rnd() < 0.08 ? 1 : 0) + (plan.hookQ || 0));
     else q = rnd() < 0.12 + 0.06 * (plan.tier || 1) ? Math.min(plan.qmax || 1, 1) : 0;
+    if (res.net) q = Math.min(Math.max(1, plan.qmax || 1), q + 1);   // (a friend had the net under it: 94-garden-fish-9net.js)
+    if (res.q != null) q = res.q;   // (the very fish a friend and you landed together)
   }
   const vd = plan.v && typeof gardenVariantFor === 'function' ? gardenVariantFor('fish', def, plan.v) : null, cmr = vd ? gardenVariantCmRange(def, vd.id) : def.cm;
   const cm = def.cat === 'fish' ? Math.max(cmr[0], Math.min(cmr[1], Math.round(Number(plan.cm) || def.cm[0]))) : 0;   // the size of the very fish you saw (a host's number is kept to what that kind can be)
