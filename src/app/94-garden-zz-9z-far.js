@@ -35,7 +35,7 @@ function gardenFarLook(cx, cy, press) {
   _fgo.asked = now; const b = _gw.box.getBoundingClientRect(), T = V.farUnder(cx - b.left, cy - b.top, hit), at = hit.at; let key = T ? T.key : '', stands = null;
   if (!T) { if (!at || at.far || typeof gardenWaterContainsPoint !== 'function' || !gardenWaterContainsPoint(at.x, at.y)) return (_fgo.h = null); key = 'water:' + Math.round(at.x) + ',' + Math.round(at.y); }
   if (key === _fgo.key && now - _fgo.at < FGO.keep) return _fgo.h; _fgo.key = key; _fgo.at = now; _fgo.h = null;
-  if (T && T.kind === 'ride') { const R = T.R; if (R.shut && R.shut(_rideT(R, 0))) return null; return (_fgo.h = { key: 'far:' + key, rows: [{ key: 'far:' + key, act: 'way', now: 1, words: _gneIn(R), run: () => _gneBoard(R), icon: R.icon, _far: { key, T, R } }], cur: 'hand', far: 1 }); }
+  if (T && T.kind === 'ride') { const R = T.R; if (R.shut && R.shut(_rideT(R, 0))) return null; return (_fgo.h = { key: 'far:' + key, th: V.rideThing ? V.rideThing(R, T.c) : null, rows: [{ key: 'far:' + key, act: 'way', now: 1, words: _gneIn(R), run: () => _gneBoard(R), icon: R.icon, _far: { key, T, R } }], cur: 'hand', far: 1 }); }
   stands = T ? _fgoStands(T) : [_gwNearestFreePt(at.x, at.y, 8)].filter(Boolean);
   for (const p of stands) { let h = null; try { h = _fgoFrom(p, cx, cy, T); } catch (e) { if (!_fgo.bad) { _fgo.bad = 1; console.error('[garden far]', key, e); } } if (!h) continue; _fgo.h = Object.assign({}, h, { far: 1, plant: null, rows: h.rows.map(r => Object.assign({}, r, { _far: { key: h.key, T, p, row: r } })) }); break; }
   return _fgo.h;
@@ -46,7 +46,7 @@ function _fgoDeny(say) { gameDeny(null, { at: { x: _gto.x, y: _gto.y }, say }); 
 /** On the way to (x, y). False when there is no way. */
 function _fgoWalk(x, y, r) { const ok = gardenWalkToPoint({ x, y }, null, { radius: r || 3 }); if (ok === false) return false; const V = _gtoV(), g = _gw.goal; if (V && V.goMark && g) V.goMark(g.x, g.y); return true; }
 function gardenFarGo(row) {
-  const f = row._far, go = { f, row, t0: performance.now(), at: 0, tries: 0, ride: f.R || null }; _fgo.go = null; _fgo.key = ''; if (f.R) { _fgo.go = go; _fgoRide(go, performance.now()); return; }
+  const f = row._far, go = { f, row, t0: performance.now(), at: 0, tries: 0, ride: f.R || null }; _fgo.go = null; _fgo.key = ''; if (f.R && f.R.wheels) { if (!f.R.board()) _fgoDeny('You cannot get there.'); return; } if (f.R) { _fgo.go = go; _fgoRide(go, performance.now()); return; }
   if (!_fgoWalk(f.p.x, f.p.y)) { _fgoDeny('You cannot get there.'); return; } go.x = f.p.x; go.y = f.p.y; _fgo.go = go;
 }
 /** There: the same thing's row, as it is now that you stand before it. */

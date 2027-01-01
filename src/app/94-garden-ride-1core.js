@@ -122,7 +122,7 @@ function _rideStep(O) {
   const ok = (a, b) => _gwFree(a, b / RIDE_ZS); if (ok(x, z)) return { x, y: z / RIDE_ZS }; const f = _gwNearestFreePt(x, z / RIDE_ZS, 3); if (f && (!q || Math.hypot(f.x - q.x, f.y * RIDE_ZS - q.z) < Math.max(6, P.hz + 4))) return f; return q ? _gwNearestFreePt(q.x, q.z / RIDE_ZS, 6) || O.base : _gwNearestFreePt(x, z / RIDE_ZS, 8) || O.base;
 }
 function gardenRideOff(o) {
-  const O = _ride.on; if (!O || O.leave) return false; if (O.R.floor && !(o && o.to)) return gardenFloorRise(O); const to = o && o.to || _rideStep(O), me = _ride.me || { x: _gw.px, y: 0, z: _gw.py * RIDE_ZS }; const from = { x: me.x, y: me.y, z: me.z };
+  const O = _ride.on; if (!O || O.leave) return false; if (O.R.stepOff && !(o && o.to)) { const to = O.R.stepOff(O); if (to) o = { to }; } if (O.R.floor && !(o && o.to)) return gardenFloorRise(O); const to = o && o.to || _rideStep(O), me = _ride.me || { x: _gw.px, y: 0, z: _gw.py * RIDE_ZS }; const from = { x: me.x, y: me.y, z: me.z };
   if (!(o && o.to) && _rideFly(O, from, to)) return true; O.leave = { t: 0, T: _rideDownT(from, to), from, to }; if (O.R.own && O.R.own.off) O.R.own.off(O); try { gardenSfx('rdstep'); } catch (e) { /* quiet */ } _ridePay(O); _rideSay(); _rideHud(); return true;
 }
 /** A ticket in the album: the first ride on each thing, and a coin or two a day for going somewhere. */

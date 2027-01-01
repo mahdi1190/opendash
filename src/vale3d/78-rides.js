@@ -68,6 +68,7 @@ function lay() {
 }
 /** One of them as it is in this picture. */
 function show(R, c, T, dt, t) {
+  if (!R.node) R.node = (i) => { const o = RD.get(R.id + '/' + i); return o && o.g; };
   const key = R.id + '/' + c, g = R.place(c, 0, T, _ga), s = R.state(c, T, _st), kind = R.look; let q = RD.get(key); if (!q) RD.set(key, q = make(kind, g.x, g.z)); const d = q.x == null ? 0 : Math.hypot(g.x - q.x, g.z - q.z), y = g.z / ZS, sn = Math.sin(g.yaw), cs = Math.cos(g.yaw); q.x = g.x; q.z = g.z; q.sp = s.v; q.g.visible = true; q.g.position.set(g.x, g.y, g.z); q.g.rotation.set(-(g.pitch || 0), g.yaw, g.roll || 0, 'YXZ'); const was = q.stop; q.stop = s.stop;
   if (was >= 0 && s.stop < 0 && typeof gardenRideSfx === 'function') gardenRideSfx('rdbell', g.x, g.z, 26, { n: 1 });
   if (/^ferry/.test(kind)) {

@@ -42,7 +42,7 @@ function lay() {
     const bank = (a, b, yaw) => { const k = gang.find({ x: a, z: b, yaw }); if (k) return { x: k.out[0], z: k.out[1], plank: 1 }; let p = null, bd = 9; for (let i = 0; i < 32; i++) { const q = i * PI / 16; for (let d = M.half + .2; d < 2.9; d += .2) { const u = a + Math.sin(q) * d, v = b + Math.cos(q) * d; if (d >= bd) break; const h = V.stand(u, v / ZS, 0), w = RK.wet(u, v / ZS); if ((w == null || h > w + .04) && Math.abs(h - lv(a, b)) < 1.3 && RK.foot(u, v / ZS)) { bd = d; p = { x: u, z: v }; break; } } } return p; };
     const gang = gangway(M, (a, b) => { const h = V.stand(a, b / ZS, 0), w = RK.wet(a, b / ZS); return (w == null || h > w + .04) && RK.foot(a, b / ZS) ? h : null; });
     const l = { kind, M, gang, v: r[8] || 0 }; l.R = gardenRideRow({ id, kind: 'rowboat', name: M.name, home: { x, z, yaw: (r[3] || 0) * -PI / 180 }, seats: key, n: M.seats.length, half: M.half, long: M.long, pace: M.pace, sit: M.sit, deep, bank, level: (a, b) => lv(a, b) + M.y,
-      floor: { rects: M.rects, hull: [M.half + .02, M.long + .05], side: (q) => M.half + .02 - Math.max(0, Math.abs(q) - M.long * .6) * (kind === 'pedalo' ? .2 : .75), top: .42, extra: (R, c, t, g) => gang.rect(R.state(c, t, _n), g) } }); l.R.look = kind; ALL.push(l);
+      floor: { rects: M.rects, hull: [M.half + .02, M.long + .05], side: (q) => M.half + .02 - Math.max(0, Math.abs(q) - M.long * .6) * (kind === 'pedalo' ? .2 : .75), top: .42, extra: (R, c, t, g) => gang.rect(R.state(c, t, _n), g) } }); l.R.look = kind; l.R.node = () => l.m; ALL.push(l);
   });
 }
 function made(l) {
