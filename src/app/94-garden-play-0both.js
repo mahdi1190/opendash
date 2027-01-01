@@ -12,7 +12,7 @@
    each other: count them together instead (the dig). Alone it all works the same, on your own. Nothing of the dashboard is ever in a row.
    ============================================================ */
 const GPB = Object.freeze({ beat: 5000, gone: 16, ttl: 3600, day: 3 });
-const _gpb = { at: new Map(), on: new Map(), tm: 0 };
+const _gpb = { at: new Map(), on: new Map(), tm: 0, held: 0 };
 const gpbMe = () => (typeof vnSlot === 'function' ? vnSlot() : 0);
 function gpbName(w) { if (w === gpbMe()) return 'You'; try { const A = _gll.actors.get(w); if (A && A.n) return String(A.n).split(/\s+/)[0].slice(0, 16); } catch (e) { /* alone */ } return 'Your friend'; }
 /** The friends who are in this garden now. */
@@ -29,7 +29,9 @@ function gpbOpen(game, el, o) {
   _gpb.at.set(game, Object.assign({ game, el, said: 0, sig: '' }, o)); gpbSet(game + '.a' + gpbMe(), 1, '', GPB.gone); _gpb.at.get(game).said = performance.now();
   if (!_gpb.tm) _gpb.tm = setInterval(_gpbBeat, 700);
 }
-function _gpbPaint(S) { if (S.soon) return; S.soon = setTimeout(() => { S.soon = 0; if (S.el.isConnected && S.paint) try { S.paint(); } catch (e) { console.error('[play for two]', S.game, e); } }, 30); }
+if (typeof window !== 'undefined') { window.addEventListener('pointerdown', () => { _gpb.held = 1; }, true); for (const e of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(e, () => { setTimeout(() => { _gpb.held = 0; }, 0); }, true); }
+/** (never while a button is held down: what your friend does must not pull it from under your finger) */
+function _gpbPaint(S) { if (S.soon) return; S.soon = setTimeout(() => { S.soon = 0; if (_gpb.held) { _gpbPaint(S); return; } if (S.el.isConnected && S.paint) try { S.paint(); } catch (e) { console.error('[play for two]', S.game, e); } }, 30); }
 function _gpbBeat() {
   const now = performance.now(); for (const [g, S] of [..._gpb.at]) {
     if (!S.el.isConnected) { _gpb.at.delete(g); if (S.leave) try { S.leave(); } catch (e) { console.error('[play for two]', g, e); } gpbDel(g + '.a' + gpbMe()); continue; }
@@ -43,6 +45,15 @@ coOn('gb', {
 });
 /** Who is at it with you, for the top of a window: faces would be small, so words. '' when nobody is. */
 function gpbWith(game) { const L = gpbWho(game).map(gpbName); return !L.length ? '' : L.length === 1 ? L[0] : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1]; }
+/** A game that is one thing together and another alone: with a friend here both are asked first, together on top. go(true) together, go(false) alone.
+ *  o: { words, both: the button's words (a name goes in for %), alone, no: why together is not possible just now } */
+function gpbChoose(el, game, o, go) {
+  const here = gpbHere(), at = gpbWho(game); if (!here.length) { go(false); return; } const who = gpbName(at.length ? at[0] : here[0]); el.textContent = '';
+  const fill = () => { const L = gpbWho(game), is = L.length > 0, n = gpbName(is ? L[0] : here[0]); return is ? `${n} is here already, and waiting for nobody. Come in.` : o.words.replace(/%/g, n); };
+  el.appendChild(gpEl('p', 'gp-lead', o.no || fill())); const row = gpEl('div', 'gp-row');
+  if (!o.no) row.appendChild(uiButton({ label: o.both.replace(/%/g, who), icon: 'users', kind: 'primary', run: () => go(true) }));
+  row.appendChild(uiButton({ label: o.alone || 'On my own', kind: o.no ? 'primary' : 'ghost', run: () => go(false) })); el.appendChild(row);
+}
 /** What a finished game pays. The first three of a day pay in full, later ones a little; a game with a friend half as much again, for each of you. */
 function gpWin(game, o) {
   o = o || {}; const day = _gdToday(), k = 'win.' + game + '.' + day, n = Number(gpGet(k, 0)) + 1, s = Math.max(0, Math.min(3, Math.round(o.stars || 0))); gpSet(k, n);
