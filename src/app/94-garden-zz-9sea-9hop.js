@@ -60,6 +60,13 @@ if (typeof gardenSeaHudExtra === 'function') { const f = gardenSeaHudExtra; gard
 if (typeof gardenSeaHudAct === 'function') { const f = gardenSeaHudAct; gardenSeaHudAct = function (a) { if (a === 'jumpout') { gardenSeaJumpOut(); return true; } return f(a); }; }   // eslint-disable-line no-func-assign
 
 /* ---------- who has the oars, and a boat just left ---------- */
+/* The helm has got out and you sit in her still: you stay where you are and she is yours to steer (it put everybody ashore). On the bank, hauled up, all get out as before. */
+if (typeof _gslUnhear === 'function') {
+  const _gshpUnhear0 = _gslUnhear;
+  _gslUnhear = function (A) {   // eslint-disable-line no-func-assign
+    const B = A && A.sea && _gsea.boats.get(A.sea.key), M = _gsea.me; if (B && !B.mine && B.legacy == null && B.helm === A.w && M && M.boat === B && !_gsea.anim && gardenSeaAfloatAt(B)) { B.helm = null; _gshp.lost = 1; } return _gshpUnhear0(A);
+  };
+}
 if (typeof gardenSeaWireFrame === 'function') {
   const _gshpWire0 = gardenSeaWireFrame;
   gardenSeaWireFrame = function (dt) {   // eslint-disable-line no-func-assign
