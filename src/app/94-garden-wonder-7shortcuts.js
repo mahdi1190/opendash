@@ -94,7 +94,9 @@ wdMod({
   begin(m) {
     _wsc.S.clear(); _wsc.said.clear();
     // (the mark for a shortcut opened before it existed, while its line is still in the ledger: on every device before the fold)
-    if (!m || !m.visit) { const g = _gdG(); let put = false; if (g && g.led && g.seen) for (const s of GARDEN_ORCHARD_SHORTCUTS) { const e = g.led['sc.' + s.id]; if (e && !g.seen['sc.' + s.id]) { g.seen['sc.' + s.id] = e.d || _gdToday(); put = true; } } if (put) _gdSave(); }
+    if (!m || !m.visit) { const g = _gdG(); let put = false; if (g && g.led && g.seen) for (const s of GARDEN_ORCHARD_SHORTCUTS) { const e = g.led['sc.' + s.id]; if (e && !g.seen['sc.' + s.id]) { g.seen['sc.' + s.id] = e.d || _gdToday(); put = true; } }
+      /* (4.13.0 wrote how deep a friend had sawn into a tree here too, sc.<tree>: numbers, never a shortcut's name) */ if (g) for (const o of [g.led, g.seen]) for (const k in o) if (/^sc\.\d{1,5}-\d{1,5}$/.test(k)) { delete o[k]; put = true; }
+      if (put) _gdSave(); }
   },
   tick(m) {
     const O = _gscOrchard(); if (!O) return;

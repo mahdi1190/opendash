@@ -10,7 +10,7 @@
        --new file   only what is not in that file; exit code 1 when there is something      --keep file   writes the list for --new
    A fault: { rule, what, kind (of the thing), room, at: [x, z] (steps, in the room), size, other }.
    What is meant is allowed by KIND, with the reason, in MEANT below: never by a room or a place. */
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { insides } from './inside-stand.mjs';
+import { looked } from './looked.mjs'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { insides } from './inside-stand.mjs';
 const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1] || ''; }, has = n => process.argv.includes('--' + n), t0 = performance.now();
 /* [rule, what (a start is enough), kinds, why] */
 export const MEANT = [
@@ -183,6 +183,6 @@ if (has('solid')) { const ids = Object.keys(boxes).sort(); fs.writeFileSync(new 
 let L = faults.filter(f => !MEANT.some(([r, k, q]) => f.rule === r && f.what.startsWith(k) && q.test(f.kind + (f.other ? ' in ' + f.other : '')))); if (kq) L = L.filter(f => f.kind.includes(kq));
 const key = f => [f.rule, f.what, f.kind, f.room, f.at.map(q => Math.round(q * 4)).join()].join('|'); if (arg('new')) { const had = new Set(JSON.parse(fs.readFileSync(arg('new'), 'utf8'))); L = L.filter(f => !had.has(key(f))); } if (arg('keep')) fs.writeFileSync(arg('keep'), JSON.stringify([...new Set(L.map(key))].sort(), null, 0).replace(/","/g, '",\n"') + '\n'); if (arg('json')) fs.writeFileSync(arg('json'), JSON.stringify(L));
 const by = new Map(); for (const f of L) { const k = f.rule + ' / ' + f.what; if (!by.has(k)) by.set(k, []); by.get(k).push(f); }
-console.log(`${n} rooms (${Object.entries(seen).map(q => q.join(' ')).join(', ')}), ${((performance.now() - t0) / 1000).toFixed(0)} s, ${L.length} faults in ${new Set(L.map(f => f.room)).size} rooms`);
+looked(n, 'rooms'); console.log(`${n} rooms (${Object.entries(seen).map(q => q.join(' ')).join(', ')}), ${((performance.now() - t0) / 1000).toFixed(0)} s, ${L.length} faults in ${new Set(L.map(f => f.room)).size} rooms`);
 for (const [k, F] of [...by].sort((a, b) => b[1].length - a[1].length)) { const kinds = new Map(); for (const f of F) { const q = f.kind + (f.other && !/^(block|b\d)/.test(f.other) ? ' < ' + f.other : ''); kinds.set(q, (kinds.get(q) || 0) + 1); } console.log(`\n${k}: ${F.length} in ${new Set(F.map(f => f.room)).size} rooms\n   ` + [...kinds].sort((a, b) => b[1] - a[1]).slice(0, has('all') ? 999 : 16).map(q => q[0] + ' ' + q[1]).join(' · ')); for (const f of F.sort((a, b) => b.size - a.size).slice(0, has('all') ? 9999 : 4)) console.log('     ', f.room, f.kind, f.at.join(' '), 'size', f.size, f.other); }
-if (left.length) console.log('\nnot read: ' + left.map(s => s.slice(0, 160)).join('\n')); process.exit(arg('new') && L.length ? 1 : 0);
+if (left.length) console.log('\nnot read: ' + left.map(s => s.slice(0, 160)).join('\n')); /* (without --new every fault counts, the known ones too: 0 would say that all is well) */ if (left.length) console.log(left.length + ' not read: what is in them nobody looked at'); process.exit(L.length || left.length ? 1 : 0);

@@ -8,7 +8,7 @@
    cannot be reached by a way .8 wide, a thing you use with no room before it, rooms or passages that touch without a door between them,
    a stair too steep for its length, a passage steeper than 1 in 10, a room with no light, a room crammed or bare.
    ============================================================ */
-import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url'; import vm from 'node:vm';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url'; import vm from 'node:vm'; import { looked, known } from './looked.mjs';
 const root = dirname(dirname(fileURLToPath(import.meta.url))), arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1] || true; }, SIZES = join(root, 'assets/garden/under-sizes.json');
 const D = JSON.parse(readFileSync(join(root, 'assets/garden/under-v7.json'), 'utf8')), app = readFileSync(join(root, 'src/app/94-garden-world-1map7under.js'), 'utf8');
 const run = (sizes, links) => { const box = { window: { GardenUnder7: { ...D, sizes } }, gardenIslandData: () => ({ links: links || [] }), console, Math, Object, Map, Set }; vm.createContext(box); vm.runInContext(app + '\n;this.api={U:gardenUnder(),at:(x,z)=>gardenRoomsAt(x,z),deep:_unDeep,key:gardenUnderKey,wet:_unWet,deck:_unDeck};', box); return box.api; };
@@ -76,5 +76,5 @@ const FILL = { rock: '#5d554b' }, draw = (name, Rs, extra) => {
 };
 if (arg('--draw')) { for (const [id, Rs] of areas) draw('all-' + id, Rs); for (const R of U.rooms) if (!only || only.includes(R.id)) draw(R.id, [R]); }
 
-const show = bad.filter(b => !only || only.includes(b[1])); show.sort((a, b) => (a[0] < b[0] ? -1 : 1)); for (const [rule, room, what] of show) console.log(`${rule.padEnd(28)} ${room.padEnd(18)} ${what}`);
+if (only) known([].concat(only), U.rooms.map(R => R.id), 'room'); looked(U.rooms.length, 'rooms'); looked(U.pieces.length, 'pieces in them'); const show = bad.filter(b => !only || only.includes(b[1])); show.sort((a, b) => (a[0] < b[0] ? -1 : 1)); for (const [rule, room, what] of show) console.log(`${rule.padEnd(28)} ${room.padEnd(18)} ${what}`);
 console.log(`${U.rooms.length} rooms, ${U.necks.length} passages and stairs, ${U.ways.length} ways up, ${U.pieces.length} pieces: ${show.length ? show.length + ' things wrong' : 'all well'}`); if (show.length) process.exit(1);
