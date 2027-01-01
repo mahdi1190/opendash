@@ -73,8 +73,8 @@ function _gtp2Draw(G) {
   const el = G.el; if (!el || (G.drawn && !el.isConnected)) return;   // (the first drawing is into the card as it is made, before it is on the page)
   G.drawn = true;
   el.textContent = '';
-  const name = gardenShoreFolkName(G.who);
-  el.appendChild(gpEl('p', 'gtp-say', G.msg || (G.turn === 0 ? 'Your turn: pick one of your pits.' : name + ' is thinking…')));
+  const name = gardenPitsName(G);
+  el.appendChild(gpEl('p', 'gtp-say', G.msg || (G.turn === 0 && !G.wait ? 'Your turn: pick one of your pits.' : name + ' is thinking…')));
   const board = gpEl('div', 'gtp-board'); board.setAttribute('role', 'group'); board.setAttribute('aria-label', 'The pebble pits board');
   const store = (i, label) => { const d = gpEl('div', 'gtp-store' + (G.hi === i ? ' is-hi' : '')); d.setAttribute('aria-label', label + ': ' + G.b[i] + ' pebbles'); d.innerHTML = `<span class="gtp-pebs">${Array.from({ length: Math.min(G.b[i], 36) }, (_, k) => _gtp2Pebble(G.cols, i * 5 + k)).join('')}</span><b>${G.b[i]}</b><small>${esc(label)}</small>`; return d; };
   board.appendChild(store(13, name));
@@ -82,22 +82,22 @@ function _gtp2Draw(G) {
   const top = gpEl('div', 'gtp-row is-them'), bot = gpEl('div', 'gtp-row is-you');
   for (let i = 12; i >= 7; i--) { const p = gpEl('div', 'gtp-pit' + (G.hi === i ? ' is-hi' : '')); p.setAttribute('aria-label', name + '’s pit: ' + G.b[i]); p.innerHTML = `<span class="gtp-pebs">${Array.from({ length: Math.min(G.b[i], 24) }, (_, k) => _gtp2Pebble(G.cols, i * 3 + k)).join('')}</span><b>${G.b[i]}</b>`; top.appendChild(p); }
   for (let i = 0; i <= 5; i++) {
-    const p = gpEl('button', 'gtp-pit is-mine' + (G.hi === i ? ' is-hi' : '')); p.type = 'button'; p.disabled = G.turn !== 0 || G.busy || G.over || !G.b[i];
+    const p = gpEl('button', 'gtp-pit is-mine' + (G.hi === i ? ' is-hi' : '')); p.type = 'button'; p.disabled = G.turn !== 0 || G.busy || G.over || G.wait || !G.b[i];
     p.setAttribute('aria-label', 'Your pit ' + (i + 1) + ': ' + G.b[i] + ' pebbles' + (G.b[i] ? '. Sow them.' : ''));
     p.innerHTML = `<span class="gtp-pebs">${Array.from({ length: Math.min(G.b[i], 24) }, (_, k) => _gtp2Pebble(G.cols, i * 3 + k)).join('')}</span><b>${G.b[i]}</b>`;
-    p.onclick = () => _gtp2Move(G, i, 0);
+    p.onclick = () => { if (G.r && G.turn === 0 && !G.busy && !G.over && !G.wait && G.b[i]) gardenPitsSaid(G, i); _gtp2Move(G, i, 0); };
     bot.appendChild(p);
   }
   mid.append(top, bot); board.appendChild(mid); board.appendChild(store(6, 'You'));
   el.appendChild(board);
   el.appendChild(gpEl('p', 'muted gtp-how', G.over ? '' : 'Sow round the way the sun goes. Last pebble in your store: go again. Last pebble in an empty pit of yours: take it and the pit across.'));
-  if (G.over) { const again = uiButton({ label: 'Another game', icon: 'refresh-cw', kind: 'primary', run: () => { const w = G.who; try { el.closest('[role=dialog]')?.querySelector('.dlg-close, [aria-label="Close"]')?.click(); } catch (e) { /* fine */ } setTimeout(() => gardenPitsPlay(w), 60); } }); el.appendChild(again); }
+  if (G.over) { const again = uiButton({ label: 'Another game', icon: 'refresh-cw', kind: 'primary', run: () => { const w = G.who; try { el.closest('[role=dialog]')?.querySelector('.dlg-close, [aria-label="Close"]')?.click(); } catch (e) { /* fine */ } setTimeout(() => (G.r && gardenPitsFriend()) || gardenPitsPlay(w), 60); } }); el.appendChild(again); }
   else if (G.turn === 0 && !G.busy) { const first = el.querySelector('.gtp-pit.is-mine:not([disabled])'); if (first && !el.contains(document.activeElement)) try { first.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
 }
 /** One move: the pebbles go round one at a time (quickly), then the next turn. */
 function _gtp2Move(G, i, s) {
   if (G.busy || G.over || G.turn !== s || !G.b[i]) return;
-  G.busy = true; G.msg = s === 0 ? 'Sowing…' : gardenShoreFolkName(G.who) + ' sows.';
+  G.busy = true; G.msg = s === 0 ? 'Sowing…' : gardenPitsName(G) + ' sows.';
   const r = gardenPitsSow(G.b, i, s), motion = typeof gardenMotionOn !== 'function' || gardenMotionOn(), step = motion ? 150 : 0;
   const b = G.b.slice(); let n = b[i]; b[i] = 0; let k = 0;
   const one = () => {
@@ -106,17 +106,19 @@ function _gtp2Move(G, i, s) {
     void n;
     G.b = r.b; G.hi = -1; G.busy = false;
     if (gardenPitsOver(G.b)) { G.b = gardenPitsFinish(G.b); G.over = true; _gtp2End(G); return; }
-    if (r.took) G.msg = s === 0 ? `You take ${r.took}!` : `${gardenShoreFolkName(G.who)} takes ${r.took}.`;
-    else if (r.again) G.msg = s === 0 ? 'In your store: go again!' : `${gardenShoreFolkName(G.who)} goes again.`;
+    if (r.took) G.msg = s === 0 ? `You take ${r.took}!` : `${gardenPitsName(G)} takes ${r.took}.`;
+    else if (r.again) G.msg = s === 0 ? 'In your store: go again!' : `${gardenPitsName(G)} goes again.`;
     else G.msg = '';
     G.turn = r.again ? s : 1 - s;
     _gtp2Draw(G);
-    if (G.turn === 1) setTimeout(() => { if (_gtp2.game !== G || G.over) return; const m = gardenPitsAi(G.b, G.who, G.rnd); if (m >= 0) _gtp2Move(G, m, 1); }, motion ? 800 : 200);
+    if (G.turn === 1) { if (G.r) _gtpfNext(G); else _gtp2Think(G); }
   };
   one();
 }
+/** The one across thinks, then sows. */
+function _gtp2Think(G) { setTimeout(() => { if (_gtp2.game !== G || G.over || G.busy || G.turn !== 1) return; const m = gardenPitsAi(G.b, G.who, G.rnd); if (m >= 0) _gtp2Move(G, m, 1); }, typeof gardenMotionOn !== 'function' || gardenMotionOn() ? 800 : 200); }
 function _gtp2End(G) {
-  const me = G.b[6], them = G.b[13], won = me > them, draw = me === them, name = gardenShoreFolkName(G.who), g = _gdG();
+  const me = G.b[6], them = G.b[13], won = me > them, draw = me === them, name = gardenPitsName(G), g = _gdG(); if (G.r) { gardenPitsPaid(G, won, draw); return; }
   let gift = null;
   if (won) {
     const r = G.rnd(), peb = r < .15 ? 'pebble-holed' : r < .5 ? 'pebble-green' : 'pebble-banded';

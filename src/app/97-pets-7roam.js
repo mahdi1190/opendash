@@ -737,7 +737,7 @@ function petGardenPatGo(P) {
   if (P.me) { const r = petPat(); if (r.ok && typeof _ptCheer === 'function') { /* the pet's joy is the feedback */ } if (typeof petBookTick === 'function') { const tt = petBookTick('pat'); for (const id of tt.secret) petSecretReveal(id); } }
   P.tx = null; P.arrive = null; P.sit({ eyes: 'happy', mouth: 'open' }); P.hearts();
   P.clip('jump', 800, () => { P.sit(); P.busy = P.menuHold > performance.now() ? (P.menuHold - performance.now()) / 1000 : 1.5; }, { quiet: true });
-  if (P.me && typeof petLifeEvent === 'function') petLifeEvent('pat');
+  if (P.me && typeof petLifeEvent === 'function') petLifeEvent('pat'); if (!P.me) gardenPatTell(P);
 }
 function _ptwClick(ev) {
   if (!_ptwFreeHand()) return;

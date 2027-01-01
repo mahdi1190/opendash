@@ -1578,7 +1578,7 @@ function gardenCollect(uid) {
     else { const back = 5 + Math.floor(rnd() * 16); c += back; msg = `Splash. ${back} coins come back up`; }
     g.led[info.key] = { d: m.today, k: 'w', c, i: items, n: 1 };
   }
-  { const dc = gardenDecorById(m, uid); _gdEmit('collect', { kind: info.kind, what: info.kind, x: dc ? dc.x : null, y: dc ? dc.y : null }); }
+  { const dc = gardenDecorById(m, uid); if (dc && info.kind === 'coop') gardenGoodsShare({ egg: 2 }, dc.x, dc.y); _gdEmit('collect', { kind: info.kind, what: info.kind, x: dc ? dc.x : null, y: dc ? dc.y : null }); }
   return _gdDone(msg, 'collecting', mark, { icon: info.kind === 'wish' ? 'sparkles' : info.kind === 'hive' ? 'hexagon' : 'recycle' });
 }
 function _gdHoursLabel(h) {
