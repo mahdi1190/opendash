@@ -17,4 +17,9 @@ let bad = 0; const say = (what, name, L) => { bad++; console.log(`${what} ${name
   const at = new Map(); for (const [f, raw] of read('src/app')) { const s = strip(raw); for (const m of s.matchAll(/^(?:async )?function\*? ([A-Za-z_$][\w$]*)/gm)) (at.get(m[1]) || at.set(m[1], []).get(m[1])).push(f + ':' + s.slice(0, m.index).split('\n').length); }
   for (const [n, L] of at) if (L.length > 1) say(new Set(L.map(q => q.split(':')[0])).size === 1 ? 'TWICE IN ONE FILE, the last one counts: function' : 'function', n, L);
 }
+{
+  /* The shared world's names (coOn, coWorld) and the kinds of a round (withOn): the second one to come takes the first one's place, and the page only says so as it opens (4.13.0: the saw and the orchard's shortcuts were both 'sc'). Only what sets a rule (ok) counts: to listen to somebody else's rows is no mistake. */
+  const at = new Map(); for (const [f, raw] of [...read('src/app'), ...read('src/vale3d')]) { const s = strip(raw); for (const m of s.matchAll(/(?<![\w$.])(?:(co)(?:On|World)|with(?:On))\(\s*(['"])([a-z][a-z0-9]*)\2/g)) { if (m[1] && !/^[\s\S]{0,160}?\bok\b\s*[(:]/.test(s.slice(m.index + m[0].length))) continue; const n = (m[1] ? 'the shared name ' : 'the round ') + m[3]; (at.get(n) || at.set(n, []).get(n)).push(f); } }
+  for (const [n, L] of at) if (L.length > 1) say('TWO THINGS SHARE', n, L);
+}
 console.log(bad ? `${bad} name(s) given twice` : 'no name given twice'); process.exit(bad ? 1 : 0);

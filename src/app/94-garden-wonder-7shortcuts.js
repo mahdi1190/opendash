@@ -31,7 +31,7 @@ const GARDEN_ORCHARD_CLIFF = Object.freeze([
   Object.freeze({ box: [85.05, 36.5, 85.45, 40.35], src: 'blackthorn on the cliff top' }),
 ]);
 function _gscOrchard() { const D = typeof gardenIslandData === 'function' ? gardenIslandData() : null; return D && D.version === 5 && D.presentation && D.presentation.orchard || null; }
-function gardenShortcutOpen(id) { try { const m = typeof gardenHere === 'function' ? gardenHere() : null; if (m && m.visit) return coLinked() && _ow.ready ? !!coGet('sc.' + id) : true; const g = _gdG(); return !!(g && (g.led && g.led['sc.' + id] || g.seen && g.seen['sc.' + id])); } catch (e) { return true; } }
+function gardenShortcutOpen(id) { try { const m = typeof gardenHere === 'function' ? gardenHere() : null; if (m && m.visit) return coLinked() && _ow.ready ? !!coGet('os.' + id) : true; const g = _gdG(); return !!(g && (g.led && g.led['sc.' + id] || g.seen && g.seen['sc.' + id])); } catch (e) { return true; } }
 /** What stops the feet: the shut shortcuts and the cliff, [{x0, y0, x1, y1, src}] in cells (94-garden-world-0walk.js). */
 function gardenOrchardShortcutBlocks() {
   const O = _gscOrchard(); if (!O) return [];
@@ -77,12 +77,12 @@ function _wscPlace(s, open) {
   S._open = open; _wsc.S.set(s.id, S);
 }
 function _wscKeep(id) { const g = _gdG(); if (g.seen['sc.' + id]) return; g.led['sc.' + id] = { d: _gdToday(), k: 'sc', n: 1 }; g.seen['sc.' + id] = _gdToday(); _gdSave(); }
-coWorld('sc', { ok: (k, q) => q.o === 'set' && q.n === 1 && GARDEN_ORCHARD_SHORTCUTS.some(s => s.id === k), list: () => GARDEN_ORCHARD_SHORTCUTS.filter(s => gardenShortcutOpen(s.id)).map(s => [s.id, 1, '']), give: (k, r) => { if (r.n) _wscKeep(k); },
+coWorld('os', {   /* ('sc' is how deep a saw's cut is, 94-garden-zz-8saw.js) */  ok: (k, q) => q.o === 'set' && q.n === 1 && GARDEN_ORCHARD_SHORTCUTS.some(s => s.id === k), list: () => GARDEN_ORCHARD_SHORTCUTS.filter(s => gardenShortcutOpen(s.id)).map(s => [s.id, 1, '']), give: (k, r) => { if (r.n) _wscKeep(k); },
   on: (k, r, mine) => { const s = !mine && r && GARDEN_ORCHARD_SHORTCUTS.find(q => q.id === k); if (s) { gardenMessage(s.open.replace(/^You /, 'Your friend '), { ms: 3500 }); if (typeof _gw !== 'undefined') _gw.grid = null; } } });   // (opened by one, open for both, here and at home)
 /** Open it, from its own side. True when it opened. */
 function _wscTry(s) {
   const m = typeof gardenHere === 'function' ? gardenHere() : null; if (!m || m.visit && !coLinked() || gardenShortcutOpen(s.id) || typeof _gw === 'undefined' || !s.from(_gw.px, _gw.py)) return false;
-  if (coLinked()) coSet('sc.' + s.id, 1); _wscKeep(s.id);
+  if (coLinked()) coSet('os.' + s.id, 1); _wscKeep(s.id);
   if (typeof _glFx === 'function') _glFx(s.at[0], s.at[1], 'sparkle', { lift: 12 }); if (typeof _glSound === 'function') _glSound('twinkle');
   gardenMessage(s.open, { ms: 4500 });
   _wscPlace(s, true);
