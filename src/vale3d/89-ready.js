@@ -154,6 +154,9 @@ V.caughtUp = (most) => new Promise(done => { const g = S.r && S.r.getContext(), 
 /** Get to know every program that is there: its first use asks the card a dozen things, so it is done while the card is idle, a few at a time. */
 async function meet(gone) { let t = performance.now(); for (const p of r.info.programs.slice()) { if (met.has(p) || !p.isReady()) continue; know(p); if (performance.now() - t > 14) { await new Promise(f => setTimeout(f)); if (gone()) return; t = performance.now(); } } }
 /** The same for a few of them, for as many ms as there are: true when all are known. */
+/** After compile(): the programs the surfaces under g are drawn with there. Whoever waits, waits for these, never for all the game has asked for: two slow ones of a house down the road kept a shop's shelves empty for seven seconds. */
+V.programsOf = (R, g) => { const P = new Set(); g.traverse(m => { if (!drawn(m) || !m.material) return; for (const q of mats(m)) { const X = q && R.properties.get(q); if (!X) continue; if (X.currentProgram) P.add(X.currentProgram); if (q.transparent && q.side === THREE.DoubleSide && X.programs) for (const p of X.programs.values()) P.add(p); } }); return [...P]; };
+/** Is it not only there but quick by now (V.settle)? Drawn with sooner it stops the picture, on a little stage as anywhere. */ V.fitYet = (p) => (V.hurry ? p.isReady() : fit(p));
 V.meetSome = (P, ms) => { const t = performance.now(); for (const p of P) { if (met.has(p)) continue; if (performance.now() - t > ms) return false; know(p); } return true; };
 const note = (n) => { try { performance.mark('garden3d ' + n); } catch (e) { /* only a note */ } };
 /** The pictures the whole vale is drawn with (heights, masks, whose stones: a hundred megabytes), one a turn while the programs are waited for: with the first picture they went in one go, a fifth of a second. True when all are on the card. */

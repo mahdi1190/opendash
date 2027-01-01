@@ -57,15 +57,24 @@ p3On('rows', (px, py) => {
   } catch (e) { /* no rows */ }
   return out;
 });
+/** A job is taken. With a friend here it is one job for the two of you: the same letters, the same lamps, and whatever either of you does is done
+ *  (coBoth 'swap': post.<who>_<who>_<who> | lamps | gave.<who> | lit.<which>). Each is thanked and paid on their own page. */
+function _p3sBegin(m, job, to) { _p3W()['p3sw.' + _p3sYear(m)] = { job, to, done: [], lit: [] }; _p3Save(); coBoth('swap', job + (to.length ? '.' + to.join('_') : '')); }
+coBothOn('swap', (v, row) => {
+  const m = _p3M(), [what, a] = String(v).split('.'); if (!m || !_p3sOn(m)) return; const job = _p3sJob(m), A = _gll.actors.get(row && row.w || 0), who = A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend';
+  if (what === 'post' || what === 'lamps') { if (job) return; const to = String(a || '').split('_').filter(id => VALE_FOLK_ROW.has(id)).slice(0, 3); if (what === 'post' && !to.length) return; _p3W()['p3sw.' + _p3sYear(m)] = { job: what, to, done: [], lit: [] }; _p3Save(); p3Toast(what === 'post' ? `${who} has taken the post for today: letters for ${to.map(p3Lower).join(', ')}. Take one of them.` : `${who} has taken the lamps for tonight. Light one of the three.`, 'users'); return; }
+  if (!job || job.ok) return; if (what === 'gave' && job.job === 'post' && job.to.includes(a) && !job.done.includes(a)) { job.done.push(a); _p3Save(); p3Toast(`${who} has given ${p3Lower(a)} their letter.`, 'users'); if (job.done.length >= job.to.length) _p3sDone(m, 'post'); }
+  if (what === 'lit' && job.job === 'lamps') { const t = _p3sLamps(m)[Number(a)]; if (!t || job.lit.includes(t.id)) return; job.lit.push(t.id); _p3Save(); if (job.lit.length >= 3) _p3sDone(m, 'lamps'); }
+});
 function _p3sTake(m) {
   try { wdTalk({ name: 'Swap-jobs day', lines: [P3_SWAP_SAY.board, P3_SWAP_SAY.jobs], at: { x: _gw.px, y: _gw.py }, bye: 'Not today', actions: [
-    { label: P3_SWAP_SAY.post, primary: true, run: (T) => { const here = (m.visit ? [...(typeof _vfg !== 'undefined' ? _vfg.V.keys() : [])] : (typeof _p3fRows === 'function' ? _p3fRows(m) : [])).filter(id => id !== 'perpetua' && id !== 'angler'); const to = here.sort((a, b) => p3Seed(a, m.today) - p3Seed(b, m.today)).slice(0, 3); if (!to.length) { T.say('There is nobody about to take letters to just now. Try again later.', []); return; } _p3W()['p3sw.' + _p3sYear(m)] = { job: 'post', to, done: [], lit: [] }; _p3Save(); T.say(P3_SWAP_SAY.postGot, []); } },
-    { label: P3_SWAP_SAY.lamps, run: (T) => { if (_p3sLamps(m).length < 3) { T.say('There are not enough lamps near the village for this job. Do the post instead?', []); return; } _p3W()['p3sw.' + _p3sYear(m)] = { job: 'lamps', to: [], done: [], lit: [] }; _p3Save(); T.say(m.tod === 'dusk' || m.tod === 'evening' || m.tod === 'night' ? P3_SWAP_SAY.lampsGot : P3_SWAP_SAY.lampsGot + ' ' + P3_SWAP_SAY.notYet, []); } },
+    { label: P3_SWAP_SAY.post, primary: true, run: (T) => { const here = (m.visit ? [...(typeof _vfg !== 'undefined' ? _vfg.V.keys() : [])] : (typeof _p3fRows === 'function' ? _p3fRows(m) : [])).filter(id => id !== 'perpetua' && id !== 'angler'); const to = here.sort((a, b) => p3Seed(a, m.today) - p3Seed(b, m.today)).slice(0, 3); if (!to.length) { T.say('There is nobody about to take letters to just now. Try again later.', []); return; } _p3sBegin(m, 'post', to); T.say(P3_SWAP_SAY.postGot, []); } },
+    { label: P3_SWAP_SAY.lamps, run: (T) => { if (_p3sLamps(m).length < 3) { T.say('There are not enough lamps near the village for this job. Do the post instead?', []); return; } _p3sBegin(m, 'lamps', []); T.say(m.tod === 'dusk' || m.tod === 'evening' || m.tod === 'night' ? P3_SWAP_SAY.lampsGot : P3_SWAP_SAY.lampsGot + ' ' + P3_SWAP_SAY.notYet, []); } },
   ] }); } catch (e) { /* the board is still there */ }
 }
 function _p3sGive(id, m) {
   const job = _p3sJob(m); if (!job || job.done.includes(id)) return;
-  job.done.push(id); _p3Save();
+  job.done.push(id); _p3Save(); if (job.to.includes(id)) coBoth('swap', 'gave.' + id);
   const V = p3V(id); if (V) { V.mark = false; V.drawn = ''; }
   try { wdTalk({ name: p3Name(id), art: p3Art(id), lines: [P3_SWAP_SAY.gave(p3Name(id))], actions: [], at: V ? { x: V.x, y: V.y } : null, bye: 'You’re welcome' }); } catch (e) { /* fine */ }
   p3Friend(id, 1, 'swapletter.' + id);
@@ -79,14 +88,14 @@ function _p3sLamps(m) {
 }
 function _p3sLight(t, m) {
   const job = _p3sJob(m); if (!job || job.lit.includes(t.id)) return;
-  job.lit.push(t.id); _p3Save();
+  job.lit.push(t.id); _p3Save(); { const k = _p3sLamps(m).findIndex(q => q.id === t.id); if (k >= 0) coBoth('swap', 'lit.' + k); }
   try { _glFx(t.x, t.y - 1.6, 'sparkle', { lift: 60 }); wdSound([[660 + job.lit.length * 60, 0.3, 'sine', 0.016]]); } catch (e) { /* quiet */ }
   wdWhisper(P3_SWAP_SAY.lit, 2600);
   if (job.lit.length >= 3) _p3sDone(m, 'lamps');
 }
 function _p3sDone(m, what) {
   const job = _p3sJob(m); if (!job || job.ok) return; job.ok = 1; _p3Save();
-  const owner = what === 'post' ? 'perpetua' : 'wick', up = p3Friend(owner, 1, 'swap.' + what); p3Xp('swap.' + what, 1);
+  const owner = what === 'post' ? 'perpetua' : 'wick', up = p3Friend(owner, 1, 'swap.' + what); p3Xp('swap.' + what, coLinked() ? 2 : 1);
   const first = p3Grant('odd-job-sign', { 'decor:p3-odd-job-sign': 1 });
   setTimeout(() => p3Ambient((what === 'post' ? P3_SWAP_SAY.postDone : P3_SWAP_SAY.lampsDone) + (first ? ' Someone has left you an odd-job sign for your garden: it is in your bag.' : '') + (up && up.length ? ' ' + up[0] : ''), 9000), 1200);
 }

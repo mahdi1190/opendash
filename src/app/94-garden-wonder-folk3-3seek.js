@@ -225,15 +225,18 @@ valeGameAdd('seek', {
    Pip (or Quince) counts at the start with eyes in an elbow while you hide: get behind something (any hiding place above, or the hide
    act at a tree), or keep moving. Then they look, the places nearest the start first, a moment at each, coming towards where you are
    as time goes on. Stood in the open within a few cells of them, you are seen; hidden, only when they are right by you. Get back to the
-   start while they are away from it ("Home!"), or last out the time, and you win. Played on your own with them (not with friends). */
-function _vgsYouHidden(R) {
-  if (typeof gartActBusy === 'function' && gartActBusy() && typeof _ga !== 'undefined' && _ga.cur && _ga.cur.id === 'hide') return true;
-  for (const s of R.data.spots) if (Math.hypot(_gw.px - s.x, (_gw.py - s.y) * 1.3) < 1.4) return true;
+   start while they are away from it ("Home!"), or last out the time, and you win. WITH A FRIEND both of you hide from the one who counts: whoever is found goes back to the start and waits, and whoever gets
+   home sets the other free again. Nobody left caught at the end: you both win. (A person's row: score the seconds, n 0 hiding, 1 found, 2 home.) */
+/** Is the one at p (a person by slot w) hidden: behind something that hides, or in the hide act? */
+function _vgsHidden(S, w, p) {
+  if (w === _vgMeSlot()) { if (typeof gartActBusy === 'function' && gartActBusy() && typeof _ga !== 'undefined' && _ga.cur && _ga.cur.id === 'hide') return true; } else { const A = typeof _gll !== 'undefined' ? _gll.actors.get(w) : null; if (A && A.actId === 'hide') return true; }
+  for (const s of S || []) if (Math.hypot(p.x - s.x, (p.y - s.y) * 1.3) < 1.4) return true;
   return false;
 }
+const _vgsMates = (R) => [...R.people.values()].filter(p => !p.left);
 valeGameAdd('hide', {
   late: false,
-  can(at) { if (typeof _gll !== 'undefined' && _gll.role === 'host' && typeof _glhAnyone === 'function' && _glhAnyone()) return 'This one is for when it’s just you.'; return _vgsSpots(at).length >= 3 ? '' : 'Nowhere to hide round here.'; },
+  can(at) { return _vgsSpots(at).length >= 3 ? '' : 'Nowhere to hide round here.'; },
   finding() { return 'Everyone round you!'; },
   setup(R, cb) {
     const spots = _vgsSpots(R.at); if (spots.length < 3) { cb(false, 'Nowhere to hide here!'); return; }
@@ -251,19 +254,24 @@ valeGameAdd('hide', {
   go(R) {
     const id = R.folk[0], t = vgLine(id, 'hide', 'go'); if (t) try { wdAmbient('“' + t + '”', 3200, 'folk'); } catch (e) { /* quiet */ }
     R.data.state = 'look'; R.data.lookT = performance.now() + 900;
-    for (const p of R.people.values()) { p.n = 0; p.score = 0; }
+    for (const p of R.people.values()) { p.n = 0; p.score = 0; p.ct = 0; p.safe = 0; p.out = 0; }
   },
   tick(R, dt, now) {
-    const id = R.folk[0], V = _vf3V(id), D = gardenFolkDriven(id); if (!V || !D) { R.data.home = true; return; }
-    const me = R.people.get(_vgMeSlot()); if (!me || me.left) return;
-    const t = (now - R.goT) / 1000, dMe = Math.hypot(V.x - _gw.px, (V.y - _gw.py) * 1.3), hidden = _vgsYouHidden(R);
-    if (t > 2.5 && Math.hypot(_gw.px - R.at.x, _gw.py - R.at.y) < R.G.home && Math.hypot(V.x - R.at.x, V.y - R.at.y) > 4) { R.data.home = true; try { wdAmbient('Home! You got back to the start first.', 3400, 'folk'); gardenSfx('cheer'); } catch (e) { /* quiet */ } return; }
-    if (dMe < 1.6 || (!hidden && dMe < 5.5 && t > 1)) { R.data.found = true; D.to = null; if (V.path) V.path.length = 0; D.pose = 'point'; D.face = { x: _gw.px, y: _gw.py }; R.data.foundT = t; return; }
+    const id = R.folk[0], V = _vf3V(id), D = gardenFolkDriven(id), L = _vgsMates(R); if (!V || !D) { for (const p of L) if (p.n !== 1) p.n = 2; return; }
+    const t = (now - R.goT) / 1000; let near = null, nd = Infinity; R.data.at = { x: V.x, y: V.y };
+    for (const p of L) {
+      if (p.n) continue; p.score = Math.round(t); const q = _vgPos(p.w); if (!q) continue; const d = Math.hypot(V.x - q.x, (V.y - q.y) * 1.3); p.hid = _vgsHidden(R.data.spots, p.w, q); if (d < nd) { nd = d; near = q; }
+      const dh = Math.hypot(q.x - R.at.x, q.y - R.at.y); if (dh > 4.5) p.out = 1;   // (home counts once you have been away from it: nobody waits beside it)
+      if (p.out && now > p.safe && dh < R.G.home && Math.hypot(V.x - R.at.x, V.y - R.at.y) > 4) { p.n = 2; R.dirty = true; const C = L.filter(o => o.n === 1); for (const o of C) { o.n = 0; o.out = 0; o.safe = now + 5000; } this.said(R, p.w, C.length ? 'free' : 'home'); continue; }
+      if (now > p.safe && (d < 1.6 || (!p.hid && d < 5.5 && t > 1))) { p.n = 1; p.ct = t; R.dirty = true; for (const o of L) if (o.n === 2) { o.n = 0; o.out = 0; o.safe = now + 5000; }   // (whoever is home already goes out again for them)
+        D.to = null; if (V.path) V.path.length = 0; D.pose = 'point'; D.face = { x: q.x, y: q.y }; R.data.state = 'look'; R.data.lookT = now + 2000; this.said(R, p.w, 'caught'); }
+    }
+    if (!near) return;
     if (R.data.state === 'walk' && !D.to) { R.data.state = 'look'; D.pose = 'seek'; R.data.lookT = now + 1500; }
     if (R.data.state === 'look' && now > R.data.lookT) {
-      // the next place: nearest the start first; after half a minute, the places nearest where you are (they heard something)
+      // the next place: nearest the start first; after half a minute, the places nearest where somebody is (they heard something)
       const S = R.data.spots; let next = null;
-      if (t > 30) { let bd = Infinity; for (const s of S) { if (s.seen && t - s.seen < 20) continue; const d = Math.hypot(s.x - _gw.px, s.y - _gw.py); if (d < bd) { bd = d; next = s; } } }
+      if (t > 30) { let bd = Infinity; for (const s of S) { if (s.seen && t - s.seen < 20) continue; const d = Math.hypot(s.x - near.x, s.y - near.y); if (d < bd) { bd = d; next = s; } } }
       else { R.data.k = (R.data.k + 1) % S.length; next = S[R.data.k]; }
       if (!next) next = S[0];
       next.seen = t;
@@ -272,24 +280,46 @@ valeGameAdd('hide', {
     }
   },
   tap() { return true; },
+  /** What just happened to one of you, on the page of the garden's owner (a friend's page reads it from their row: gState). */
+  said(R, w, what) {
+    const me = w === _vgMeSlot(), two = _vgsMates(R).length > 1, n = _vgName(w);
+    const t = what === 'caught' ? (me ? two ? 'Found! Wait by the start: whoever gets home sets you free.' : '' : n + ' is found. Get back to the start and set them free!') : what === 'free' ? (me ? 'Home! And the other one is free again.' : n + ' got home. You are free: run and hide!') : me ? 'Home! You got back to the start first.' : n + ' is home. Now you.';
+    try { if (t) wdAmbient(t, 3600, 'folk'); gardenSfx(what === 'caught' ? 'open' : 'cheer'); } catch (e) { /* quiet */ }
+  },
   line(R) {
-    if (R.data.found) return 'Found!';
-    const hidden = _vgsYouHidden(R), V = _vf3V(R.folk[0]), d = V ? Math.hypot(V.x - _gw.px, V.y - _gw.py) : 99;
-    return (hidden ? 'Hidden. Keep still.' : 'In the open! Get behind something.') + (d < 4 ? ' They’re close!' : '') + ' Or get back to the start.';
+    const me = R.people.get(_vgMeSlot()), two = _vgsMates(R).length > 1; if (!me || me.left) return 'They are looking.'; if (me.n === 1) return two ? 'Found! Wait by the start: whoever gets home sets you free.' : 'Found!'; if (me.n === 2) return 'Home!';
+    const V = _vf3V(R.folk[0]), d = V ? Math.hypot(V.x - _gw.px, V.y - _gw.py) : 99, C = _vgsMates(R).find(p => p.n === 1);
+    return (me.hid ? 'Hidden. Keep still.' : 'In the open! Get behind something.') + (d < 4 ? ' They’re close!' : '') + (C ? ' Get to the start and set ' + _vgName(C.w) + ' free!' : ' Or get back to the start.');
   },
   big(R) { return String(Math.max(0, Math.ceil(R.G.cap - (performance.now() - R.goT) / 1000))); },
-  done(R) { return R.data.found || R.data.home || (performance.now() - R.goT) / 1000 > R.G.cap - 1; },
+  done(R) { const L = _vgsMates(R); return L.every(p => p.n) || (performance.now() - R.goT) / 1000 > R.G.cap - 1; },
   result(R) {
-    const id = R.folk[0], won = !R.data.found, t = Math.round(((R.data.found ? R.data.foundT : (performance.now() - R.goT) / 1000)) || 0);
-    const rows = won ? [{ w: _vgMeSlot(), place: 1, score: t, words: R.data.home ? 'home!' : 'never found' }, { v: id, place: 2, words: 'looking' }] : [{ v: id, place: 1, words: 'found you at ' + t + ' s', t }, { w: _vgMeSlot(), place: 2, score: t, words: 'hid ' + t + ' s' }];
+    const id = R.folk[0], L = _vgsMates(R), lost = L.filter(p => p.n === 1), free = L.filter(p => p.n !== 1), won = !lost.length, end = (performance.now() - R.goT) / 1000, secs = (p) => Math.round(p.n === 1 ? p.ct : p.score || end) || 0;
+    const rows = free.map(p => ({ w: p.w, place: 1, score: secs(p), words: p.n === 2 ? 'home!' : 'never found' })); rows.push({ v: id, place: won ? 2 : free.length ? 2 : 1, words: lost.length ? 'found ' + (lost.length > 1 ? 'you both' : lost[0].w === _vgMeSlot() ? 'you at ' + secs(lost[0]) + ' s' : _vgName(lost[0].w)) : 'looking', t: lost.length ? secs(lost[0]) : undefined });
+    for (const p of lost) rows.push({ w: p.w, place: free.length ? 3 : 2, score: secs(p), words: 'hid ' + secs(p) + ' s' });
     const say = vgLine(id, 'hide', won ? 'lose' : 'win'); if (say) setTimeout(() => { try { wdAmbient('“' + say + '”', 5000, 'folk'); } catch (e) { /* quiet */ } }, 800);
     const D = gardenFolkDriven(id); if (D) { D.pose = won ? 'laugh' : 'cheer'; D.face = { x: _gw.px, y: _gw.py }; }
-    R.data.secs = t;
+    R.data.secs = Math.round(end);
     return rows;
   },
   best(mine, won) { return won && Number.isFinite(mine.score) ? mine.score : null; },
   words(score) { return score + ' s'; },
   folkScore(r) { return Number.isFinite(r.t) ? r.t + 1 : 0; },   // (coop2: their row on a friend's board: 0 still looking, else the second they found you, plus one)
-  folkWords(s) { return s ? 'found you at ' + (s - 1) + ' s' : 'looking'; },
+  folkWords(s) { return s ? 'found somebody at ' + (s - 1) + ' s' : 'looking'; },
   podium(R) { return R.at; },
+  /* ---------- a friend's screen: the same hiding, from where they stand; the garden's own page sees who is found ---------- */
+  gStart(G) { G.was = 0; G.spots = null; },
+  gMine(G) { const r = (G.people || []).find(q => q[0] === _vgMeSlot()); return r ? r[2] : 0; },
+  gState(G) {
+    if (!G.joined || G.phase < 1) return; if (G.phase === 1) { if (!G.told) { G.told = 1; try { gardenToast('Hide! Get behind something, or keep out of sight.', { icon: 'eye-off' }); } catch (e) { /* fine */ } } return; }
+    const n = this.gMine(G), mate = (G.people || []).find(q => q[0] !== _vgMeSlot()), m = mate ? mate[2] : 0, who = mate ? _vgName(mate[0]) : ''; if (n === G.was && m === G.wasM) return; let t = '';
+    if (n === 1 && G.was !== 1) t = 'Found! Wait by the start: whoever gets home sets you free.'; else if (n === 2 && G.was !== 2) t = G.wasM === 1 ? 'Home! And ' + who + ' is free again.' : 'Home! You got back to the start first.'; else if (!n && G.was === 1) t = who + ' got home. You are free: run and hide!'; else if (m === 1 && G.wasM !== 1) t = who + ' is found. Get back to the start and set them free!'; else if (m === 2 && G.wasM !== 2) t = who + ' is home. Now you.';
+    G.was = n; G.wasM = m; if (t) try { wdAmbient(t, 3600, 'folk'); gardenSfx(n === 1 ? 'open' : 'cheer'); } catch (e) { /* quiet */ }
+  },
+  gLine(G) {
+    if (G.phase === 1) return (G.folk[0] ? _vgFolkCap(G.folk[0]) : 'They') + ' is counting. Hide!'; const n = this.gMine(G); if (n === 1) return 'Found! Wait by the start: whoever gets home sets you free.'; if (n === 2) return 'Home!';
+    if (!G.spots) G.spots = _vgsSpots(G.at); const V = typeof _vfg !== 'undefined' ? _vfg.V.get(G.folk[0]) : null, d = V ? Math.hypot(V.x - _gw.px, V.y - _gw.py) : 99, c = (G.people || []).find(q => q[0] !== _vgMeSlot() && q[2] === 1);
+    return (_vgsHidden(G.spots, _vgMeSlot(), { x: _gw.px, y: _gw.py }) ? 'Hidden. Keep still.' : 'In the open! Get behind something.') + (d < 4 ? ' They’re close!' : '') + (c ? ' Get to the start and set ' + _vgName(c[0]) + ' free!' : ' Or get back to the start.');
+  },
+  gClear() { },
 });

@@ -30,7 +30,7 @@
 .vsc-veil { position: absolute; inset: 0; background: #14110c; opacity: 0; transition: opacity .3s ease; pointer-events: none; }
 .vsc-ui.is-skip .vsc-veil { opacity: .85; }
 .vsc-ui.is-cut .vsc-veil { opacity: 1; transition: none; }
-.vsc-title { position: absolute; left: 18px; top: 0; height: 7%; display: flex; align-items: center; font: italic 600 13px/1 Georgia, 'Times New Roman', serif; letter-spacing: .04em; color: #e8dcc0; opacity: 0; transition: opacity .8s .5s; }
+.vsc-title { position: absolute; left: 18px; top: 0; height: 7%; display: flex; align-items: center; font: 400 13px/1 var(--f-sign); letter-spacing: .04em; color: #e8dcc0; opacity: 0; transition: opacity .8s .5s; }
 .vsc-ui.is-on .vsc-title { opacity: .85; }
 .vsc-skip { position: absolute; right: 14px; top: calc(7% + 10px); z-index: 12; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 12px; border: 1px solid rgba(232, 220, 192, .45); border-radius: 999px; background: rgba(20, 17, 12, .62); color: #f4ead2; font: 600 13px/1 inherit; cursor: pointer; opacity: 0; transition: opacity .6s .6s, background .2s; }
 .vsc-ui.is-on .vsc-skip { opacity: 1; }
@@ -44,11 +44,10 @@
 body:has(.vsc-ui) .gd-msgs { opacity: 0; transition: opacity .4s; }   /* (the garden's passing words wait: a moment has the floor) */
 body:has(.gd-v3-held) .gd-msgs:not(.is-over) { opacity: 0; pointer-events: none; transition: opacity .3s; }   /* (what you are holding up has the floor) */
 /* the Journal's eighth ribbon (the Chronicle): eight fit as seven did */
-.gj-ribbons:has(> .gj-ribbon:nth-child(8)) .gj-ribbon { height: clamp(60px, calc((100vh - 300px) / 8), 96px); }
 /* Moments in the Journal, to watch again */
 .vsc-moments { display: grid; gap: 6px; margin: 4px 0 10px; }
 .vsc-moment { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(122, 90, 56, .08); }
-.vsc-moment .vsc-mname { font: italic 600 14px/1.25 Georgia, 'Times New Roman', serif; color: #4a3420; }
+.vsc-moment .vsc-mname { font: 400 14px/1.25 var(--f-sign); color: #4a3420; }
 .vsc-moment small { grid-row: 2; }
 .vsc-moment .btn { grid-row: 1 / span 2; grid-column: 2; }
 
@@ -56,7 +55,7 @@ body:has(.gd-v3-held) .gd-msgs:not(.is-over) { opacity: 0; pointer-events: none;
    or a pale outline and a clue), the era in a line on the right page. */
 .vch-eras { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0 10px; }
 .vch-era { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 5px; border: 1px solid rgba(122, 90, 56, .28); border-radius: 9px; background: rgba(255, 250, 236, .5); color: #6a5034; cursor: pointer; min-width: 0; }
-.vch-era b { font: 700 13px/1 Georgia, 'Times New Roman', serif; }
+.vch-era b { font: 400 13px/1 var(--f-sign); }
 .vch-era small { font-size: 10px; line-height: 1.15; text-align: center; color: #8a7050; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vch-era.is-begun { background: #fbf1d8; }
 .vch-era.is-whole { border-color: #c8a050; box-shadow: inset 0 0 0 1px #e8c878; }

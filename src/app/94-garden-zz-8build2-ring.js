@@ -1,6 +1,6 @@
 /* ============================================================
-   BUILD 2: THE TOOL BAR. Bottom middle, small: the tools you use in play (hands, watering can, shears, spade, your rod and your net), then
-   the field's own (the till, the seed pouch, the basket) in a second group, then what is in your hand, your bag and Build. Tools are always
+   BUILD 2: WHAT YOU HOLD. Bottom left, two plates: what is in your hand, and your bag. The other tools (hands, watering can, shears, spade, rod, net,
+   and the field's own: the hoe, the seed pouch, the basket) and Build stand up over them when they are wanted, and go again by themselves. Tools are always
    with you, never in a pocket. The path kit, the hoe and the stakes are taken out from Plans in the menu and stand on the bar only while
    you use them.
 
@@ -16,7 +16,8 @@
      gardenB2Tools()              the ring's tools you have            gardenB2RingTool()   the one chosen ('hands' while a pocket's thing is held)
      gardenB2PickTool(id, o)      choose one (o.toggle: the same again is Hands)   gardenB2Step(d)   the next (1) or previous (-1)
      gardenB2PutBack()            what is in your hand goes back in your pockets
-     gardenB2Bar(box, m)          the ring, drawn into the hotbar's place (94-garden-world-2hud.js _ghBar)
+     gardenB2Fan(on, ms)          the other tools up, or away again; ms: for so long
+     gardenB2Bar(box, m)          the two plates and the fan, drawn into the hotbar's place (94-garden-world-2hud.js _ghBar)
      gardenB2SlotKey(n) / gardenB2Key(ev, k) / gardenB2Wheel(dy)   numbers, T I X, the wheel over the ring
      gardenB2GearLook(out)        the tool in your hand, for your figure and for friends (94-garden-fish-7gear.js gardenGearLook)
      gardenB2HeldTool(t, gear)    that tool drawn in a figure's hand (94-garden-art-g-player.js), yours or a friend's
@@ -54,7 +55,7 @@ function gardenB2PickTool(id, o) {
 function gardenB2Step(d) {
   const tools = gardenB2BarTools().flat(); if (!tools.length) return false;
   const i = Math.max(0, tools.findIndex(t => t.id === gardenB2RingTool()));
-  return gardenB2PickTool(tools[(i + (d < 0 ? tools.length - 1 : 1)) % tools.length].id);
+  const ok = gardenB2PickTool(tools[(i + (d < 0 ? tools.length - 1 : 1)) % tools.length].id); gardenB2Fan(true, 1900); return ok;
 }
 function gardenB2PutBack() {
   if (typeof gardenB2HandsBack === 'function' && gardenB2HandsBack()) return true;   // (your hands: 94-garden-zz-8build2-hands.js)
@@ -80,7 +81,7 @@ function _gb2RingPaint() { try { const box = _ghBox(); if (box) { _gh.bar = ''; 
 function gardenB2SlotKey(n) {
   if (!gardenB2On()) return null;
   const T = gardenB2BarTools().flat()[n - 1]; if (!T) return false;
-  return gardenB2PickTool(T.id, { toggle: true });
+  const ok = gardenB2PickTool(T.id, { toggle: true }); gardenB2Fan(true, 1500); return ok;
 }
 function gardenB2Key(ev, k) {
   if (!gardenB2On() || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
@@ -150,50 +151,69 @@ const _GB2_GLYPH = Object.freeze({
 });
 /** How many of a thing are in your pockets. */
 function _gb2InPockets(v, item) { let n = 0; for (const e of v.slots) if (e && e.i === item) n += e.n; return n; }
+/** The real thing as a picture, kept for as long as the page: the bar is drawn anew at every change, a picture that is there stays there. place: the same tool may stand in two places. */
+const _gb2Pics = new Map();
+function _gb2RingPic(place, key, svg) { const k = place + key; let e = _gb2Pics.get(k); if (e) return e; const V = window.Vale3D, real = V && V.tools && V.found && V.found.picture ? /^(ware|plant):/.test(key) ? key.replace(/^ware:/, '') : shopPic(key) : ''; e = facePic(real, () => svg()); if (!real) e._pic = null; e.innerHTML = svg(); e.classList.add('is-flat'); if (real) { if (_gb2Pics.size > 60) _gb2Pics.clear(); _gb2Pics.set(k, e); } return e; }   // (its drawn icon until the picture has been taken)
+const _GB2_PIC = { till: 'hoe', seeds: 'pouch', paths: 'path' };
+function _gb2ToolPic(place, id, rid, nid) { const svg = () => _gb2ToolSvg(id); if (id === 'hands') { const e = faceEl('span', 'vf-pic is-flat'); e.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true">' + _GB2_HAND + '</svg>'; return e; } return _gb2RingPic(place, id === 'rod' && rid ? 'gear:' + rid : id === 'net' && nid ? 'gear:' + nid : 'ware:tool:' + (_GB2_PIC[id] || id), svg); }
+const _GB2_HAND = '<path d="M11.500 27.500c-2.600-2.400-5.200-6.300-6.500-8.800-.8-1.600 1.300-3.100 2.700-1.700l2.300 2.400V8.300c0-2.300 3.100-2.300 3.100 0v6.200-8.800c0-2.300 3.200-2.300 3.200 0v8.800-7.500c0-2.200 3.100-2.200 3.100 0v8.200-4.900c0-2.100 2.900-2.100 2.900 0v9.100c0 3.700-1.300 6-3.100 8.100z" fill="#f4e9cf" stroke="#14263c" stroke-width="1.500" stroke-linejoin="round"/>';
+/* ---------- the rest of the tools: up when wanted (the pointer on the tool, a press on it, T, a number, the wheel), down by themselves ---------- */
+let _gb2FanT = 0;
+function gardenB2Fan(on, ms) {
+  const box = _ghBox(), el = box && box.querySelector(':scope > .gd-hotbar'); if (!el) return false; clearTimeout(_gb2FanT); _gb2.fan = !!on; el.classList.toggle('is-fan', !!on); box.classList.toggle('vh-fanned', !!on); const b = el.querySelector('.vh-tool'); if (b) b.setAttribute('aria-expanded', String(!!on));
+  if (on && ms) _gb2FanT = setTimeout(() => { if (el.matches(':hover')) gardenB2Fan(true, 1200); else gardenB2Fan(false); }, ms); return true;
+}
+const _gb2FanName = (el, text) => { const n = el.querySelector('.vh-name'); if (n && n.textContent !== text) n.textContent = text; };
 function gardenB2Bar(box, m) {
   if (!gardenB2On()) return false;
-  const v = gardenB2View(), cur = gardenB2RingTool(), held = _gb2HandItem(), groups = gardenB2BarTools(), tools = groups.flat();
+  const v = gardenB2View(), cur = gardenB2RingTool(), held = _gb2HandItem(), tools = gardenB2BarTools().flat();
   let rid = '', nid = ''; try { rid = gardenRod().id; nid = gardenNet().id; } catch (e) { /* none */ }
-  const heldN = held ? _gb2InPockets(v, held) : 0, H = typeof gardenB2Held === 'function' ? gardenB2Held() : null, Fs = typeof gardenFarmSlot === 'function' ? gardenFarmSlot() : null, Ls = Fs || (typeof gardenB2LandSlot === 'function' ? gardenB2LandSlot() : null);
-  const key = ['gb2', cur, held, heldN, H ? (H.uid || H.id || H.k) + ':' + (H.r || 0) : '', Ls ? Ls.key : '', v.used, v.size, tools.map(t => t.id).join(','), rid, nid, m && m.visit ? 1 : 0, _gh.bag ? 1 : 0, gardenHas('tool:golden-shears') > 0 ? 1 : 0, typeof _gdp !== 'undefined' && _gdp.moving ? _gdp.moving.uid : '', v.slots.some(e => e && e.i === 'decor:storage-chest') && typeof _gb2ChestOut === 'function' && !_gb2ChestOut() ? 'c' : ''].join('|');
+  const heldN = held ? _gb2InPockets(v, held) : 0, H = typeof gardenB2Held === 'function' ? gardenB2Held() : null, Fs = typeof gardenFarmSlot === 'function' ? gardenFarmSlot() : null, Ls = Fs || (typeof gardenB2LandSlot === 'function' ? gardenB2LandSlot() : null), moving = typeof _gdp !== 'undefined' && _gdp.moving || null;
+  const key = ['gb2', window.Vale3D && Vale3D.tools && Vale3D.found && Vale3D.found.picture ? 1 : 0, cur, held, heldN, H ? (H.uid || H.id || H.k) + ':' + (H.r || 0) : '', Ls ? Ls.key : '', v.used, v.size, tools.map(t => t.id).join(','), rid, nid, m && m.visit ? 1 : 0, _gh.bag ? 1 : 0, gardenHas('tool:golden-shears') > 0 ? 1 : 0, moving ? moving.uid : '', v.slots.some(e => e && e.i === 'decor:storage-chest') && typeof _gb2ChestOut === 'function' && !_gb2ChestOut() ? 'c' : ''].join('|');
   const el = _ghHost(box, 'gd-toolbar gd-hotbar');
   if (_gh.bar === key && el.firstChild && el.classList.contains('gb2-on')) return true;
   _gh.bar = key;
-  const off = tools.some(t => t.id === cur) ? null : GB2_TOOLS.find(t => t.id === cur);   // (a tool from Plans: on the bar while it is in your hands)
-  const slot = (t, n) => { const name = _gb2ToolName(t.id); return `<button type="button" class="gd-slot gb2-tool" data-gb2-tool="${t.id}" data-tool="${t.page}" aria-pressed="${!held && cur === t.id ? 'true' : 'false'}" aria-label="${escAttr(name + (n ? ' (' + n + ')' : ''))}" data-tip="${escAttr(name)}">${n ? `<kbd>${n}</kbd>` : ''}<span class="gb2-tool-art">${_gb2ToolSvg(t.id)}</span></button>`; };
-  let n = 0, html = groups.map((g, i) => (g.length ? `<div class="gb2-ring" role="group" aria-label="${i ? 'Field tools' : 'Your tools'}">${g.map(t => slot(t, ++n)).join('')}</div>` : '')).join('') + '<div class="gb2-ring">' + (off ? slot(off, 0) : '');
-  const moving = typeof _gdp !== 'undefined' && _gdp.moving;
-  if (moving && !held) {   // a thing being moved (or put back out from your storage): its picture, and how to stop
-    let art = ''; try { art = gardenIconSvg(moving.id, { kind: moving.kind === 'plant' ? 'plant' : 'decor', px: 34 }); } catch (e) { art = ''; }
-    html += `<button type="button" class="gd-slot gb2-held" data-gb2="stopmove" aria-pressed="true" aria-label="Moving it: click where it should go. Stop (Esc)" data-tip="Click where it should go. Esc stops"><kbd>Esc</kbd>${art || icon('move')}</button>`;
-  }
-  if (held) {
-    const name = gardenB2Name(held);
-    html += `<button type="button" class="gd-slot gb2-held" data-gb2="putback" aria-pressed="true" aria-label="${escAttr(name)} in your hand, ${heldN} in your pockets. Put it back (X)" data-tip="${escAttr(name + ': click to put it down, X puts it back')}"><kbd>X</kbd>${gardenB2Svg(held, 34)}<i class="gd-slotn">${heldN}</i></button>`;
-  } else if (H) {   // a thing you carry that is not from your pockets: a bench you picked up, a plant in its pot, a sign you made
-    let art = ''; try { art = H.icon ? H.icon : gardenIconSvg(H.id, { kind: H.m === 'plants' || H.k === 'seed' ? 'plant' : 'decor', stage: H.stage, r: H.r, v: H.v, px: 34 }); } catch (e) { art = ''; }
-    const back = H.backWords || (H.placed && !H.visit ? 'X puts it in your pockets' : 'X puts it back');
-    html += `<button type="button" class="gd-slot gb2-held" data-gb2="putback" aria-pressed="true" aria-label="${escAttr((H.name || 'It') + ' in your arms. ' + back)}" data-tip="${escAttr((H.name || 'It') + ': click to put it down, ' + back)}"><kbd>X</kbd>${art || icon('move')}</button>`;
-  }
-  if (H && ((H.def && H.def.rot && (H.k === 'decor' || H.m === 'decor')) || H.turn)) html += `<button type="button" class="gd-slot gb2-turn" data-gb2="turn" aria-label="Turn it (R)" data-tip="Turn it (R)"><kbd>R</kbd>${icon('rotate-cw')}</button>`;
-  if (Ls && !H) html += `<button type="button" class="gd-slot gb2-held gb2-style" data-gb2="style" aria-label="${escAttr(Ls.name + '. R for the next')}" data-tip="${escAttr(Ls.name + ': R for the next one')}"><kbd>R</kbd>${Ls.svg}</button>`;
+  const B = (cls, data, aria, tip, k, pic, n) => { const b = faceEl('button', 'gd-slot vf-hit ' + cls); b.type = 'button'; Object.assign(b.dataset, data); b.setAttribute('aria-label', aria); if (tip) b.dataset.tip = tip; if (pic) b.appendChild(pic); if (k) { const q = faceEl('kbd', 'vf-key', k); q.setAttribute('aria-hidden', 'true'); b.appendChild(q); } if (n != null) b.appendChild(faceEl('i', 'gd-slotn', String(n))); return b; };
+  const svgPic = (html) => { const e = faceEl('span', 'vf-pic is-flat'); e.innerHTML = html; return e; }, hadFocus = el.contains(document.activeElement) && (document.activeElement.dataset.gb2Tool || document.activeElement.dataset.gb2 || document.activeElement.dataset.slot);
+  // the fan: every tool with its number, and Build
+  const fan = faceEl('div', 'vh-fan vf-enamel is-yours'); fan.setAttribute('role', 'group'); fan.setAttribute('aria-label', 'Your tools'); const name = faceEl('span', 'vh-name', _gb2ToolName(cur)); name.setAttribute('aria-hidden', 'true'); fan.appendChild(name);
+  tools.forEach((t, i) => { const nm = _gb2ToolName(t.id), b = B('gb2-tool', { gb2Tool: t.id, tool: t.page }, nm + ' (' + (i + 1) + ')', '', String(i + 1), _gb2ToolPic('f:', t.id, rid, nid)); b.setAttribute('aria-pressed', !held && cur === t.id ? 'true' : 'false'); fan.appendChild(b); });
+  fan.appendChild(B('gb2-buildbtn', { gb2: 'build' }, 'Build (B)', '', 'B', svgPic(icon('hammer'))));
+  // what is in your hand: the thing itself, else the tool
+  let tool; const what = (data, aria, tip, k, pic, n) => { tool = B('vh-tool vf-enamel is-yours is-held', data, aria, tip, k, pic, n); tool.setAttribute('aria-pressed', 'true'); };
+  if (moving && !held) what({ gb2: 'stopmove' }, 'Moving it: click where it should go. Stop (Esc)', 'Click where it should go. Esc stops', 'Esc', _gb2RingPic('m:', (moving.kind === 'plant' ? 'plant:' : 'decor:') + moving.id, () => gardenIconSvg(moving.id, { kind: moving.kind === 'plant' ? 'plant' : 'decor', px: 64 })));
+  else if (held) { const nm = gardenB2Name(held); what({ gb2: 'putback' }, `${nm} in your hand, ${heldN} in your bag. Put it back (X)`, nm + ': click to put it down, X puts it back', 'X', _gb2RingPic('m:', held, () => gardenB2Svg(held, 64)), heldN > 1 ? heldN : null); }
+  else if (H) {   // a thing you carry that is not from your pockets: a bench you picked up, a plant in its pot, a sign you made
+    const back = H.backWords || (H.placed && !H.visit ? 'X puts it in your bag' : 'X puts it back'), nm = H.name || 'It', draw = () => (H.icon ? H.icon : gardenIconSvg(H.id, { kind: H.m === 'plants' || H.k === 'seed' ? 'plant' : 'decor', stage: H.stage, r: H.r, v: H.v, px: 64 }));
+    let pic; try { pic = !H.icon && H.id && (H.k === 'decor' || H.m === 'decor') ? _gb2RingPic('m:', 'decor:' + H.id, draw) : svgPic(draw()); } catch (e) { pic = svgPic(icon('move')); } what({ gb2: 'putback' }, nm + ' in your arms. ' + back, nm + ': click to put it down, ' + back, 'X', pic);
+  } else { const nm = _gb2ToolName(cur); tool = B('vh-tool vf-enamel is-yours', { gb2: 'fan' }, nm + ' in your hand. Choose another (T)', '', 'T', _gb2ToolPic('m:', cur, rid, nid)); tool.setAttribute('aria-haspopup', 'true'); tool.setAttribute('aria-expanded', String(!!_gb2.fan)); }
+  const row = [tool];
+  if (H && ((H.def && H.def.rot && (H.k === 'decor' || H.m === 'decor')) || H.turn)) row.push(B('vh-side vf-enamel is-yours gb2-turn', { gb2: 'turn' }, 'Turn it (R)', 'Turn it', 'R', svgPic(icon('rotate-cw'))));
+  if (Ls && !H) row.push(B('vh-side vf-enamel is-yours gb2-style', { gb2: 'style' }, Ls.name + '. R for the next', Ls.name + ': R for the next one', 'R', svgPic(Ls.svg)));
   const full = v.free <= 0, fill = v.size ? v.used / v.size : 0;
   const chestWaits = v.slots.some(e => e && e.i === 'decor:storage-chest') && typeof _gb2ChestOut === 'function' && !_gb2ChestOut() && !(m && m.visit);   // (your chest is still in your pockets: a little dot until it is down)
-  html += `<button type="button" class="gd-slot gd-slot-bag gb2-bagbtn${full ? ' is-full' : fill >= 0.85 ? ' is-nearly' : ''}" data-slot="bag" aria-pressed="${_gh.bag && _gb2.panel !== 'build' ? 'true' : 'false'}" aria-label="Your bag: ${v.used} of ${v.size} pockets used (I)${chestWaits ? '. Your storage chest is in it' : ''}" data-tip="Bag, ${v.used} of ${v.size} full"><kbd>I</kbd><span class="gb2-bagart">${_GH_GLYPH.bag}</span><span class="gb2-bagcap">${full ? 'Full' : v.used + '/' + v.size}</span>${chestWaits ? '<i class="gb2-newdot" aria-hidden="true"></i>' : ''}</button>`
-    + `<button type="button" class="gd-slot gb2-buildbtn" data-gb2="build" aria-label="Build (B)" data-tip="Build"><kbd>B</kbd>${icon('hammer')}</button></div>`;
-  el.innerHTML = html; el.classList.add('gb2-on'); el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Your tools and pockets');
+  const bag = B('vh-bag vf-enamel is-yours gd-slot-bag gb2-bagbtn' + (full ? ' is-full' : fill >= 0.85 ? ' is-nearly' : ''), { slot: 'bag' }, `Your bag: ${v.used} of ${v.size} places taken (I)${chestWaits ? '. Your storage chest is in it' : ''}`, `Bag, ${v.used} of ${v.size}`, 'I', _gb2RingPic('m:', 'ware:satchel:0', () => _GH_GLYPH.bag)); bag.setAttribute('aria-pressed', _gh.bag && _gb2.panel !== 'build' ? 'true' : 'false');
+  if (full || fill >= .85) bag.appendChild(faceEl('span', 'gb2-bagcap', full ? 'Full' : v.used + '/' + v.size)); if (chestWaits) { const d = faceEl('i', 'gb2-newdot'); d.setAttribute('aria-hidden', 'true'); bag.appendChild(d); } row.push(bag);
+  el.replaceChildren(fan, ...row); el.classList.add('gb2-on'); el.classList.toggle('is-fan', !!_gb2.fan); el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'What you hold, and your bag');
+  if (hadFocus) { const q = el.querySelector(`[data-gb2-tool="${hadFocus}"],[data-gb2="${hadFocus}"],[data-slot="${hadFocus}"]`) || tool; q.focus({ preventScroll: true }); }
   _gb2WheelBind(box);
   if (!el._gb2Bound) {
-    el._gb2Bound = true;
+    el._gb2Bound = true; let over = 0;
     el.addEventListener('click', (ev) => {
-      const t = ev.target.closest('[data-gb2-tool]'); if (t) { ev.stopPropagation(); gardenB2PickTool(t.dataset.gb2Tool, { toggle: true }); return; }
-      if (ev.target.closest('[data-gb2="build"]')) { ev.stopPropagation(); gardenBuildGo(); return; }
-      const p = ev.target.closest('[data-gb2="putback"]'); if (p) { ev.stopPropagation(); gardenB2PutBack(); return; }
-      const tn = ev.target.closest('[data-gb2="turn"]'); if (tn) { ev.stopPropagation(); if (typeof gardenB2Turn === 'function') gardenB2Turn(); return; }
-      const st = ev.target.closest('[data-gb2="style"]'); if (st) { ev.stopPropagation(); if (typeof gardenFarmR === 'function' && gardenFarmR('r')) return; if (typeof gardenB2LandStyle === 'function') gardenB2LandStyle(1); return; }
-      const mv = ev.target.closest('[data-gb2="stopmove"]'); if (mv) { ev.stopPropagation(); if (typeof gardenMoveEnd === 'function') gardenMoveEnd(); return; }
-      const b = ev.target.closest('[data-slot="bag"]'); if (b) { ev.stopPropagation(); gardenSlotPick('bag'); }
+      const t = ev.target.closest('[data-gb2-tool]'); if (t) { ev.stopPropagation(); gardenB2PickTool(t.dataset.gb2Tool, { toggle: true }); gardenB2Fan(true, ev.detail ? 900 : 2200); if (ev.detail) _ghFocusStage(box); return; }
+      const d = ev.target.closest('[data-gb2]'), q = d && d.dataset.gb2; if (q) ev.stopPropagation();
+      if (q === 'fan') { const now = performance.now(); if (_gb2.fan && now - over > 500) gardenB2Fan(false); else gardenB2Fan(true, 6000); return; }   // (the pointer coming on to it has opened it already: that press leaves it open)
+      if (q === 'build') { gardenB2Fan(false); gardenBuildGo(); return; }
+      if (q === 'putback') { gardenB2PutBack(); return; }
+      if (q === 'turn') { if (typeof gardenB2Turn === 'function') gardenB2Turn(); return; }
+      if (q === 'style') { if (typeof gardenFarmR === 'function' && gardenFarmR('r')) return; if (typeof gardenB2LandStyle === 'function') gardenB2LandStyle(1); return; }
+      if (q === 'stopmove') { if (typeof gardenMoveEnd === 'function') gardenMoveEnd(); return; }
+      if (ev.target.closest('[data-slot="bag"]')) { ev.stopPropagation(); gardenB2Fan(false); gardenSlotPick('bag'); }
     });
+    el.addEventListener('pointerover', (ev) => { if (ev.pointerType === 'touch') return; const t = ev.target.closest('[data-gb2-tool],[data-gb2]'); if (!t) return; if (t.dataset.gb2 === 'fan' && !_gb2.fan) { over = performance.now(); gardenB2Fan(true); } if (t.closest('.vh-fan')) _gb2FanName(el, t.dataset.gb2 === 'build' ? 'Build' : _gb2ToolName(t.dataset.gb2Tool)); });
+    el.addEventListener('focusin', (ev) => { const t = ev.target.closest('.vh-fan [data-gb2-tool]'); if (t) _gb2FanName(el, _gb2ToolName(t.dataset.gb2Tool)); });
+    el.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch' && _gb2.fan) gardenB2Fan(true, 380); });
+    box.addEventListener('pointerdown', (ev) => { if (_gb2.fan && !el.contains(ev.target)) gardenB2Fan(false); }, { passive: true, capture: true });
   }
   return true;
 }
@@ -245,7 +265,7 @@ function gardenB2Interact() {
 /* ---------- looking after your pockets while the garden is open (here: it needs wdMod, 94-garden-wonder-0kit.js) ---------- */
 wdMod({
   id: 'b2-pockets', fun: false, visit: true,
-  begin() { _gb2.live = true; _gb2.base = null; _gb2.obj = null; _gb2.panel = 'pockets'; _gb2.at = null; _gb2Watch(); },
+  begin() { _gb2.live = true; _gb2.base = null; _gb2.obj = null; if (!_gh.bag) { _gb2.panel = 'pockets'; _gb2.at = null; } _gb2Watch(); },
   tick() { _gb2Watch(); if (typeof _gb2StoreWalk === 'function') _gb2StoreWalk(); },
   end() { _gb2.live = false; _gb2.base = null; _gb2.panel = 'pockets'; _gb2.at = null; },
 });

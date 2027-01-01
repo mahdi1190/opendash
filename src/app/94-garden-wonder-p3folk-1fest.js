@@ -312,13 +312,16 @@ p3On('talk', (row, F, m, lines) => {
   const W = _p3W(), k = 'p3fl.' + row.id; if (W[k] === m.today) return;
   for (const [day, words] of Object.entries(P3_FEST_LINES)) { if (!_p3fDayOn(day, m) || !words[row.id]) continue; lines.push(words[row.id]); W[k] = m.today; _p3Save(); return; }
 });
-/** Wassail at dusk: the folk come to your oldest tree and sing (once a day, when you are near it and nothing else is on). */
+/** The tree has been sung to: once a year for each who was there, more for singing it with somebody. */
+function _p3fWassailed() { const W = _p3W(), k = 'p3ws.' + String(_p3Today()).slice(0, 4); if (W[k]) return; W[k] = _p3Today(); _p3Save(); p3Xp('wassail', coLinked() ? 3 : 1); }
+coBothOn('wassail', (v) => { if (v === 'sung') _p3fWassailed(); });
+/** Wassail at dusk (whichever of you has come to the tree): the folk come to your oldest tree and sing (once a day, when you are near it and nothing else is on). */
 function _p3fWassailTick(m) {
   if (m.visit || m.tod !== 'dusk' || !_p3fDayOn('wassail', m) || _p3f.wassail === m.today || performance.now() - (_p3f.wassailT || 0) < 20000) return;
-  const a = gardenFestAt('wassail', m); if (!a || typeof _gw === 'undefined' || Math.hypot(_gw.px - a.x, _gw.py - a.y) > 9 || p3Busy() || p3Walking()) return;
+  const a = gardenFestAt('wassail', m); if (!a || typeof _gw === 'undefined' || ![{ x: _gw.px, y: _gw.py }, ...(coLinked() ? _gll.actors.values() : [])].some(q => !q.away && !q.rm && Math.hypot(q.x - a.x, q.y - a.y) <= 9) || p3Busy() || p3Walking()) return;
   _p3f.wassailT = performance.now();   // (nobody free to lead it just now: asked again in a little while)
   const ok = p3Moment('p3-wassail', { stage: { x: a.x, y: a.y, w: 1.2, h: 3 }, replay: true, public: true }, { id: 'p3-wassail' });
-  if (ok) { _p3f.wassail = m.today; const W = _p3W(), k = 'p3ws.' + String(m.today).slice(0, 4); if (!W[k]) { W[k] = m.today; _p3Save(); p3Xp('wassail', 1); } }
+  if (ok) { _p3f.wassail = m.today; _p3fWassailed(); coBoth('wassail', 'sung'); }
 }
 /** Pip jumps the midsummer fire once an evening, while you are there to see it (a short run across it, a hop, a cheer). */
 function _p3fJumpTick(m) {

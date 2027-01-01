@@ -134,9 +134,10 @@ function _wtWords(r) {
   return r.ph === 'a' ? (K.ask ? K.ask(r, by) : `${by} asks you along: ${name}.`) : (K.late ? K.late(r, by) : `${by} is at it: ${name}. There is room for you.`);
 }
 function _wtShow(r) {
-  _wtLineOff(); const el = gpEl('div', 'wt-line'); el.setAttribute('role', 'status'); el.append(gpEl('span', '', _wtWords(r))); const B = (cls, t, f) => { const b = gpEl('button', cls, t); b.type = 'button'; b.onclick = (ev) => { ev.stopPropagation(); f(); }; el.append(b); };
+  _wtLineOff(); const el = gpEl('div', 'wt-line vf-enamel'); el.setAttribute('role', 'status'); el.append(gpEl('span', '', _wtWords(r))); const B = (cls, t, f) => { const b = gpEl('button', cls + ' vf-btn' + (cls === 'wt-no' ? ' is-plain' : ''), t); b.type = 'button'; b.onclick = (ev) => { ev.stopPropagation(); f(); }; el.append(b); };
   B('wt-yes', 'Join', () => withJoin(r)); B('wt-no', 'No thanks', () => { _wtLineOff(); _wtPut(r, 's' + _wtMe(), 0, 'n', WT.ttl); });
-  for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) el.addEventListener(t, (ev) => ev.stopPropagation()); (document.fullscreenElement || document.body).append(el); requestAnimationFrame(() => el.classList.add('is-on')); try { gardenSfx('open'); } catch (e) { /* quiet */ }
+  for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) el.addEventListener(t, (ev) => ev.stopPropagation()); (document.fullscreenElement || document.body).append(el); { const g = document.querySelector('.gd-stagebox'), q = g && g.getBoundingClientRect(); if (q && q.width > 500 && q.right > 0) { el.style.left = Math.round(q.left + q.width / 2) + 'px'; el.style.maxWidth = Math.round(q.width - 24) + 'px'; } }   /* (over the middle of the garden, not of the window) */
+  requestAnimationFrame(() => el.classList.add('is-on')); try { gardenSfx('open'); } catch (e) { /* quiet */ }
   _with.line = { r, el, ph: r.ph, t: setTimeout(() => { if (_with.line && _with.line.r === r) _wtLineOff(); }, WT.ask) };
 }
 /** Four times a second while there is any round at all. */

@@ -40,8 +40,8 @@ html.gp-away .gd-pet.is-me, html.gp-seeking .gd-pet.is-me, html.gp-away .gd-pet-
 .gp-lunch-art { display: grid; place-items: center; min-height: 44px; }
 .gp-postcard { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 10px; border-radius: 6px; background: #fbf6e8; color: #3a2c20; box-shadow: 0 3px 12px rgba(0,0,0,.2); margin-bottom: 12px; }
 .gp-card-art { display: block; border-radius: 3px; max-width: 100%; height: auto; }
-.gp-card-back b { display: block; margin-bottom: 4px; } .gp-card-back p { margin: 0 0 8px; font-family: Georgia, 'Times New Roman', serif; font-style: italic; line-height: 1.45; }
-.gp-sign { font-family: Georgia, serif; font-style: italic; }
+.gp-card-back b { display: block; margin-bottom: 4px; } .gp-card-back p { margin: 0 0 8px; font-family: var(--f-text); font-style: italic; line-height: 1.45; }
+.gp-sign { font-family: var(--f-text); font-style: italic; }
 @media (max-width: 640px) { .gp-postcard { grid-template-columns: 1fr; } }
 .gp-sv { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
 .gp-away-note { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, #5a8fe0 12%, var(--surface, #fff)); }
@@ -56,10 +56,10 @@ html.gp-away .gd-pet.is-me, html.gp-seeking .gd-pet.is-me, html.gp-away .gd-pet-
 /* diary, pages */
 .gp-diary, .gp-page { position: relative; padding: 18px 22px; border-radius: 6px; background: #fbf6e8; color: #3a2c20; box-shadow: inset 0 0 0 1px rgba(90,60,30,.12), 0 2px 10px rgba(0,0,0,.14); }
 .gp-diary-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .gp-diary-h div { display: flex; flex-direction: column; }
-.gp-diary p, .gp-pagehand { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.6; margin: 0 0 10px; }
+.gp-diary p, .gp-pagehand { font-family: var(--f-text); font-size: 15px; line-height: 1.6; margin: 0 0 10px; }
 .gp-pageno { position: absolute; top: 8px; right: 12px; font-size: 12px; opacity: .55; }
 .gp-clue { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed rgba(90,60,30,.3); font-weight: 600; font-size: 13px; }
-.gp-mine { width: 100%; background: transparent; font-family: Georgia, serif; font-size: 15px; }
+.gp-mine { width: 100%; background: transparent; font-family: var(--f-text); font-size: 15px; }
 /* riddle */
 .gp-clues { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.4; }
 .gp-sil svg { filter: brightness(0) opacity(.75); } .gp-sil, .gp-art { padding: 6px 0; }
