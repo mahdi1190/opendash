@@ -223,8 +223,11 @@ html.v3-talk .gd-page .gd-stagebox .wd-talk-t { font-size: 17px; text-wrap: pret
   color-scheme: dark; color: var(--gx-ink); background: #17314f; border: 0; border-radius: 11px; box-shadow: var(--gx-frame), 0 18px 50px rgba(8, 18, 32, .5);
 }
 .modal.gd-popup .modal-h { min-height: 56px; padding: 12px 16px 4px 24px; color: var(--gx-ink); background: none; border: 0; border-radius: 0; box-shadow: none; }
-.modal.gd-popup .modal-h h2 { font: 400 calc(var(--fu) * 1.7)/1.1 var(--f-sign); letter-spacing: .01em; color: inherit; }
-.modal.gd-popup .modal-h .btn-icon { width: 34px; height: 34px; min-width: 34px; color: var(--gx-ink-2); background: transparent; border: 0; border-radius: var(--gx-r-s); box-shadow: none; } .modal.gd-popup .modal-h .btn-icon:hover { color: var(--gx-ink); background: var(--gx-panel-3); }
+.modal.gd-popup .modal-h h2 { font: 400 26px/1.1 var(--f-sign); letter-spacing: .01em; color: inherit; }
+.modal.gd-popup .modal-h .btn-icon:not([aria-label="Close"]) { width: 34px; height: 34px; min-width: 34px; color: var(--gx-ink-2); background: transparent; border: 0; border-radius: var(--gx-r-s); box-shadow: none; } .modal.gd-popup .modal-h .btn-icon:not([aria-label="Close"]):hover { color: var(--gx-ink); background: var(--gx-panel-3); }
+/* (the one way to close, as at every counter: Esc, Close) */
+.modal.gd-popup .modal-h .btn-icon[aria-label="Close"] { display: inline-flex; align-items: center; gap: 7px; width: auto; height: 36px; padding: 3px 13px 1px 9px; color: var(--f-ink); background: linear-gradient(180deg, #fffaf0, var(--f-cream) 46%); border: 0; border-radius: 7px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 3px 0 #a79b7c; } .modal.gd-popup .modal-h .btn-icon[aria-label="Close"]:active { transform: translateY(2px); box-shadow: 0 1px 0 #a79b7c; } .modal.gd-popup .modal-h .btn-icon[aria-label="Close"] .i { display: none; }
+.modal.gd-popup .modal-h .btn-icon[aria-label="Close"]::before { content: "Esc"; padding: 3px 5px; border-radius: 4px; font: 600 11px/1 var(--f-text); box-shadow: inset 0 0 0 1.2px currentColor; opacity: .85; } .modal.gd-popup .modal-h .btn-icon[aria-label="Close"]::after { content: "Close"; font: 400 16px/1.1 var(--f-sign); }
 .modal.gd-popup .modal-b { padding-top: 8px; background: none; }
 .modal.gd-popup .gd-body { font-size: 14px; }
 .modal.gd-popup .card { background: var(--gx-panel-2); border: 1px solid transparent; border-radius: var(--gx-r-s); box-shadow: none; }
@@ -234,11 +237,11 @@ html.v3-talk .gd-page .gd-stagebox .wd-talk-t { font-size: 17px; text-wrap: pret
 .modal.gd-popup .btn-primary { color: var(--gx-gold-ink); background: linear-gradient(180deg, var(--f-brass-hi), var(--f-brass) 46%); border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 3px 0 var(--f-brass-lo); } .modal.gd-popup .btn-primary:hover { background: var(--f-brass-hi); } .modal.gd-popup .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--f-brass-lo); }
 .modal.gd-popup .btn:is(:disabled, [aria-disabled="true"]) { color: var(--gx-ink-2); background: var(--gx-panel-2); border-color: transparent; box-shadow: none; opacity: .75; }
 .modal.gd-popup .seg { gap: 2px; padding: 0; background: none; border: 0; border-radius: 0; }
-.modal.gd-popup .seg button { min-height: 34px; height: auto; padding: 0 12px; color: var(--gx-ink-2); background: transparent; border-radius: var(--gx-r-s); box-shadow: none; font-size: 13.5px; font-weight: 600; } .modal.gd-popup .seg button:hover { color: var(--gx-ink); background: var(--gx-panel-2); }
-.modal.gd-popup .seg button:is(.on, .active, [aria-pressed="true"], [aria-selected="true"]) { color: var(--gx-ink); background: var(--gx-panel-3); box-shadow: none; cursor: default; } .modal.gd-popup .seg button .i { color: inherit; }
-.modal.gd-popup .chip, .modal.gd-popup .gd-chips .chip { min-height: 30px; height: auto; padding: 0 11px; color: var(--gx-ink-2); background: var(--gx-panel-2); border: 1px solid transparent; border-radius: 999px; font-size: 13px; font-weight: 550; }
+.modal.gd-popup .seg button { min-height: 34px; height: auto; padding: 2px 12px 0; color: var(--f-cream-2); background: transparent; border-radius: 6px; box-shadow: none; font: 400 16px/1.1 var(--f-sign); } .modal.gd-popup .seg button:hover { color: var(--f-cream); background: rgba(244, 233, 207, .12); }
+.modal.gd-popup .seg button:is(.on, .active, [aria-pressed="true"], [aria-selected="true"]) { color: var(--f-ink); background: var(--f-cream); box-shadow: none; cursor: default; } .modal.gd-popup .seg button .i { color: inherit; }
+.modal.gd-popup .chip, .modal.gd-popup .gd-chips .chip { min-height: 30px; height: auto; padding: 2px 10px 0; color: var(--f-cream-2); background: transparent; border: 0; border-radius: 6px; font: 400 15px/1.1 var(--f-sign); }
 .modal.gd-popup .chip:hover, .modal.gd-popup .gd-chips .chip:hover { color: var(--gx-ink); background: var(--gx-panel-3); }
-.modal.gd-popup .chip:is(.chip-accent, .active, .on, [aria-pressed="true"]), .modal.gd-popup .gd-chips .chip-accent, .modal.gd-popup .gd-chips .chip-accent:hover { color: var(--gx-accent); background: var(--gx-gold-soft); border-color: transparent; font-weight: 600; }
+.modal.gd-popup .chip:is(.chip-accent, .active, .on, [aria-pressed="true"]), .modal.gd-popup .gd-chips .chip-accent, .modal.gd-popup .gd-chips .chip-accent:hover { color: var(--f-ink); background: var(--f-cream); border: 0; font-weight: 400; }
 .modal.gd-popup .gpg-bar { height: 40px; margin-top: 4px; gap: 10px; } .modal.gd-popup .gpg-mid, .modal.gd-popup .gpg-what { font-size: 13.5px; color: var(--gx-ink-2); } .modal.gd-popup .gpg-num { font-weight: 600; }
 .modal.gd-popup .gpg-arrow { width: 44px; height: 34px; color: var(--gx-ink); background: var(--gx-panel-3); border: 0; border-radius: var(--gx-r-s); box-shadow: none; } .modal.gd-popup .gpg-arrow svg { width: 18px; height: 18px; stroke-width: 2.2; } .modal.gd-popup .gpg-arrow:hover { filter: none; background: rgba(244, 233, 207, .2); }
 .modal.gd-popup .gpg-arrow.is-off { color: var(--gx-ink-2); background: var(--gx-panel-2); opacity: .5; }
@@ -248,6 +251,10 @@ html.v3-talk .gd-page .gd-stagebox .wd-talk-t { font-size: 17px; text-wrap: pret
 .modal.gd-popup .ptl-cost { color: var(--gx-ink); background: var(--gx-panel-2); box-shadow: none; }
 .modal.gd-popup .ptb-card:not(.is-secret) { background: var(--gx-panel-2); border: 1px solid transparent; border-bottom: 2px solid color-mix(in srgb, var(--tc) 60%, transparent); border-radius: var(--gx-r-s); } .modal.gd-popup .ptb-card.is-sel { border-color: var(--gx-accent); box-shadow: none; } .modal.gd-popup .ptb-card:hover { transform: none; box-shadow: none; background: var(--gx-panel-3); }
 .modal.gd-popup .ptb-tier { border: 1px solid transparent; background: var(--gx-panel-2); } .modal.gd-popup .ptb-tier.is-on { color: var(--gx-accent); background: var(--gx-gold-soft); }
+
+/* on a large screen the whole window grows with everything else (its own sizes are in px) */
+@media (min-width: 2300px) and (min-height: 1250px) { .modal.gd-popup { zoom: 1.45; } .modal.gd-popup.is-fixed { --modal-h: 56vh !important; } .modal.gd-popup:not(.is-fixed) .modal-b { max-height: 51vh; } }
+@media (min-width: 3300px) and (min-height: 1800px) { .modal.gd-popup { zoom: 2.05; } .modal.gd-popup.is-fixed { --modal-h: 40vh !important; } .modal.gd-popup:not(.is-fixed) .modal-b { max-height: 36vh; } }
 
 /* ---------- PAPER: the books of the world keep their own light colours, inside the same quiet frame ---------- */
 .modal.gd-popup-journal {
