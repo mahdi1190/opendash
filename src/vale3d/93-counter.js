@@ -19,17 +19,19 @@ const own = {
   sack: () => { const k = new Kit('ware sack'); k.turn([[0, 0], [.11, .005], [.14, .06], [.135, .16], [.09, .215], [.05, .232], [.075, .262], [.06, .268], [0, .245]], '#c4a872', { seg: 14 }); k.turn([[.054, .224], [.06, .23], [.054, .238]], '#7a5a34', { seg: 12 }); k.ball(.045, '#5f7a3a', { y: .1, z: .126, sz: .2, seg: 9, rows: 6 }); return V.mesh(k); },
   coin: () => { const k = new Kit('ware coin'); k.cyl(.1, .1, .022, '#d9a531', { rx: Math.PI / 2, seg: 28, y: .1 }); k.cyl(.076, .076, .028, '#ffdb7d', { rx: Math.PI / 2, seg: 28, y: .1 }); return V.mesh(k); },
   /** What you can have on, on a tailor's dummy: nobody in particular. */
-  wear: (q) => dummy(q),
+  wear: (q) => { const g = dummy(q); for (;;) { const r = g.next(); if (r.done) return r.value; } },
 };
 for (const k of ['fish', 'bug']) own[k] = (id) => { const g = V.thing(k, id); if (g.userData.card) { V.away(g); return null; } g.userData.keep = 1; return g; };   // (an icon on a card is no model: the page has that picture itself)
+/** The same in steps, for what is long in the making. */
+V.wareSteps = function* (kind) { if (!kind.startsWith('wear:')) return undefined; const m = yield* dummy(kind.slice(5)); if (!m) return null; const g = new THREE.Group(); g.add(m); g.userData.actor3 = m.userData.actor3; return g; };
 V.wareModel = (kind) => { const i = kind.indexOf(':'), k = i < 0 ? kind : kind.slice(0, i), f = own[k]; if (!f || i < 0 && !/^(honey|sack|coin)$/.test(kind)) return kind === 'honey' ? own.jar('honey') : null; const m = f(kind.slice(i + 1)); if (!m) return null; const g = new THREE.Group(); g.add(m); if (m.userData.keep) g.userData.keep = 1; g.userData.actor3 = m.userData.actor3; return g; };
 /* the dummy: a body of linen of which only what wears the thing is made; a hat and a pair of shoes need nobody */
 const WEARS = { coat: /^(torso|arm|fore|cape|scarf)/, body: /^(torso|arm|fore|cape)/, dress: /^(torso|arm|fore|cape|skirt|hip)/, legs: /^(hip|leg|shin|skirt)/, bib: /^(torso|hip|leg|shin|skirt)/, feet: /^foot/, last: /^(torso|arm|fore|scarf)/, face: null, col: /^(torso|arm|fore|hip|leg|shin|skirt)/ };
-function dummy(q) {
+function* dummy(q) {
   const [r, n, own9] = q.split('.'), R = typeof VFT_RAIL !== 'undefined' && VFT_RAIL[r], o = R && R.o[n]; if (!o) return null; const e = Object.assign({}, o[1]), c = e._own || (e._c && e._c[0]) || own9 || ({ hat: 'navy', coat: 'forest', body: 'burgundy', legs: 'charcoal', feet: 'chocolate', last: 'burgundy' })[R.k] || 'navy', base = { skin: '#d9cbb0', hair: 'none', brows: 'none', mouth: 'none', eyes: 'none', facial: 'none', marks: 'none', glasses: 'none', hat: 'none', top: 'shirt', topCol: 'cream', bottom: 'trousers', bottomCol: 'stone', shoes: 'shoe', shoesCol: 'black', outer: 'none', dress: 'none' };
   for (const k of ['topCol', 'outerCol', 'dressCol', 'hatCol', 'bottomCol', 'shoesCol', 'tieCol', 'scarfCol']) if (k.slice(0, -3) in e) base[k] = c; delete e._own; if (e._c) { base.topCol = e._c[0]; base.bottomCol = e._c[1]; delete e._c; } if (e.pattern) base.patCol = 'cream';
   const only = WEARS[e.glasses ? 'face' : e.dress ? 'dress' : e.bottom === 'dungarees' ? 'bib' : R.k], sp = V.personSpec(Object.assign(base, e), { id: 'dummy' }), st = sp.steps; sp.steps = function* (a, K) { yield* st.call(sp, a, K); if (only) for (const k in a.kits) if (!only.test(k)) delete a.kits[k]; };
-  const a = new V.Actor(sp); if (a._hat) { const h = V.hatOf(a._hat); a.remove(); return h; } a.set({ x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }); a.frame(.05, 0); a.root.position.set(0, 0, 0); a.root.rotation.set(0, .32, 0); a.mesh.boundingBox = null; const g = a.root; a.root.removeFromParent(); g.userData.actor3 = a; return g;
+  const a = new V.Actor(sp, true); while (!a.building.next().done) yield; a.building = null; if (a._hat) { const h = V.hatOf(a._hat); a.remove(); return h; } a.set({ x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }); a.frame(.05, 0); a.root.position.set(0, 0, 0); a.root.rotation.set(0, .32, 0); a.mesh.boundingBox = null; const g = a.root; a.root.removeFromParent(); g.userData.actor3 = a; return g;
 }
 /* ---------- the turntable ---------- */
 const T = V.table = { on: false, k: 0, yaw: .6, by: 0 }; let B = null, want = null, job = null, show = null;
@@ -77,6 +79,6 @@ V.keeperAt = (id) => { const r = bodyOf(id); if (!r || !r.a.root.visible) return
 /** The lens before a counter: the keeper in the middle of the picture, the counter at their belt, whatever shape the window has. side: how far to the left they stand (in halves of the picture). */
 const lean0 = C.leanTo; C.leanTo = (R, key, t) => {
   if (!key || !key.startsWith('shop:')) return lean0(R, key, t); const r = R.people.get(key.slice(5)); if (!r) { R.lean = null; return; } const st = R.P.stands.counter, yw = clamp(Math.atan2(Math.sin(st ? st.yaw : 0), Math.cos(st ? st.yaw : 0)), -.95, .95), tan = Math.tan(17.5 * Math.PI / 180), d = clamp(.64 / ((V.table.side ? .46 : .74) * (V.table.room || .4) * 2 * tan * S.w / S.h), 3.25, 4.7), head = r.y0 == null || Math.abs(r.a.J.head.getWorldPosition(HP).y - r.y0) > .15 ? r.y0 = r.a.J.head.getWorldPosition(HP).y : r.y0, side = (V.table.side || 0) * (V.table.room || .4) * tan * d * S.w / S.h, x = (st ? st.X : r.x) + Math.cos(yw) * side, z = (st ? st.Z : r.z) - Math.sin(yw) * side;
-  const p = R.leanK === key && R.lean ? R.lean.p : new THREE.Vector3(x, 0, z); p.set(lerp(p.x, x, .12), head + .1 - tan * d * .25, lerp(p.z, z, .12)); const d0 = R.leanK === key && R.lean ? R.lean.d : d; R.lean = { p, d: lerp(d0, d, .12), yaw: yw, pitch: .1 }; R.leanK = key;
+  const p = R.leanK === key && R.lean ? R.lean.p : new THREE.Vector3(x, 0, z); p.set(lerp(p.x, x, .12), head + .1 - tan * d * .18, lerp(p.z, z, .12)); const d0 = R.leanK === key && R.lean ? R.lean.d : d; R.lean = { p, d: lerp(d0, d, .12), yaw: yw, pitch: .1 }; R.leanK = key;
 };
 }

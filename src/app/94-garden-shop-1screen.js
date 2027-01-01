@@ -24,7 +24,7 @@ function gardenShopOpen(o) {
   // between them
   const mid = S.mid = faceEl('section', 'vs-mid'); S.stand = faceEl('div', 'vs-stand'); S.stand.title = ''; S.card = faceEl('div', 'vs-card vf-enamel'); S.card.hidden = true; S.card.setAttribute('aria-live', 'polite'); mid.append(S.stand, S.card);
   const out = faceEl('div', 'vs-out'); if (shop.who) out.appendChild(faceButton('Talk', { plain: true, key: 'T', run: () => _vsTalk() })); out.appendChild(faceButton('Leave', { plain: true, key: 'Esc', run: () => gardenShopClose() }));
-  S.say = faceSay('', {}); S.say.classList.add('vs-say'); S.say.hidden = true; el.append(shelf, mid, bag, out, S.say); _vsHands(S); box.appendChild(el); box.classList.add('vs-open'); _vsSize(S); S.ro = new ResizeObserver(() => _vsSize(S)); S.ro.observe(el);
+  S.say = faceSay('', {}); S.say.classList.add('vs-say'); S.say.hidden = true; el.append(shelf, mid, bag, out, S.say); _vsHands(S); _vsSize(S); box.appendChild(el); box.classList.add('vs-open'); S.ro = new ResizeObserver(() => _vsSize(S)); S.ro.observe(box);
   if (!S.back) S.back = document.activeElement; gardenSfx('open'); _vsShelf(true); S.jobs.push({ run: () => _vsBag(true) }); document.addEventListener('keydown', _vsKey, true); document.addEventListener('keyup', _vsKeyUp, true); S.raf = requestAnimationFrame(_vsFrame); el.focus({ preventScroll: true });
   if (shop.who) _vsGreet(S); _vsTell(S); return S;
 }
@@ -33,7 +33,7 @@ function gardenShopClose(quiet) {
   if (S.pal) S.pal.clear(); _vsTell(null); if (!quiet) gardenSfx('close'); try { if (_gw.box && _gw.box.isConnected) _gw.box.focus({ preventScroll: true }); } catch (err) { /* no stage */ } if (S.o.onClose) S.o.onClose(); if (typeof gardenRepaintSoon === 'function') gardenRepaintSoon();
 }
 /** The one measure, from the garden's own window (beside the dashboard's bar it is narrower than the screen), and how much of it is left between the two sides: the lens stands back accordingly. */
-function _vsSize(S) { const w = S.el.clientWidth, h = S.el.clientHeight; if (!w || !h) return; const fu = Math.max(11.5, Math.min(w * .0102 + 3.2, h * .015 + 4, 46)); S.el.style.setProperty('--fu', fu.toFixed(2) + 'px'); const V = _vsV(); if (V && V.table) V.table.room = Math.max(.2, S.mid.clientWidth / w); S.at = null; }
+function _vsSize(S) { const w = S.box.clientWidth, h = S.box.clientHeight; if (!w || !h || S.w === w && S.h === h) return; S.w = w; S.h = h; const fu = Math.max(11.5, Math.min(w * .0102 + 3.2, h * .015 + 4, 46)); S.el.style.setProperty('--fu', fu.toFixed(2) + 'px'); const V = _vsV(); if (V && V.table) V.table.room = Math.max(.2, 1 - fu * (innerWidth <= 1060 ? 44.6 : 51.6) / w);   /* (the grid of 99zz-garden-zzshop.css, reckoned: asking for it would lay out the whole page once more) */ S.at = null; }
 /* ---------- shelves and pockets ---------- */
 /** Groups of things, each a board with room kept for it; what stands on it is made when it comes near. */
 function _vsGroups(S, side, host, groups, make) {
