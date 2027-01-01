@@ -55,10 +55,23 @@ function _fgoThere(go) {
 }
 /** To the ride's gate if one is open, else to the stop where it is soonest to be had; aboard as soon as it stands. */
 function _fgoRide(go, now) {
-  const R = go.ride; if (gardenFloorOn() || _ride.on || _ride.rides.get(R.id) !== R) { _fgo.go = null; return; } const g = _gneGate(R);
+  const R = go.ride; if (gardenFloorOn() || _ride.on || _ride.rides.get(R.id) !== R) { _fgo.go = null; return; } if (R.fair) { _fgoFair(go, now); return; } const g = _gneGate(R);
   if (g && g.left > .4) { if (g.d < 3.2) { if (go.boards > 2) { _fgo.go = null; return; } if (!go.on || now - go.on > 3500) { go.on = now; go.boards = (go.boards || 0) + 1; _gneBoard(R); } return; } if (g.left > g.d / GNE.walk + .5 && (!go.x || Math.hypot(go.x - g.out[0], go.y - g.out[1]) > .8 || !_gw.path.length)) { if (go.tries++ < 6 && _fgoWalk(g.out[0], g.out[1], 1.5)) { go.x = g.out[0]; go.y = g.out[1]; return; } } }
   if (go.stop != null) return; let b = -1, bd = 1e9; R.stops.forEach((q, i) => { const d = Math.hypot(q.x - _gw.px, q.z - _gw.py * RIDE_ZS) / GNE.walk, t = Math.max(d, _rideNext(R, i).d) + d * .2; if (t < bd && _fgoFree(q.x, q.z / RIDE_ZS, 2)) { bd = t; b = i; } });
   if (b < 0 || !_fgoWalk(R.stops[b].x, R.stops[b].z / RIDE_ZS, 2)) { _fgo.go = null; _fgoDeny('There is no way aboard from here.'); return; } go.stop = b; go.x = R.stops[b].x; go.y = R.stops[b].z / RIDE_ZS;
+}
+/** On to a thing of the fair, from its foot or from anywhere. */
+function gardenFairGo(R) { gardenFarGo({ key: 'far:ride:' + R.id + ':0', act: 'way', _far: { key: 'far:ride:' + R.id + ':0', T: null, R } }); }
+/** To the foot of a thing at the fair, and on to it as soon as a car (a mat, the whole round of it) stands there with room. */
+function _fgoFair(go, now) {
+  const R = go.ride, q = R.stops[0], d = Math.hypot(q.x - _gw.px, q.z - _gw.py * RIDE_ZS), S = {};
+  if (go.stop == null) { if (d > 1 && !_fgoWalk(q.x, q.z / RIDE_ZS, 2)) { _fgo.go = null; _fgoDeny('You cannot get there.'); return; } go.stop = 0; return; }
+  if (_gw.path.length || _lp.r) return; if (d > R.door.r - .2 && !go.inn) { if (++go.tries > 4 || !_fgoWalk(q.x, q.z / RIDE_ZS, 2)) _fgo.go = null; return; } if (!go.wait) { go.wait = 1; go.t0 = now + 60000; const N = _rideNext(R, 0); if (N.d > 4) gardenToast(N.words + '. You get on when it stands.', { icon: R.icon }); }   /* (they come round in a minute; a key calls it off) */
+  for (let c = 0; c < R.cars; c++) {
+    const T = _rideT(R, c), s = R.state(c, T, S); if (s.stop !== 0 || s.left < Math.max(1, R.hop || 1) || _rideFree(R, c, 0, _gw.px, _gw.py * RIDE_ZS) < 0) continue; if (!R.floor) { _fgo.go = null; gardenRideOn(R, c, 0); return; }
+    const g = R.place(c, 0, T, {}), x = _gw.px - g.x, z = _gw.py * RIDE_ZS - g.z, l = Math.hypot(x, z) || 1, r = R.floor[0].hull[0] * .74, k = Math.cos(g.yaw), n = Math.sin(g.yaw), wx = x / l * r, wz = z / l * r; if (!go.inn) { go.inn = 1; _gw.path = [{ x: g.x + wx, y: (g.z + wz) / RIDE_ZS }]; _gw.then = null; _gwEnsureLoop(); return; }
+    _fgo.go = null; _gw.path = []; gardenFloorGet(R, c, 0, wx * k - wz * n, wx * n + wz * k, R.floor[0].rects[0][4]); return;
+  }
 }
 function gardenFarFrame() {
   const go = _fgo.go; if (!go) return; const now = performance.now(), T = go.f.T;

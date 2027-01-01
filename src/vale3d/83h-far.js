@@ -19,6 +19,10 @@
     }
     if (V.street3 && !V.underground) for (const [id, q] of V.street3.M) { if (Math.abs(q.x - px) + Math.abs(q.y * ZS - pz) > 60) continue; const y = q.hg == null ? V.stand(q.x, q.y) : q.hg; B.min.set(q.x - .28, y, q.y * ZS - .28); B.max.set(q.x + .28, y + 1.42, q.y * ZS + .28); if (ray.intersectBox(B, P)) { const d = o.distanceTo(P); if (d < end) put(d, { kind: 'body', key: 'street:' + id, id, x: q.x, y: q.y, who: () => { const n = V.street3.M.get(id); return n ? { x: n.x, y: n.y } : null; } }); } }
     if (typeof _ride !== 'undefined') for (const R of _ride.rides.values()) {
+      if (R.fair && R.node && !R.open && (R.layer || 0) === _rideLayer() && Math.hypot(R.F.x - px, R.F.z - pz) < SIGHT) {   /* (a thing of the fair is one thing, however many cars it has) */
+        const n = R.node(); if (!n || !n.visible) continue; if (!R.box9) { R.box9 = new THREE.Box3().setFromObject(n); if (R.box9.isEmpty()) R.box9.setFromCenterAndSize(P.set(R.F.x, R.F.y + 1.8, R.F.z), new THREE.Vector3(4.6, 3.6, 4.6)); const e = R.box9, w = (e.max.x - e.min.x) * .09, k = (e.max.z - e.min.z) * .09; e.min.x += w; e.max.x -= w; e.min.z += k; e.max.z -= k; /* (they are round: not the corners) */ }
+        if (ray.intersectBox(R.box9, P)) { const d = Math.max(0, o.distanceTo(P) - .5); if (d < end) put(d, { kind: 'ride', key: 'ride:' + R.id + ':0', id: R.id, x: R.F.x, y: R.F.z / ZS, R, c: 0 }); } continue;
+      }
       if (!R.floor || R.fair || R.open || (R.layer || 0) !== _rideLayer() || gardenRests(R)) continue;
       for (let c = 0; c < R.cars; c++) for (let p = 0; p < R.floor.length; p++) {
         const F = R.floor[p]; if (!F) continue; _flPose(R, c, p, G); if (Math.hypot(G.x - px, G.z - pz) > SIGHT) continue; _flLocal(G, o.x, o.z, O2); _flLocal({ x: 0, z: 0, yaw: G.yaw }, dir.x, dir.z, D2);
@@ -31,7 +35,7 @@
   };
   /** What of a ride the light goes round: its own shape (R.node(car)), a tram's by where it stands; null: none to be had. */
   V.rideThing = (R, c, at) => { const g = R.node && R.node(c || 0); if (g) return V.nodeThing('ride:' + R.id + ':' + (c || 0), g, { small: false, big: true }); if (R.node) return null; const p = R.place(c || 0, 0, _rideT(R, c || 0), {}), r = { key: 'rdw:' + R.id, src: 'rdw:' + R.id, far: 1, x: p.x, y: p.z / ZS }; for (const f of V.litOf || []) { const t = f(r); if (t) return t; } return null; };
-  (V.litOf = V.litOf || []).push((r) => { const m = !r.far && /^rdw:/.test(r.src || '') && _ride.rides.get(r.src.slice(4)); if (!m) return null; let c = 0, bd = 1e9; for (let i = 0; i < m.cars; i++) { const p = m.place(i, 0, _rideT(m, i), {}), d = Math.hypot(p.x - _gw.px, p.z - _gw.py * ZS); if (d < bd) { bd = d; c = i; } } return bd < 9 ? V.rideThing(m, c) : null; });
+  (V.litOf = V.litOf || []).push((r) => { const k = !r.far && /^rdw?:(.+)$/.exec(r.src || ''), m = k && _ride.rides.get(k[1]); if (!m) return null; if (m.fair) return V.rideThing(m, 0); let c = 0, bd = 1e9; for (let i = 0; i < m.cars; i++) { const p = m.place(i, 0, _rideT(m, i), {}), d = Math.hypot(p.x - _gw.px, p.z - _gw.py * ZS); if (d < bd) { bd = d; c = i; } } return bd < 9 ? V.rideThing(m, c) : null; });
   V.lotFront = (id) => { const c = V.cityDoor && V.cityDoor(id); if (!c) return null; const s = V.cityAt && V.cityAt(c.x + c.n[0] * .4, c.y * ZS + c.n[1] * .4) ? -1 : 1; return [c.x + c.n[0] * .75 * s, c.y + c.n[1] * .75 * s / ZS]; };
   /* ---------- the mark ---------- */
   let ring = null, k = 0; const made = () => { const m = new THREE.Mesh(new THREE.RingGeometry(.26, .33, 32), new THREE.MeshBasicMaterial({ color: '#fff3c9', transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.frustumCulled = false; m.renderOrder = 3; m.scale.setScalar(.001); S.scene.add(m); return m; };

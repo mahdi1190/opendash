@@ -38,7 +38,7 @@ function slide(F, id) {
 }
 RK.parts.push({ name: 'fair', build() { for (const r of MINE.values()) gardenRideDrop(r.id); MINE.clear(); this.t = 0; }, frame() {
   if (V.t < (this.t || 0) || !V.stands || _ride.on && _ride.on.R.fair) return; this.t = V.t + 1; for (const [s, r] of MINE) if (!V.stands.has(s)) { gardenRideDrop(r.id); MINE.delete(s); }
-  for (const s of V.stands) { const f = KINDS[s.id]; if (!f || MINE.has(s) || !SEATS[s.id] || !s.node.parent) continue; s.node.updateWorldMatrix(true, false); const F = stood(s); try { MINE.set(s, f(F, `${s.id.slice(5, 12)}-${Math.round(F.x)}-${Math.round(F.z / ZS)}`)); } catch (e) { console.error('[fair]', e); } }
+  for (const s of V.stands) { const f = KINDS[s.id]; if (!f || MINE.has(s) || !SEATS[s.id] || !s.node.parent) continue; s.node.updateWorldMatrix(true, false); const F = stood(s); try { const r = f(F, `${s.id.slice(5, 12)}-${Math.round(F.x)}-${Math.round(F.z / ZS)}`); r.node = () => s.node; MINE.set(s, r); } catch (e) { console.error('[fair]', e); } }
 } });
 RK.fair = MINE;
 }

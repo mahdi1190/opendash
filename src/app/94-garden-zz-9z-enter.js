@@ -93,7 +93,8 @@ function _gneBoard(R) {
 function _gneStands(R, i) { const S = {}; let b = 0; for (let c = 0; c < R.cars; c++) { const s = R.state(c, _rideT(R, c), S); if (s.stop === i) b = Math.max(b, s.left); } return b; }
 /** Does a friend stand or sit on it? (Then you need not look at it: it is offered from a few steps off.) */
 const _gneMate = (R) => { if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.away && (A.flo && A.flo.R === R || A.rd && A.rd.id === R.id)) return true; return false; };
-const _gneIn = (R) => (R.wheels ? R.say() : /balloon|cable|rowboat/.test(R.kind) ? 'Get in ' : 'Get on ') + (R.name === 'the carter' ? 'the cart' : R.name);   // (the carter is who drives it)
+const _gneIn = (R) => (R.fair && R.words ? R.words(0) : _gneOn(R));
+const _gneOn = (R) => (R.wheels ? R.say() : /balloon|cable|rowboat/.test(R.kind) ? 'Get in ' : 'Get on ') + (R.name === 'the carter' ? 'the cart' : R.name);   // (the carter is who drives it)
 /** One line for every ride you walk aboard whose stop, or whose side, you are at (off: or that you face from a few steps away). */
 function _gneRides(off) {
   const out = []; if (_ride.on || gardenFloorOn() || !_ride.rides.size || _gw.px >= GARDEN_ROOM_X) return out; const x = _gw.px, z = _gw.py * RIDE_ZS, L = _rideLayer();
