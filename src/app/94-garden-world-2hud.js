@@ -71,7 +71,7 @@ function _ghHud(box, m) {
   const w = m.wallet, lv = w.level, wi = m.water, sky = _gdpSkyChip(m), treats = _ghTreats();
   const pct = Math.round(lv.pct * 100);
   const stat = (cls, ic, val, tip) => `<span class="gd-stat ${cls}" data-tip="${escAttr(tip)}">${ic}<b>${esc(String(val))}</b></span>`;
-  const html = `<button type="button" class="gd-hud-summary" data-hud-details aria-label="${escAttr(_gdpNum(w.coins))} coins. Open your purse" aria-expanded="false" aria-controls="gd-status-details">${stat('is-coins', _GH_GLYPH.coin, _gdpNum(w.coins), 'Coins')}</button><div class="gx-panel gd-status-details" id="gd-status-details" hidden><div class="gd-hud-lv"><b>${esc(_ghTitle())}</b></div><small>Your title grows as the Field Journal’s pages fill.</small>`
+  const html = `<button type="button" class="gd-hud-summary vf-enamel is-yours vf-hit" data-hud-details aria-expanded="false" aria-controls="gd-status-details"></button><div class="vf-enamel is-yours gd-status-details" id="gd-status-details" hidden><div class="gd-hud-lv"><b>${esc(_ghTitle())}</b></div><small>Your title grows as the Field Journal’s pages fill.</small>`
     + '<div class="gd-hud-stats">'
     + (treats != null ? stat('is-treats', icon('cookie'), treats + (treats === 1 ? ' treat' : ' treats'), 'For your pet') : '')
     + stat('is-timber', icon('trees'), _gdpNum(gardenHas('mat:timber')) + ' timber', 'For land, building, fences and paths') + stat('is-stone', icon('mountain'), _gdpNum(gardenHas('mat:stone')) + ' stone', 'For land, building, paths and ornaments')
@@ -80,7 +80,7 @@ function _ghHud(box, m) {
     + `<div class="gd-hud-sky" data-tip="${escAttr(_gdpWeatherNote(m) || sky.text)}">${icon(sky.ic)}<span>${esc(sky.text.replace(/ · /g, ', '))}</span></div></div>`;
   const el = _ghHost(box, 'gd-hud'); el.setAttribute('aria-label', 'Garden status');
   if (_gh.hud !== html || !el.firstChild) { const focused = el.contains(document.activeElement); _gh.hud = html; el.innerHTML = html; if (focused) el.querySelector('[data-hud-details]').focus({ preventScroll: true }); }
-  el.querySelector('[data-hud-details]').setAttribute('aria-expanded', String(_gh.statusOpen)); el.querySelector('.gd-status-details').hidden = !_gh.statusOpen;
+  const pb = el.querySelector('[data-hud-details]'); if (!_gh.purse) _gh.purse = facePurse(w.coins); if (_gh.purse.parentNode !== pb) pb.replaceChildren(_gh.purse); _gh.purse.set(w.coins); pb.setAttribute('aria-label', _gdpNum(w.coins) + ' coins. Open your purse'); pb.setAttribute('aria-expanded', String(_gh.statusOpen)); el.querySelector('.gd-status-details').hidden = !_gh.statusOpen;
   if (!el._gdBound) { el._gdBound = true; el.addEventListener('click', ev => { if (ev.target.closest('[data-hud-details]')) { const on = !_gh.statusOpen; _ghClosePanels(box); _gh.statusOpen = on; _ghHud(box, gardenHere()); } }); }
 }
 /* ---------- the hotbar ---------- */

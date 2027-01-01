@@ -17,7 +17,7 @@ function shopPic(key) {
     case 'seed': return 'plant:' + id; case 'decor': case 'craft': if (V && V.wareHas && V.wareHas('finish:' + id)) return 'finish:' + id; return V && V.has && !V.has(id) && !(V.street && V.street.K[id]) ? '' : id; case 'crop': return 'crop:' + id; case 'bug': return 'bug:' + id; case 'fish': { const f = gardenFishParse(key); return f ? 'fish:' + f.id : ''; }
     case 'honey': return 'honey'; case 'jar': return 'jar:jam'; case 'dish': return key; case 'wear': { const W = shopWear(id); return W ? key + (W.ck ? '.' + W.col : '') : ''; }
     case 'gear': { if (V && V.wareHas && V.wareHas('gear:' + id)) return 'gear:' + id; const d = gardenGearDef(id), t = d && ({ rod: 'rod', net: 'net' })[d.kind]; return t && V && V.tools && V.tools.includes(t) ? 'tool:' + t : ''; }
-    case 'look': { const r = gardenLookDef(id); return r && V && V.tools ? 'tool:' + (r.kind === 'held' ? id : r.kind) : ''; }
+    case 'look': { const r = gardenLookDef(id); return r && V && V.tools ? 'tool:' + (r.kind === 'held' ? 'look:' + id : r.kind) : ''; }
     case '': return id === 'fertiliser' ? 'sack' : id === 'honey' || id === 'flour' || id === 'egg' ? id : id === 'coin' ? 'coin' : V && V.tools && V.tools.includes(id) ? 'tool:' + id : V && V.wareHas && V.wareHas('kit:' + id) ? 'kit:' + id : ''; default: return '';
   }
 }

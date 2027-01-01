@@ -125,7 +125,7 @@ function _gtmKey(ev, box) {
 const GTM_MINI = { w: 176, h: 132, k: 3.1 };
 function _gtmMiniPaint(box) {
   let el = box.querySelector(':scope > .gtm-mini'); const on = _gtmMiniOn() && !_gh.miniOpen && !_gh.viewOpen && _gw.px < GARDEN_WORLD.cols; if (!on) { if (el) el.hidden = true; clearInterval(_gtm.miniT); _gtm.miniT = 0; return; }
-  if (!el) { el = document.createElement('button'); el.type = 'button'; el.className = 'gtm-mini is-wet';   /* (not shown before there is something on it) */ el.setAttribute('aria-label', 'Open the town map (M)'); el.innerHTML = '<canvas aria-hidden="true"></canvas>'; const d = Math.min(2, window.devicePixelRatio || 1), c = el.firstChild; c.width = GTM_MINI.w * d; c.height = GTM_MINI.h * d; el.addEventListener('click', (ev) => { ev.stopPropagation(); _ghToggleView('map', box, true); }); box.appendChild(el); }
+  if (!el) { el = document.createElement('button'); el.type = 'button'; el.className = 'gtm-mini vf-enamel vf-hit is-wet';   /* (not shown before there is something on it) */ el.setAttribute('aria-label', 'Open the town map (M)'); el.innerHTML = '<canvas aria-hidden="true"></canvas><kbd class="vf-key" aria-hidden="true">M</kbd>'; const d = Math.min(2, window.devicePixelRatio || 1), c = el.firstChild; c.width = GTM_MINI.w * d; c.height = GTM_MINI.h * d; el.addEventListener('click', (ev) => { ev.stopPropagation(); _ghToggleView('map', box, true); }); box.appendChild(el); }
   el.hidden = false; _gtm.mini = el; if (!_gtm.miniT) { _gtm.miniKey = ''; _gtm.miniT = setInterval(_gtmMiniTick, 120); if (_gtm.base) _gtmMiniTick(); }
 }
 /** The whole vale as one picture for the corner, made once in a quiet moment and again when the season or what you built has changed. */

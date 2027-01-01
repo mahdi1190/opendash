@@ -55,6 +55,9 @@
 .vf-say b { display: block; margin-bottom: .1em; font: 400 calc(var(--fu) * 1.22)/1.15 var(--f-sign); color: var(--f-brass-hi); }
 .vf-say.is-yours { --e: var(--f-green); } .vf-say.is-up::after { top: auto; bottom: calc(100% - 1px); clip-path: polygon(42% 0, 100% 100%, 0 100%); }
 .vf-answers { display: grid; gap: calc(var(--fu) * .55); justify-items: start; } .vf-answers .vf-btn { text-align: left; justify-content: flex-start; max-width: min(calc(var(--fu) * 27), 88vw); font: 500 calc(var(--fu) * 1.12)/1.3 var(--f-text); }
+/* ---------- the tip: a few words by a thing or by the pointer, the key that does it in brass ---------- */
+.vf-tip { padding: calc(var(--fu) * .34) calc(var(--fu) * .75) calc(var(--fu) * .32); border-radius: calc(var(--fu) * .4); background: var(--f-navy); color: var(--f-cream); font: 600 calc(var(--fu) * .98)/1.35 var(--f-text); white-space: nowrap; box-shadow: inset 0 0 0 max(1px, calc(var(--fu) * .07)) rgba(244, 233, 207, .45), 0 calc(var(--fu) * .16) calc(var(--fu) * .6) rgba(8, 18, 32, .4); }
+.vf-tip kbd { display: inline-block; margin-right: .6em; padding: .1em .5em; border: 0; border-radius: .35em; background: var(--f-brass); color: var(--f-ink); font: 700 .86em/1.35 var(--f-text); box-shadow: 0 max(1px, calc(var(--fu) * .08)) 0 var(--f-brass-lo); } .vf-tip kbd[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .vf-btn { transition: none; } }
 /* ---------- the picture of a thing: it stands on the lower edge; only its shadow until it is there ---------- */
 .vf-pic { display: grid; place-items: end center; width: 100%; aspect-ratio: 1; pointer-events: none; } .vf-pic > * { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; } .vf-pic svg { overflow: visible; }

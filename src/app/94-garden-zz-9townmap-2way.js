@@ -57,6 +57,10 @@ const _gtmStopAt = (l) => (!l || l.go !== 'ride' ? 'the next stop' : l.g.r ? (l.
 /* ---------- going ---------- */
 function gardenMapTrip() { return _gtw.trip; }
 function gardenMapGo(way, name) { if (!way || !way.legs.length) return false; gardenMapTripEnd(); _gtw.trip = { way, name: name || 'there', i: 0, st: '', t: 0, tries: 0, say: '' }; _gtw.t = 0; if (!_gtw.tick) _gtw.tick = setInterval(_gtmTick, 200); _gtmTick(); return true; }
+/** Works out the quickest way there in a moment's quiet and sets off. Walking off yourself meanwhile calls it back. */
+function gardenMapSeek(x, y, name) {
+  const G = gardenMapWays(x, y), px = _gw.px, py = _gw.py, my = _gtw.seek = {}; const step = () => { if (_gtw.seek !== my || Math.hypot(_gw.px - px, _gw.py - py) > 6) return; const t = performance.now(); try { for (;;) { const s = G.next(); if (s.done) { const W = s.value; if (W && W.length) gardenMapGo(W[0], name); else gardenToast('There is no way there on foot or by ride.', { icon: 'map-pin-off' }); return; } if (performance.now() - t > 5) break; } } catch (e) { console.error('[the way there]', e); return; } setTimeout(step, 4); }; step(); return true;
+}
 function gardenMapTripEnd(why) { const T = _gtw.trip; _gtw.trip = null; clearInterval(_gtw.tick); _gtw.tick = 0; _gtmChip(); if (T && why === 'stop') { _gw.path = []; _gw.then = null; } if (T && why === 'there') try { gardenToast(`Here you are: ${T.name}.`, { icon: 'map-pin' }); } catch (e) { /* quiet */ } _gtm.dirty = true; }
 function _gtmTick() {
   const T = _gtw.trip; if (!T) return; if (typeof _gw === 'undefined' || !_gw.on) { gardenMapTripEnd(); return; } const L = T.way.legs[T.i]; if (!L) { gardenMapTripEnd('there'); return; } const next = () => { T.i++; T.st = ''; T.tries = 0; T.t = 0; }, now = performance.now(), keys = _gw.keys && _gw.keys.size;
@@ -80,6 +84,6 @@ function _gtmTick() {
 /** One small line on the screen while you are on your way, with a button to stop. */
 function _gtmChip() {
   const box = typeof _ghBox === 'function' ? _ghBox() : document.querySelector('.gd-stagebox'), T = _gtw.trip; let el = _gtw.chip; if (!T || !box) { if (el) el.remove(); _gtw.chip = null; return; }
-  if (!el || el.parentNode !== box) { if (el) el.remove(); el = _gtw.chip = document.createElement('div'); el.className = 'gtm-trip'; el.setAttribute('role', 'status'); el.innerHTML = `${icon('map-pin')}<span><b></b><i></i></span><button type="button">Stop</button>`; el.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); gardenMapTripEnd('stop'); _ghFocusStage(box); }); box.appendChild(el); }
+  if (!el || el.parentNode !== box) { if (el) el.remove(); el = _gtw.chip = document.createElement('div'); el.className = 'gtm-trip'; el.setAttribute('role', 'status'); el.innerHTML = `${icon('map-pin')}<span><b></b><i></i></span><button type="button" class="vf-btn is-plain">Stop</button>`; el.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); gardenMapTripEnd('stop'); _ghFocusStage(box); }); box.appendChild(el); }
   const b = el.querySelector('b'), i = el.querySelector('i'); if (b.textContent !== T.name) b.textContent = T.name; if (i.textContent !== T.say) i.textContent = T.say;
 }

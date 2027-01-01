@@ -47,7 +47,7 @@ function _ghMenu(box, m) {
   if (m.visit) more.push(['visit', 'Guestbook', 'feather']);
   const groups = GH_MENU.map(([name, rows], i) => `<section class="gx-group"><h3>${esc(name)}</h3><div class="gx-tiles">${rows.filter(r => !m.visit || r[0] !== 'unlocks').concat(i === 2 ? more : []).map(tile).join('')}</div></section>`).join('');
   const leave = m.visit ? 'Go home' : 'Leave';
-  const html = `<button type="button" class="gx-btn gd-mmore" data-menu="more" aria-label="Garden menu" title="Menu (Esc)" aria-expanded="false" aria-controls="gd-menu-panel">${icon('menu')}</button><div class="gx-panel gd-mlist" id="gd-menu-panel" role="group" aria-label="Garden menu">`
+  const html = `<button type="button" class="vf-enamel vf-hit gd-mmore" data-menu="more" aria-label="Garden menu" title="Menu (Esc)" aria-expanded="false" aria-controls="gd-menu-panel">${icon('menu')}</button><div class="gx-panel gd-mlist" id="gd-menu-panel" role="group" aria-label="Garden menu">`
     + `<div class="gx-page" data-page="main">${groups}<div class="gx-foot"><button type="button" class="gx-btn" data-menu="help">${icon('circle-help')}<span>Help</span></button><button type="button" class="gx-btn" data-menu="set">${icon('settings')}<span>Settings</span></button><button type="button" class="gx-btn" data-menu="leave" aria-label="${m.visit ? 'Back to your garden' : 'Leave the garden'}">${icon('log-out')}<span>${leave}</span></button></div></div>`
     + `<div class="gx-page" data-page="set" hidden><header class="gx-head"><button type="button" class="gx-x" data-menu="back" aria-label="Back to the menu">${icon('chevron-left')}</button><h2>Settings</h2></header>${_ghSettings(m).map(row).join('')}</div></div>`;
   const el = _ghHost(box, 'gd-menu', 'nav'), open = !!_gh.menuOpen;
@@ -167,7 +167,7 @@ function gardenHudLine(box) {
     if (typeof _nowU !== 'undefined') _nowU.btn = el;
   }
   el.hidden = false; const key = ic + '|' + words; if (_ghl.key === key) return; _ghl.key = key;
-  el.innerHTML = `${icon(ic)}<span>${esc(words)}</span>`; el.classList.toggle('is-goal', ic === 'flag'); el.setAttribute('aria-label', (goal ? 'You are going to: ' : tip ? '' : 'An idea: ') + words + '. What now? (N)'); el.title = 'What now? (N)'; if (!el.hasAttribute('aria-expanded')) el.setAttribute('aria-expanded', 'false');
+  el.innerHTML = `${icon(ic)}<span>${esc(words)}</span>`; el.classList.toggle('is-goal', ic === 'flag'); el.classList.toggle('is-idea', ic === 'compass'); el.setAttribute('aria-label', (goal ? 'You are going to: ' : tip ? '' : 'An idea: ') + words + '. What now? (N)'); el.title = 'What now? (N)'; if (!el.hasAttribute('aria-expanded')) el.setAttribute('aria-expanded', 'false');
 }
 /** Until you have walked for the first time the line says how. */
 function _ghWalkHint() {
@@ -223,7 +223,8 @@ function _ghQuietTick() {
   }
   const b = gardenHudBuilding(); if (box.classList.contains('gx-building') !== b) box.classList.toggle('gx-building', b);
   const now = performance.now(), going = !!(_gw.moving || _gw.keys && _gw.keys.size);
-  if (going) { if (!_ghq.walk) _ghq.walk = now; _ghq.still = 0; } else { if (!_ghq.still) _ghq.still = now; if (now - _ghq.still > 1200) { _ghq.walk = 0; if (_ghq.on) gardenHudWake(); } return; }
+  if (going) { if (!_ghq.walk) _ghq.walk = now; _ghq.still = 0; } else { if (!_ghq.still) _ghq.still = now; if (now - _ghq.still > 1200) { _ghq.walk = 0; if (_ghq.on) gardenHudWake(); } const idle = now - _ghq.still > 20000; if (_ghq.idle !== idle) { _ghq.idle = idle; box.classList.toggle('vh-idle', idle); } return; }
+  if (_ghq.idle) { _ghq.idle = false; box.classList.remove('vh-idle'); }
   if (!_ghq.on && now - _ghq.walk > 3000 && now - _ghq.woke > 3000 && !gardenWorldCovered() && !(typeof _nowU !== 'undefined' && _nowU.on)) { _ghq.on = true; box.classList.add('gx-quiet'); }
 }
 /** Building: the catalogue has the tool bar's place. */
