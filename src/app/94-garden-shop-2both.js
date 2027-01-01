@@ -15,6 +15,7 @@ const _vsbAny = () => _vsbMe() >= 0 && _gll.actors && _gll.actors.size > 0;
 const SHOP_GIFT_RE = /^(seed|decor|dish|crop|fish|bug|jar|bq|craft|wear|egg|flour|honey|fertiliser)(:[a-z0-9.-]{1,60})?$/;
 function _vsbSend(p, o) { gardenLiveFx('hall', 'shop', Object.assign({ p }, o)); }
 function shopTell(S) {
+  if (S && S.shop.bag) return;   // (your own bag is nobody's counter)
   if (!S) { clearTimeout(_vsb.T); clearInterval(_vsb.beat); _vsb.beat = _vsb.T = 0; if (_vsb.last && _vsbAny()) _vsbSend('bye', { i: _vsb.place }); _vsb.last = ''; return; }
   _vsb.place = _vsbPlace(S); if (!_vsb.beat) _vsb.beat = setInterval(() => { if (_vs.on) _vsbLook(true); else { clearInterval(_vsb.beat); _vsb.beat = 0; } }, SHOP_BOTH.beat);
   if (!_vsb.T) _vsb.T = setTimeout(() => { _vsb.T = 0; _vsbLook(false); }, Math.max(0, SHOP_BOTH.space - (_vsbNow() - _vsb.sentAt))); _vsbShow(S);
@@ -55,20 +56,20 @@ function _vsbLine(S) { if (!S.mate) { S.mate = faceEl('div', 'vs-mate vf-enamel'
 const _vsbFace = (A, px) => { const e = faceEl('i', 'vs-face'); try { e.innerHTML = A.a ? profileAvatarSvg(profileAvatarNormalize(A.a), { size: px, uid: 'vsb' + A.w + px, crop: 'face' }) : ''; } catch (x) { /* a plain disc */ } return e; };
 /** Their face on what they look at, and the line: who is here, and what they have in mind. */
 function _vsbShow(S, hard) {
-  const M = shopMates(S), sig = M.map(q => q.w + q.key + q.bag).join('|') + (S.mateSay ? S.mateSay.t : ''); if (sig === S.mateSig && !hard) { _vsbMarks(S, M); return; } const came = M.map(q => q.w).join() !== (S.mateWho || ''); S.mateSig = sig; S.mateWho = M.map(q => q.w).join(); _vsbMarks(S, M);
+  const M = S.shop.bag ? [] : shopMates(S), sig = M.map(q => q.w + q.key + q.bag).join('|') + (S.mateSay ? S.mateSay.t : ''); if (sig === S.mateSig && !hard) { _vsbMarks(S, M); return; } const came = M.map(q => q.w).join() !== (S.mateWho || ''); S.mateSig = sig; S.mateWho = M.map(q => q.w).join(); _vsbMarks(S, M);
   const q = M[0], el = _vsbLine(S); S.at = null; if (!q && !S.mateSay) { el.hidden = true; if (came) _vsCard(S); return; } el.hidden = false; el.textContent = ''; if (q) el.appendChild(_vsbFace(q.A, 44));
   if (S.mateSay) el.appendChild(faceEl('span', '', S.mateSay.t)); else { const w = q.bag ? null : shopWare(q.key, S.m), name = w ? w.name : _vsbWords(q.key); el.append(faceEl('span', '', `${_vsbName(q.A)} ${q.bag ? 'has' : 'looks at'} ${name.toLowerCase()}`)); const pic = w ? w.pic : shopPic(q.key); el.appendChild(facePic(pic, w ? w.svg : _shpSvg(q.key))); } if (came) _vsCard(S);
 }
 function _vsbMarks(S, M) { const on = new Map(); for (const q of M) if (!q.bag) { const b = S.tiles.shelf.get(q.key); if (b) on.set(b, q); } for (const b of S.tiles.shelf.values()) if (b._mate && !on.has(b)) { b._mate.remove(); b._mate = null; } for (const [b, q] of on) if (!b._mate) { b._mate = _vsbFace(q.A, 30); b.appendChild(b._mate); } }
 /** The second button of the plate, with a friend at the counter: give them one of mine, or pay for what is on the shelf. */
 function shopMateButton(S) {
-  const q = shopMates(S)[0], L = S.look; if (!q || !L) return null; const who = _vsbName(q.A);
+  const q = S.shop.bag ? S.shop.solo && bagMates()[0] : shopMates(S)[0], L = S.look; if (!q || !L) return null; const who = _vsbName(q.A);
   if (L.side === 'bag') return shopCanGive(L.key) ? faceButton(`Give ${who} one`, { plain: true, key: 'G', run: () => _vsbHand(S, q.A, L.key, L.key) }) : null;
   const w = L.w, item = w && w.price > 0 && !w.why && S.m.wallet.coins >= w.price ? w.key : ''; return item && SHOP_GIFT_RE.test(item) ? faceButton(`For ${who}`, { plain: true, key: 'G', run: () => _vsbHand(S, q.A, item, '') }) : null;
 }
 function _vsbHand(S, A, item, mine) {
   const b = S.tiles[mine ? 'bag' : 'shelf'].get(item), r0 = (b && b.isConnected ? b : S.stand).getBoundingClientRect();
   if (!mine) { const w = shopWare(item, S.m), W = w && w.wear ? shopWear(item.slice(5)) : null, r = !w ? null : W ? shopWearBuy(W.part, W.opt) : w.run(1); if (!r || r.ok === false) { _vsSay(S, r && r.msg || 'Not today.'); _vsNo(S, b); return; } gardenSfx('vfcoins', { n: 3 }); }
-  const r = shopGiveTo(A, item, 1); if (r.ok === false) { _vsNo(S, b); return; } S.undo.length = 0; const to = S.mate && !S.mate.hidden ? S.mate.getBoundingClientRect() : S.stand.getBoundingClientRect(); faceFly(facePic(shopPic(item), _shpSvg(item)), r0, to, { end: .5, ms: 560 }); _vsbFresh(); S.purse.set(S.m.wallet.coins); _vsbSay(`For ${_vsbName(A)}: ${_vsbWords(item).toLowerCase()}.`);
+  const r = shopGiveTo(A, item, 1); if (r.ok === false) { _vsNo(S, b); return; } S.undo.length = 0; const to = S.shop.bag && _bagMateRect(A) || (S.mate && !S.mate.hidden ? S.mate : S.stand).getBoundingClientRect(); faceFly(facePic(shopPic(item), _shpSvg(item)), r0, to, { end: .5, ms: 560 }); _vsbFresh(); S.purse.set(S.m.wallet.coins); _vsbSay(`For ${_vsbName(A)}: ${_vsbWords(item).toLowerCase()}.`);
 }
 setTimeout(() => { const go = () => { if (typeof gardenReady === 'function' && gardenReady()) _vsbHome(); else setTimeout(go, 4000); }; go(); }, 6000);
