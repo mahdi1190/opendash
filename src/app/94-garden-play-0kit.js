@@ -3,7 +3,7 @@
    One place for things to do beyond catching: Play in the garden's menu. A game is one row, gardenPlayAdd({id, name, icon, group, blurb, open(), status?()}).
 
      gpGet(key, dflt), gpSet(key, value)     one saved value (g.seen under 'pl.'): latest wins per key, no sync change, an old save has none
-     gpPay(why, {xp, items})                 a ledger line of kind 'pl'; XP at most GP_ECON.xpDay. Games never pay coins, and pay no tickets: tickets are gone (JOURNAL.md section 9)
+     gpPay(why, {xp, items})                 a ledger line of kind 'pl'; XP at most GP_ECON.xpDay. The end of a game is gardenWin() instead (94-garden-win-1core.js): coins, prizes, together
      gpSpend(label, items, msg)              things out of (or into) the bag as one ledger line, with the garden's Undo
      gpGrant(key, items)                     once ever, by key (a ledger key, so two devices give it once)
      gpStage(title, build, o)                a dialog for a game, with Back to Play
@@ -28,7 +28,7 @@ function gpDayHash(salt, day) { return gardenHash('gp|' + salt + '|' + (day || _
 /* ---------- tickets ---------- */
 function gpToday() {
   const g = _gdG(), d = _gdToday(); let t = 0, x = 0;
-  for (const e of Object.values(g.led)) if (e && e.k === 'pl' && e.d === d) { const n = e.i && Number(e.i.ticket); if (n > 0) t += n; if (e.x > 0) x += Number(e.x); }
+  for (const [k, e] of Object.entries(g.led)) if (e && e.k === 'pl' && e.d === d && !k.startsWith('gw.')) { const n = e.i && Number(e.i.ticket); if (n > 0) t += n; if (e.x > 0) x += Number(e.x); }
   return { tickets: t, xp: x };
 }
 function gpTickets() { return 0; }   // (tickets are gone)

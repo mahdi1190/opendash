@@ -9,7 +9,7 @@
      gardenRewardOffer(cost)          what materials could take off a price     gardenRewardQuote(cost)  the same, only while the second buy button is being pressed
      gardenDesignRows(m)              the design items, for the yard and for the garden designer
 
-   ECONOMY. Coins stay where they were: nothing here pays a coin. Materials cannot be sold. The most they do is take GR_ECON.offShare off a price at GR_ECON.offEach coins each.
+   ECONOMY. Coins stay where they were: nothing here pays a coin (what games pay: 94-garden-win-0rules.js). Materials cannot be sold. The most they do is take GR_ECON.offShare off a price at GR_ECON.offEach coins each.
    Work: at most 4 timber and 2 stone a day, besides the coins. Play: at most GR_ECON.matDay materials a day (the purse is coins, timber and stone: JOURNAL.md section 9).
    ============================================================ */
 const GR_ECON = Object.freeze({
