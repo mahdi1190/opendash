@@ -84,7 +84,7 @@ function coTaken(sys, thing, mine) { if (_owAway() && _ow.ready) return !!coGet(
      coFind(k, own, { c, x, i, how })   you took it: tell the others what was in it (own: the key it has in your save, when that is not k)
    A module whose places differ from garden to garden says so once: coFindOn('td.', { own: (k) => my key for it on a visit, give, today }). */
 const _owf = { on: _owfOn || (_owfOn = []), said: [], sayT: 0 };
-const OWF_GIFT = /^(?:(?:sh|rp|fos|mat|seed|decor|cur|recipe|bug|keep):[a-z0-9-]{1,32}|fertiliser|bait)$/;
+const OWF_GIFT = /^(?:(?:sh|rp|fos|mat|seed|decor|cur|recipe|bug|keep|crop):[a-z0-9-]{1,32}|fertiliser|bait)$/;
 function coFindOn(pre, o) { (_owfOn || (_owfOn = [])).push(Object.assign({ pre }, o)); }
 const _owfRule = (k) => { for (const r of _owf.on) if (k.startsWith(r.pre)) return r; return null; };
 /** A find's name as it can travel. */

@@ -1330,6 +1330,7 @@ function _gdHarvestOne(m, p, o) {
   const lk = 'h.' + m.today + '.' + uid + '.' + (p.hc || 0);
   const mark = _gdMark([['plants', uid], ['led', lk], ['disc', 'four-leaf-clover']]); mark.push(...soilMark);
   mark.push(..._gdCropShare(g.plants[uid], uid, items, !visitor));   // a friend planted it: their share goes by post
+  gardenPickShare(p, items, visitor ? o.by || '?' : '');   // (a friend at work beside you has the same: 94-garden-grow-f10hands.js)
   if (typeof gcoPicked === 'function') mark.push(...gcoPicked(visitor ? o.by || '?' : '', items));   // (4.0) a basket on the picker's arm: 94-garden-grow-f9together.js
   if (!visitor) mark.push(..._gdLiveTouched(uid));
   g.led[lk] = { d: m.today, k: 'h', i: items, x: 3, n: 1 };
