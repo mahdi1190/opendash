@@ -27,7 +27,8 @@ function faceTag(text, o) { o = o || {}; const t = faceEl('span', 'vf-tag' + (o.
 const _faceCalm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 function facePurse(n) {
   const el = faceEl('span', 'vf-purse'), num = faceEl('span', '', _gdpNum(n)); el.append(faceEl('i', 'vf-coin'), num); let now = n, go = 0; const say = (v) => { num.textContent = _gdpNum(v); el.setAttribute('aria-label', _gdpNum(v) + ' coins'); }; say(n);
-  el.set = (v) => { const from = now, t0 = performance.now(), my = ++go; now = v; if (from === v) return; if (_faceCalm() || !el.isConnected) { say(v); return; } const step = (t) => { if (my !== go) return; const u = Math.min(1, Math.max(0, (t - t0) / 420)), q = 1 - (1 - u) ** 3; say(Math.round(from + (v - from) * q)); if (u < 1 && el.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  /* Asked for the same sum while it still counts: it counts on. And it always ends at the sum, also when a window took it off the page on the way (the number it had got to stood there until the next coin came). */
+  el.set = (v) => { if (v === now) return; const from = now, t0 = performance.now(), my = ++go; now = v; if (_faceCalm() || !el.isConnected) { say(v); return; } setTimeout(() => { if (my === go) { go++; say(v); } }, 600); const step = (t) => { if (my !== go) return; const u = Math.min(1, Math.max(0, (t - t0) / 420)), q = 1 - (1 - u) ** 3; say(Math.round(from + (v - from) * q)); if (u < 1 && el.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); };
   return el;
 }
 function faceSay(text, o) { o = o || {}; const el = faceEl('div', 'vf-say' + (o.yours ? ' is-yours' : '') + (o.up ? ' is-up' : '')); if (o.name) el.appendChild(faceEl('b', '', o.name)); const p = faceEl('span', 'vf-say-t', text); p.setAttribute('aria-live', 'polite'); el.appendChild(p); el.text = (t) => { p.textContent = t; }; return el; }
