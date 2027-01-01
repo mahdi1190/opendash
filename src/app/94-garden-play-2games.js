@@ -17,7 +17,7 @@ function gpRiddleToday(day) { const pool = _gpRiddlePool(); return pool[gpDayHas
 function _gpRiddleState() { const s = gpGet('rd.' + _gdToday()); return s && Array.isArray(s.g) ? s : { g: [], w: 0 }; }
 function _gpMask(text, name) { let t = String(text); for (const w of String(name).split(/\s+/)) if (w.length > 2) t = t.replace(new RegExp(w.replace(/[^a-zA-Z]/g, ''), 'gi'), '…'); return t; }
 /* Together (94-garden-play-0both.js): every guess of either of you counts for both. Rows riddle.g<slot>.<n>: '<day>|<guess>', only from who chose to play together. */
-const _grd = { by: new Map() };
+const _grdBoth = { by: new Map() };
 const _grdDay = () => _gdToday().replace(/-/g, '');
 const _grdMax = (S) => (S.b ? 8 : 6);
 function _grdTell(id) { const me = gpbMe(); let n = 0; while (gpbGet(`riddle.g${me}.${n}`)) n++; if (n < 12) gpbSet(`riddle.g${me}.${n}`, gpbDs(), _grdDay() + '|' + id, 43200); }
@@ -27,7 +27,7 @@ function _grdCount(S, id) {
   if (S.w || S.g.includes(id) || S.g.length >= _grdMax(S)) return false; S.g.push(id); if (id === gpRiddleToday().id) S.w = 1; gpSet('rd.' + _gdToday(), S); const end = S.w || S.g.length >= _grdMax(S);
   if (end) { gpWin('riddle', { stars: !S.w ? 0 : S.g.length <= 2 ? 3 : S.g.length <= 4 ? 2 : 1, with: S.b ? [...new Set(_grdTheirs().map(q => q[0]).concat(gpbWho('riddle')))] : [], round: 'rd' + _grdDay() }); gpTone(S.w ? [523, 659, 784, 1047] : [392, 330]); } return true;
 }
-gpbOn('riddle', (k, r, mine) => { if (mine || !r || k[0] !== 'g') return; const S = _gpRiddleState(); if (S.b) for (const [w, id] of _grdTheirs()) if (_gpRiddlePool().some(x => x.id === id) && _grdCount(S, id)) _grd.by.set(id, w); });
+gpbOn('riddle', (k, r, mine) => { if (mine || !r || k[0] !== 'g') return; const S = _gpRiddleState(); if (S.b) for (const [w, id] of _grdTheirs()) if (_gpRiddlePool().some(x => x.id === id) && _grdCount(S, id)) _grdBoth.by.set(id, w); });
 function _gpRiddleOpen() {
   gpStage('Today’s riddle', (el) => {
     const A = gpRiddleToday(), byId = new Map(_gpRiddlePool().map(x => [x.id, x]));
@@ -50,7 +50,7 @@ function _gpRiddleOpen() {
       el.appendChild(list);
       for (const id of S.g) {
         const G = byId.get(id); if (!G) continue;
-        const row = gpEl('div', 'gp-guess'); row.appendChild(gpEl('b', '', G.name)); if (_grd.by.has(id)) row.appendChild(gpEl('span', 'muted', gpbName(_grd.by.get(id))));
+        const row = gpEl('div', 'gp-guess'); row.appendChild(gpEl('b', '', G.name)); if (_grdBoth.by.has(id)) row.appendChild(gpEl('span', 'muted', gpbName(_grdBoth.by.get(id))));
         const chip = (ok, t) => row.appendChild(gpEl('span', 'gp-chip ' + (ok ? 'is-yes' : 'is-no'), t));
         if (G.id === A.id) chip(true, 'That is it');
         else { chip(G.kind === A.kind, G.kind === A.kind ? `Also ${A.kind.toLowerCase()}` : `Not ${G.kind.toLowerCase()}`); chip(G.rar === A.rar, G.rar === A.rar ? `${A.rar} too` : `Not ${G.rar}`); const both = G.seasons.some(s => A.seasons.includes(s)) || !A.seasons.length || !G.seasons.length; chip(both, both ? 'Season fits' : 'Wrong season'); row.appendChild(gpEl('span', 'gp-chip', G.name < A.name ? 'Later in the alphabet' : 'Earlier in the alphabet')); }
@@ -82,7 +82,7 @@ function _gpRiddleOpen() {
       if (held) { inp.value = held; fill(); } setTimeout(() => { try { inp.focus(); } catch (e) { /* fine */ } }, 0);
     };
     const go = (both) => {
-      if (both) { const S = _gpRiddleState(); if (!S.b) { S.b = 1; gpSet('rd.' + _gdToday(), S); for (const id of S.g) _grdTell(id); } for (const [w, id] of _grdTheirs()) if (byId.has(id) && _grdCount(S, id)) _grd.by.set(id, w); }
+      if (both) { const S = _gpRiddleState(); if (!S.b) { S.b = 1; gpSet('rd.' + _gdToday(), S); for (const id of S.g) _grdTell(id); } for (const [w, id] of _grdTheirs()) if (byId.has(id) && _grdCount(S, id)) _grdBoth.by.set(id, w); }
       if (_gpRiddleState().b) gpbOpen('riddle', el, { paint }); paint();
     }, S0 = _gpRiddleState(), over0 = S0.w || S0.g.length >= _grdMax(S0);
     if (S0.b || over0) go(!!S0.b && !over0); else gpbChoose(el, 'riddle', { words: '% is here. Guess it together? Every guess counts for both of you, you get eight instead of six, and it pays each of you more.', both: 'Together with %', alone: 'On my own', no: _grdTheirs().some(q => q[1] === A.id) ? 'Your friend has solved today’s. Have a go at it yourself: they can keep quiet, or not.' : '' }, go);
@@ -331,7 +331,7 @@ const GP_TUNES = Object.freeze([
    Together the bells are shared out: each of you has some of them, so the song only comes back if both of you sing. The next note always belongs to
    one of you, so two presses never meet. Rows: song.s  n the round, v '<b sings, y your turn, e over>.<the notes>.<how many are sung>.<since when>.<who sings>.<whose mistake, or ->'
                                                 song.b<slot>  a bell somebody rang, n when, v which */
-const _gsg = { paid: 0, heard: '', told: '' };
+const _gsgDuet = { paid: 0, heard: '', told: '' };
 function _gsgRow() { const r = gpbGet('song.s'), m = r && /^([bye])\.([0-4]*)\.(\d+)\.(\d+)\.(\d+)\.(\d|-)$/.exec(r.v); return m ? { id: r.n, ph: m[1], seq: [...m[2]].map(Number), at: Number(m[3]), t0: Number(m[4]), who: [...m[5]].map(Number), bad: m[6] === '-' ? -1 : Number(m[6]) } : null; }
 const _gsgSay = (S) => gpbSet('song.s', S.id, [S.ph, S.seq.join(''), S.at, S.t0, S.who.join(''), S.bad < 0 ? '-' : S.bad].join('.'), 90);
 /** Whose bell it is: dealt out afresh each round. Somebody who has gone leaves theirs to whoever is still there. */
@@ -340,8 +340,8 @@ const _gsgSing = (S) => .5 + S.seq.length * .48;
 const _gsgStars = (n) => (n >= 10 ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0);
 gpbOn('song', (k, r, mine) => {
   if (k[0] === 'b' && r && !mine && _gpb.at.has('song')) { const i = Number(r.v); if (i >= 0 && i < 5) { gpTone([GP_NOTES[i]], { force: true, len: .35, vol: .08, type: 'sine' }); const S = _gpb.at.get('song'); if (S.flash) S.flash(i, 180, true); } return; }
-  if (k !== 's') return; const S = _gsgRow(); if (!S || S.ph !== 'e' || _gsg.paid === S.id || !S.who.includes(gpbMe())) return; _gsg.paid = S.id;
-  const got = Math.max(0, S.seq.length - 1), best = gpBest('song', got), both = S.who.length > 1, sg = 'sg.' + _gdToday(); gpSet(sg, Number(gpGet(sg, 0)) + 1); gpWin('song', { stars: _gsgStars(got), with: S.who, round: 'song' + S.id }); _gsg.told = `${S.bad < 0 ? 'The bird has no more notes. It bows.' : S.bad === gpbMe() ? 'That was not the note.' : gpbName(S.bad) + ' missed one.'} ${both ? 'Together you' : 'You'} sang back ${got}.${best && got ? ' Your best yet.' : ''}`;
+  if (k !== 's') return; const S = _gsgRow(); if (!S || S.ph !== 'e' || _gsgDuet.paid === S.id || !S.who.includes(gpbMe())) return; _gsgDuet.paid = S.id;
+  const got = Math.max(0, S.seq.length - 1), best = gpBest('song', got), both = S.who.length > 1, sg = 'sg.' + _gdToday(); gpSet(sg, Number(gpGet(sg, 0)) + 1); gpWin('song', { stars: _gsgStars(got), with: S.who, round: 'song' + S.id }); _gsgDuet.told = `${S.bad < 0 ? 'The bird has no more notes. It bows.' : S.bad === gpbMe() ? 'That was not the note.' : gpbName(S.bad) + ' missed one.'} ${both ? 'Together you' : 'You'} sang back ${got}.${best && got ? ' Your best yet.' : ''}`;
 });
 function _gpSongOpen() {
   gpStage('Birdsong', (el) => {
@@ -395,7 +395,7 @@ function _gpSongOpen() {
       const paint = () => {
         const R = _gsgRow(), pal = gpbWith('song'), on = R && R.ph !== 'e' && R.who.includes(gpbMe()); startBtn.hidden = !!on; const t = pal ? `Sing with ${pal}` : 'Listen to the bird'; if (!on && startBtn.lastChild && startBtn.textContent.trim() !== t) startBtn.lastChild.textContent = t;
         for (let i = 0; i < 5; i++) bells.children[i].classList.toggle('is-theirs', !!on && _gsgOwner(R, i) !== gpbMe());
-        if (!on) { line.textContent = R && R.ph === 'e' && _gsg.paid === R.id ? _gsg.told : pal ? `${pal} is here. Start when you like.` : 'You can play the bells whenever you like.'; if (R && R.ph === 'e') paintTunes(); return; }
+        if (!on) { line.textContent = R && R.ph === 'e' && _gsgDuet.paid === R.id ? _gsgDuet.told : pal ? `${pal} is here. Start when you like.` : 'You can play the bells whenever you like.'; if (R && R.ph === 'e') paintTunes(); return; }
         if (R.ph === 'b' && gpbSince(R.t0) < _gsgSing(R)) { playback(R.seq, R.id + '.' + R.seq.length, Math.max(0, gpbSince(R.t0))); return; } const w = _gsgOwner(R, R.seq[R.at]); line.textContent = w === gpbMe() ? `Your note: ${R.at + 1} of ${R.seq.length}.` : late(R) ? `${gpbName(w)} is busy: sing it for them. ${R.at + 1} of ${R.seq.length}.` : `${gpbName(w)}’s note: ${R.at + 1} of ${R.seq.length}.`;
       };
       const press = (i) => {

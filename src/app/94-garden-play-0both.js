@@ -82,14 +82,16 @@ function gpbMatch(el, game, o) {
   row.append(uiButton({ label: r0 ? 'Join in' : o.both.replace(/%/g, near), icon: 'users', kind: 'primary', run: () => { const r = withStart('match', game); if (r) room(r); else alone(); } }), uiButton({ label: o.alone || 'On my own', kind: 'ghost', run: alone })); el.appendChild(row);
 }
 function _gpbStay(el, r) { const tm = setInterval(() => { if (el.isConnected && !r.dead) return; clearInterval(tm); r.leave(); }, 700); }
-/** My part is over with this score. over(L, w): everybody is through: L, best first, [{ w, me, name, n }], and what it brought. good: 0 to 1, for a round as good as mine. */
-function gpbDone(r, game, n, good, over) {
+/** My part is over with this score. over(L, V) when everybody is through: L, best first, [{ w, me, name, n }], and V { both, won, with, round }, as gardenWin wants it. */
+function gpbOver(r, n, over) {
   let said = false; const end = () => {
     if (said) return; said = true; const L = r ? r.who().filter(q => q.st === 'done' || q.me).map(q => ({ w: q.w, me: q.me, name: q.name, n: q.me ? Math.round(n) : q.n })).sort((a, b) => b.n - a.n) : [{ w: gpbMe(), me: true, name: 'You', n: Math.round(n) }], top = L[0].n, both = L.length > 1;
-    over(L, gpWin(game, { good: both ? .5 + .5 * good : good, won: both && Math.round(n) === top && L.some(q => q.n < top), with: L.filter(q => !q.me).map(q => q.w), round: both ? r.tag : '' }));
+    over(L, { both, won: both && Math.round(n) === top && L.some(q => q.n < top), with: L.filter(q => !q.me).map(q => q.w), round: both ? r.tag : '' });
   };
   if (!r) { end(); return; } r.on((what) => { if (what === 'over') end(); }); r.done(n); setTimeout(end, 45000);   // (a friend whose page sleeps keeps nobody from the result)
 }
+/** The same, and paid. good: 0 to 1, for a round as good as mine. */
+function gpbDone(r, game, n, good, over) { gpbOver(r, n, (L, V) => { gpWin(game, { good: V.both ? .5 + .5 * good : good, won: V.won, with: V.with, round: V.round }); over(L); }); }
 const gpbTable = (L) => (L.length < 2 ? '' : (L[0].n === L[1].n ? 'A draw: ' : L[0].me ? 'You win: ' : `${L[0].name} wins: `) + L.map(q => `${q.name} ${q.n}`).join(', ') + '.');
 /** What a finished game pays: 94-garden-win-1core.js shows it by itself. */
 function gpWin(game, o) { return gardenWin({ game, round: o.round == null ? '' : String(o.round), stars: o.stars, good: o.good, won: !!o.won, with: o.with || [] }) || { coins: 0 }; }
