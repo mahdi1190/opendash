@@ -11,7 +11,7 @@
    ============================================================ */
 const _tw = { T: null, el: null, sig: '', paid: '' };
 const _twKey = (R, of) => 'tw.' + gardenHash(R.id).toString(36) + '.' + of;
-const TWO_ID = /^[a-z0-9]{1,8}\.[A-Za-z0-9_-]{1,20}(?:\.[ab])?$/;
+const TWO_ID = /^[a-z0-9]{1,8}\.[A-Za-z0-9_-]{1,40}(?:\.[ab])?$/;
 coOn('tw', { ok: (k, q) => (q.o === 'del' || q.o === 'set') && TWO_ID.test(k), on() { _tw.stale = true; } });
 const _twNow = () => _gdNow() / 1000, _tw36 = (s) => Math.max(0, Math.min(1295, Math.round(s * 10))).toString(36).padStart(2, '0'), _twTimes = (v) => { const L = []; for (let i = 0; i + 1 < v.length; i += 2) L.push(parseInt(v.slice(i, i + 2), 36) / 10); return L; };
 const _twB = (k, words, o) => `<button type="button" class="tw-b${o && o.main ? ' is-main' : ''}${o && o.cls ? ' ' + o.cls : ''}" data-k="${esc(String(k))}"${o && o.off ? ' disabled' : ''}><kbd>${esc(o && o.cap || (k === ' ' ? 'Space' : String(k)))}</kbd>${esc(words)}</button>`;
@@ -31,6 +31,8 @@ const _twReader = (r) => r % 2 ? 'b' : 'a', _twPages = (T, r) => { const s = _tw
 const _twBook = (T, r) => { const rd = _twReader(r), f = (rd === 'a' ? T.a : T.b).split('.').map(q => /^(\d)f(\d)$/.exec(q)).filter(q => q && +q[1] === r).map(q => +q[2]).slice(0, 2), p = (rd === 'a' ? T.b : T.a).split('.').map(q => /^(\d)p(\d)$/.exec(q)).find(q => q && +q[1] === r); return { f, p: p ? +p[2] : -1 }; };
 /* ---------- the window ---------- */
 const TWO_SEEN = ['a cat on a sill', 'a man with no umbrella', 'the one dark window', 'washing, still out', 'a child walking backwards', 'a lamp that flickers', 'two people not speaking', 'a red door', 'a pigeon with a plan', 'a letter on the pavement', 'smoke from one chimney', 'a bicycle with no owner', 'a ladder against nothing', 'somebody in a yellow coat', 'a dog waiting outside a shop', 'a hat in a tree', 'a clock that is wrong', 'an open gate', 'a boat on a cart', 'a tram with one passenger', 'a broom left standing', 'somebody waving at nobody', 'a puddle with the sky in it', 'a shop with its shutter half down'];
+/* ---------- side by side: questions, and what the other one will say ---------- */
+const TWO_ASKS = [['A free afternoon. Where?', 'by the water', 'up on the hill', 'in bed'], ['You find a key. What do you do?', 'try every door', 'hang it up', 'bury it again'], ['One pet, for ever.', 'a goose', 'a very old cat', 'something with a shell'], ['The last bun.', 'halves', 'mine', 'I never saw a bun'], ['It rains at a picnic.', 'stay and get wet', 'under the table', 'home, at once'], ['A boat with your name on it.', 'sail it', 'sleep in it', 'sell it'], ['You are late.', 'run', 'stroll, with an excuse', 'I am never late'], ['A ghost in the house.', 'make it tea', 'move out', 'charge it rent'], ['Which hour is yours?', 'very early', 'the middle of the day', 'long after dark'], ['A stranger asks for the way.', 'I walk them there', 'I point', 'I have no idea either'], ['Which part of a pie?', 'the crust', 'the filling', 'the corner nobody saw'], ['You may keep one sound.', 'rain on a roof', 'a fire', 'somebody laughing next door'], ['A letter for somebody else.', 'bring it round', 'hold it to the light', 'give it back to the post'], ['How do you fish?', 'with patience', 'with hope', 'from a shop']];
 /* ---------- the story at the bedside ---------- */
 const TWO_TALE = [
   ['Once there was a lighthouse keeper who could not sleep.', 'Once there was a goose who was mayor, and nobody had noticed.', 'Once there was a tailor who sewed only pockets.'], ['Every night somebody knocked, twice, at a door that was painted on the wall.', 'One morning all the clocks had gone out, and left a note.', 'In the cellar lived a very small storm, which had to be fed.'],
@@ -114,6 +116,16 @@ const TWO_PLAY = {
   },
   wash: _twBeatPlay('Jug and hands', 'You scrub.', 'You pour.', ['Scrub', 'Pour'], [[392], [659, 784]]),
   work: _twBeatPlay('In turns', 'You strike.', 'You hold it, and turn it between the blows.', ['Strike', 'Turn it'], [[196, 392], [294]]),
+  sit: {
+    name: 'How well do you know me', a: 'In turns one of you answers, and the other one says what they will answer.', b: 'In turns one of you answers, and the other one says what they will answer.', rounds: 6,
+    at: (T) => Math.min(T.a.length, T.b.length), ask: (T, r) => TWO_ASKS[_twPickN(T, 'ask', 6, TWO_ASKS.length)[r]],
+    view(T) {
+      const r = this.at(T), own = (n) => (n % 2 ? 'b' : 'a') === T.part; let h = ''; if (r) { const q = this.ask(T, r - 1), a = q[1 + +T.mine[r - 1]], o = q[1 + +T.theirs[r - 1]]; h += _twP(a === o ? (own(r - 1) ? `${T.who} knew: ${a}.` : `You knew: ${a}.`) : own(r - 1) ? `${T.who} thought: ${o}. No: ${a}.` : `You thought: ${a}. No: ${o}.`, 'is-soft'); } if (r >= this.rounds) return h;
+      const q = this.ask(T, r), on = T.mine.length > r; return h + _twP(`${r + 1} of ${this.rounds}. ` + (own(r) ? q[0] : `What will ${T.who} say? ${q[0]}`)) + _twRow(q.slice(1).map((w, i) => _twB(i + 1, w, { off: on, cls: on && +T.mine[r] === i ? 'is-on' : '' }))) + (on ? _twP(`${T.who} is thinking.`, 'is-soft') : '');
+    },
+    key(T, k) { const n = Number(k) - 1, r = this.at(T); if (!(n >= 0 && n < 3) || T.mine.length > r || r >= this.rounds) return null; _twTone([494], { len: .1 }); return T.mine + n; },
+    done(T) { if (this.at(T) < this.rounds) return null; let n = 0; for (let r = 0; r < this.rounds; r++) if (T.a[r] === T.b[r]) n++; return Math.round(n / this.rounds * 100); },
+  },
   lie: {
     name: 'A story', a: 'You lie there. In turns you each say how it goes on.', b: 'You sit on the edge. In turns you each say how it goes on.', quiet: 1,
     tale(T) { const L = []; for (let i = 0; i < TWO_TALE.length; i++) { const v = (i % 2 ? T.a : T.b)[i >> 1]; if (v == null) break; L.push(TWO_TALE[i][+v] || TWO_TALE[i][0]); } return L; },
@@ -123,7 +135,7 @@ const TWO_PLAY = {
   },
 };
 /** What it was, in words: by how well it went. */
-const TWO_END = { cook: ['It is food. Nobody will ask further.', 'A good pot. It wants nothing but bread.', 'That is the best thing that ever came out of this kitchen, and there were two cooks.'], play: ['It was music in places.', 'They will hum it on the stairs tomorrow.', 'Four hands, one tune. Downstairs somebody puts a cup down, and claps.'], read: ['You could try it with words.', 'You know each other’s faces rather well.', 'Every page, and not one word.'], look: ['You live in two different streets.', 'You see much the same street.', 'One pair of eyes, and two people behind them.'], warm: ['It smokes, and it is warm on one side.', 'A good fire. It will last till supper.', 'It burns as if it had been painted.'], wash: ['A good half of it is on the floor.', 'Clean, and nearly dry.', 'Clean to the elbow, and not a drop beside.'], work: ['It holds. Do not lean on it.', 'Good work. Somebody will use it.', 'You could both be taken on tomorrow.'], lie: ['', '', 'So that is how it went. Nobody else knows it.'] };
+const TWO_END = { cook: ['It is food. Nobody will ask further.', 'A good pot. It wants nothing but bread.', 'That is the best thing that ever came out of this kitchen, and there were two cooks.'], play: ['It was music in places.', 'They will hum it on the stairs tomorrow.', 'Four hands, one tune. Downstairs somebody puts a cup down, and claps.'], read: ['You could try it with words.', 'You know each other’s faces rather well.', 'Every page, and not one word.'], look: ['You live in two different streets.', 'You see much the same street.', 'One pair of eyes, and two people behind them.'], warm: ['It smokes, and it is warm on one side.', 'A good fire. It will last till supper.', 'It burns as if it had been painted.'], wash: ['A good half of it is on the floor.', 'Clean, and nearly dry.', 'Clean to the elbow, and not a drop beside.'], work: ['It holds. Do not lean on it.', 'Good work. Somebody will use it.', 'You could both be taken on tomorrow.'], sit: ['You have met somewhere before, surely.', 'You know each other, with a few doors still shut.', 'Nobody in this town knows anybody better.'], lie: ['', '', 'So that is how it went. Nobody else knows it.'] };
 
 /* ---------- finding each other ---------- */
 const _twFirst = (S, id) => S && S.P && (S.P.uses || []).find(u => u.id === id) || null, _twAll = (S) => { const C3 = window.Vale3D && Vale3D.rooms3; return S && S.P && C3 && C3.twos ? C3.twos(S.P) : []; };
@@ -131,8 +143,10 @@ const _twFolk = { cook: /^stir$/, warm: /^warm$/, look: /^look$/, work: /^hammer
 /** Who is at the first place: { Q } a friend, { f } one of the house who is doing just that, or null. */
 function _twAtFirst(S, u) { if (!u) return null; for (const Q of _grm.m.values()) if (!Q.off && Q.use === u.id) return { Q }; const re = _twFolk[u.k], f = re && u.stand && (S.folk || []).find(o => o.stand === u.stand && o.act !== 'sleep' && re.test(o.pose)); return f ? { f } : null; }
 const _twName = (W) => { if (W.f) return cityFirst(cityResident(W.f.id)); const A = typeof _gll !== 'undefined' && _gll.actors && _gll.actors.get(W.Q.w); return A && A.n ? String(A.n).split(/\s+/)[0].slice(0, 18) : 'Your friend'; };
+/** Two in chairs near each other: the lower number is the first of them, and the game is the room's. */
+function _twSat(S) { const u = _ctuOf(S, S.use), M = _grm.me, me = _ctuSlot(); if (!u || !/^(sit|drink)$/.test(u.k)) return null; let b = null; for (const Q of _grm.m.values()) { const q = !Q.off && _ctuOf(S, Q.use); if (q && /^(sit|drink)$/.test(q.k) && Math.hypot(q.x - u.x, (q.y - u.y) * 1.3) < 330 && (!b || Q.w < b.w)) b = Q; } void M; return b ? { of: 'sit', k: 'sit', part: me < b.w ? 'a' : 'b', W: { Q: b } } : null; }
 /** With whom you share a thing just now: { of, k, part, W } or null. */
-function _twPair(S) { if (!S || !S.use) return null; const two = _twAll(S).find(q => q.id === S.use), u = _twFirst(S, two ? two.of : S.use); if (!u || !TWO_PLAY[u.k]) return null; if (two) { const W = _twAtFirst(S, u); return W ? { of: u.id, k: u.k, part: 'b', W } : null; } const t2 = _twAll(S).find(q => q.of === u.id); if (!t2) return null; for (const Q of _grm.m.values()) if (!Q.off && Q.use === t2.id) return { of: u.id, k: u.k, part: 'a', W: { Q } }; return null; }
+function _twPair(S) { if (!S || !S.use) return null; const sat = _twSat(S); if (sat) return sat; const two = _twAll(S).find(q => q.id === S.use), u = _twFirst(S, two ? two.of : S.use); if (!u || !TWO_PLAY[u.k]) return null; if (two) { const W = _twAtFirst(S, u); return W ? { of: u.id, k: u.k, part: 'b', W } : null; } const t2 = _twAll(S).find(q => q.of === u.id); if (!t2) return null; for (const Q of _grm.m.values()) if (!Q.off && Q.use === t2.id) return { of: u.id, k: u.k, part: 'a', W: { Q } }; return null; }
 
 /* ---------- one of these being played ---------- */
 function _twRead(R, S) {
