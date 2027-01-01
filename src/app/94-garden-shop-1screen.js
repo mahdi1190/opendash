@@ -12,7 +12,7 @@ const _vsV = () => window.Vale3D;
 function gardenShopOpen(o) {
   o = o || {}; const box = _wdBox(); if (!box || typeof gardenModel !== 'function') return null; gardenShopClose(true); const shop = shopOf(o); if (!shop) return null; if (typeof wdTalkClose === 'function' && _wd.talk) wdTalkClose(true);
   try { _gw.keys.clear(); _gw.path = []; gardenBubbleClose(); } catch (e) { /* not walking */ }
-  const S = _vs.on = { o, shop, m: gardenModel(), look: null, tiles: { shelf: new Map(), bag: new Map() }, undo: [], said: 0, rail: shop.rails.find(r => r.id === o.rail) || shop.rails[0], q: '', hold: null, jobs: [], pool: { shelf: new Map(), bag: new Map() }, rank: new Map(), late: 0, pal: new Map(), t0: performance.now(), box };
+  const S = _vs.on = { o, shop, m: gardenModel(), look: null, tiles: { shelf: new Map(), bag: new Map() }, undo: [], said: 0, rail: shop.rails.find(r => r.id === o.rail) || shop.rails[0], q: '', hold: null, jobs: [], pool: { shelf: new Map(), bag: new Map() }, rank: new Map(), late: 0, have: new Map(), at: null, pal: new Map(), t0: performance.now(), box };
   const el = S.el = faceEl('div', 'vs' + (shop.who ? ' has-keeper' : '')); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', shop.name); el.tabIndex = -1;
   // the shelf
   const shelf = S.shelf = faceEl('section', 'vs-shelf'); shelf.setAttribute('aria-label', 'For sale'); shelf.appendChild(facePlate(shop.name, { small: shop.name.length > 20 }));
@@ -25,7 +25,7 @@ function gardenShopOpen(o) {
   const mid = S.mid = faceEl('section', 'vs-mid'); S.stand = faceEl('div', 'vs-stand'); S.stand.title = ''; S.card = faceEl('div', 'vs-card vf-enamel'); S.card.hidden = true; S.card.setAttribute('aria-live', 'polite'); mid.append(S.stand, S.card);
   const out = faceEl('div', 'vs-out'); if (shop.who) out.appendChild(faceButton('Talk', { plain: true, key: 'T', run: () => _vsTalk() })); out.appendChild(faceButton('Leave', { plain: true, key: 'Esc', run: () => gardenShopClose() }));
   S.say = faceSay('', {}); S.say.classList.add('vs-say'); S.say.hidden = true; el.append(shelf, mid, bag, out, S.say); _vsHands(S); box.appendChild(el); box.classList.add('vs-open'); _vsSize(S); S.ro = new ResizeObserver(() => _vsSize(S)); S.ro.observe(el);
-  if (!S.back) S.back = document.activeElement; gardenSfx('open'); _vsShelf(true); _vsBag(true); document.addEventListener('keydown', _vsKey, true); document.addEventListener('keyup', _vsKeyUp, true); S.raf = requestAnimationFrame(_vsFrame); el.focus({ preventScroll: true });
+  if (!S.back) S.back = document.activeElement; gardenSfx('open'); _vsShelf(true); S.jobs.push({ run: () => _vsBag(true) }); document.addEventListener('keydown', _vsKey, true); document.addEventListener('keyup', _vsKeyUp, true); S.raf = requestAnimationFrame(_vsFrame); el.focus({ preventScroll: true });
   if (shop.who) _vsGreet(S); _vsTell(S); return S;
 }
 function gardenShopClose(quiet) {
@@ -33,7 +33,7 @@ function gardenShopClose(quiet) {
   if (S.pal) S.pal.clear(); _vsTell(null); if (!quiet) gardenSfx('close'); try { if (_gw.box && _gw.box.isConnected) _gw.box.focus({ preventScroll: true }); } catch (err) { /* no stage */ } if (S.o.onClose) S.o.onClose(); if (typeof gardenRepaintSoon === 'function') gardenRepaintSoon();
 }
 /** The one measure, from the garden's own window (beside the dashboard's bar it is narrower than the screen), and how much of it is left between the two sides: the lens stands back accordingly. */
-function _vsSize(S) { const w = S.el.clientWidth, h = S.el.clientHeight; if (!w || !h) return; const fu = Math.max(11.5, Math.min(w * .0102 + 3.2, h * .015 + 4, 46)); S.el.style.setProperty('--fu', fu.toFixed(2) + 'px'); const V = _vsV(); if (V && V.table) V.table.room = Math.max(.2, S.mid.clientWidth / w); }
+function _vsSize(S) { const w = S.el.clientWidth, h = S.el.clientHeight; if (!w || !h) return; const fu = Math.max(11.5, Math.min(w * .0102 + 3.2, h * .015 + 4, 46)); S.el.style.setProperty('--fu', fu.toFixed(2) + 'px'); const V = _vsV(); if (V && V.table) V.table.room = Math.max(.2, S.mid.clientWidth / w); S.at = null; }
 /* ---------- shelves and pockets ---------- */
 /** Groups of things, each a board with room kept for it; what stands on it is made when it comes near. */
 function _vsGroups(S, side, host, groups, make) {
@@ -42,7 +42,7 @@ function _vsGroups(S, side, host, groups, make) {
 }
 function _vsRail(r) { const S = _vs.on; if (!S) return; S.rail = r; _vsShelf(); }
 function _vsShelf(first) {
-  const S = _vs.on, q = S.q; if (S.nav) for (const b of S.nav.children) b.setAttribute('aria-selected', b._rail === S.rail ? 'true' : 'false'); let G = S.rail.groups(S.m, q); if (q && !G.length) for (const r of S.shop.rails) { const g = r.groups(S.m, q); if (g.length) { S.rail = r; G = g; for (const b of S.nav ? S.nav.children : []) b.setAttribute('aria-selected', b._rail === r ? 'true' : 'false'); break; } }
+  const S = _vs.on, q = S.q; S.goods.classList.toggle('is-free', !!S.rail.free); if (S.nav) for (const b of S.nav.children) b.setAttribute('aria-selected', b._rail === S.rail ? 'true' : 'false'); let G = S.rail.groups(S.m, q); if (q && !G.length) for (const r of S.shop.rails) { const g = r.groups(S.m, q); if (g.length) { S.rail = r; G = g; for (const b of S.nav ? S.nav.children : []) b.setAttribute('aria-selected', b._rail === r ? 'true' : 'false'); break; } }
   _vsGroups(S, 'shelf', S.goods, G, (k) => _vsWare(S, k)); if (!G.length) S.goods.appendChild(faceEl('p', 'vs-none', q ? 'Nothing by that name. Try a shorter word.' : 'The shelf is empty today.')); S.goods.scrollTop = 0;
   const k0 = G[0] && G[0].keys[0]; if (k0 && !(S.look && S.look.side === 'bag')) _vsLook('shelf', k0, first ? 'open' : 'rail');
 }
@@ -51,7 +51,7 @@ function _vsWare(S, key) {
 }
 const _vsShort = (why) => { const l = /level (\d+)/i.exec(why); return l ? 'Level ' + l[1] : why.length > 14 ? 'Not yet' : why.replace(/^Event: /, ''); };
 function _vsWareTag(S, b, w) {
-  const dear = w.price != null && !w.why && w.price > S.m.wallet.coins, t = w.why ? faceTag(_vsShort(w.why)) : w.mine || w.worn ? faceTag(w.worn ? 'On you' : 'Yours') : w.price > 0 ? faceTag(w.price, { coin: true, deal: w.deal, dear }) : w.cost && w.cost.length ? faceTag(w.cost.map(([k, n]) => _gsCostWord(k, n)).join(', ')) : faceTag('Free'); b._tag.replaceChildren(t); b.classList.toggle('is-later', !!w.why); b.classList.toggle('is-mine', !!(w.mine || w.worn)); b.setAttribute('aria-label', w.name + (w.why ? ', ' + w.why : w.price > 0 ? ', ' + w.price + ' coins' : '') + (w.have ? ', you have ' + w.have : ''));
+  const dear = w.price != null && !w.why && w.price > S.m.wallet.coins, t = w.why ? faceTag(_vsShort(w.why)) : w.mine || w.worn ? faceTag(w.worn ? 'On you' : 'Yours') : w.price > 0 ? faceTag(w.price, { coin: true, deal: w.deal, dear }) : w.cost && w.cost.length ? faceTag(w.cost.map(([k, n]) => _gsCostWord(k, n)).join(', ')) : S.rail.free ? '' : faceTag('Free'); b._tag.replaceChildren(t); b.classList.toggle('is-later', !!w.why); b.classList.toggle('is-mine', !!(w.mine || w.worn)); b.setAttribute('aria-label', w.name + (w.why ? ', ' + w.why : w.price > 0 ? ', ' + w.price + ' coins' : '') + (w.have ? ', you have ' + w.have : ''));
   let h = b._have; if (w.have) { if (!h) { h = b._have = faceEl('i', 'vs-n'); b.appendChild(h); } h.textContent = w.have; } else if (h) { h.remove(); b._have = null; }
 }
 function _vsBagGroups(S) {
@@ -71,9 +71,9 @@ function _vsLook(side, key, how) {
   if (w && w.wear) { T.side = S.shop.who ? .34 : 0; S.el.classList.add('is-you'); T.wear(profileOutfitWear(profileGet().avatar, Object.assign({}, profileGet().avatar, w.wear)), at); } else { T.side = 0; S.el.classList.remove('is-you'); const pic = w ? w.pic : S.look.t && S.look.t.pic; if (pic) T.show(pic, at); else { T.off(); S.flat = w ? w.svg : S.look.t && S.look.t.svg; } } S.stand.innerHTML = S.flat ? S.flat(240) : ''; if (how !== 'open') _vsTell(S);
 }
 /** Where on the picture the turning thing stands. */
-function _vsPlace(S) { const V = _vsV(), c = V && V.S ? V.S.r && V.S.r.domElement : document.querySelector('.gd-stagebox canvas'); if (_vs.on !== S || !c) return null; const a = S.stand.getBoundingClientRect(), b = c.getBoundingClientRect(), kx = (c.clientWidth || b.width) / (b.width || 1); return { x: (a.left - b.left) * kx, y: (a.top - b.top) * kx, w: a.width * kx, h: a.height * kx }; }
+function _vsPlace(S) { if (S.at && performance.now() - S.at.t < 700 && _vs.on === S) return S.at; const V = _vsV(), c = V && V.S ? V.S.r && V.S.r.domElement : document.querySelector('.gd-stagebox canvas'); if (_vs.on !== S || !c) return null; const a = S.stand.getBoundingClientRect(), b = c.getBoundingClientRect(), kx = (c.clientWidth || b.width) / (b.width || 1); return (S.at = { x: (a.left - b.left) * kx, y: (a.top - b.top) * kx, w: a.width * kx, h: a.height * kx, t: performance.now() }); }   // (asked every picture, measured when something moved: a measure makes the page lay itself out)
 function _vsCard(S) {
-  const C = S.card, L = S.look; C.textContent = ''; C.hidden = !L; if (!L) return; const row = faceEl('div', 'vs-do'), coins = S.m.wallet.coins;
+  S.at = null; const C = S.card, L = S.look; C.textContent = ''; C.hidden = !L; if (!L) return; const row = faceEl('div', 'vs-do'), coins = S.m.wallet.coins;
   if (L.side === 'shelf') {
     const w = L.w = shopWare(L.key, S.m); if (!w) { C.hidden = true; return; } C.append(faceEl('h3', '', w.name), faceEl('p', '', w.why && !w.free ? (/level/i.test(w.why) ? `You can have it from ${w.why.toLowerCase()}.` : _shpDot(w.why)) : w.line)); const short = w.price != null && w.price > coins, can = !w.why && !w.off && !short && (w.price != null || w.free || w.cost && w.cost.length);
     if (can || short) { const b = L.btn = faceButton(short ? 'You need' : w.verb, { off: short, cls: 'vs-go' }); if (w.price > 0) { b.appendChild(faceEl('i', 'vf-coin')); b._sum = faceEl('span', 'vs-sum', _gdpNum(short ? w.price - coins : w.price)); b.appendChild(b._sum); if (short) b.appendChild(faceEl('span', '', 'more')); } if (can) b._hold = { side: 'shelf', key: L.key }; row.appendChild(b); } else if (w.off || w.mine) row.appendChild(faceEl('span', 'vs-is', w.off ? 'You have it on' : 'It is yours'));
@@ -135,7 +135,7 @@ function _vsKey(ev) {
 }
 function _vsKeyUp(ev) { const S = _vs.on; if (!S || ev.target === S.find) return; if (S.hold && S.hold.key9 === ev.key) { ev.preventDefault(); _vsHoldEnd(S, true); } if (!/^[wasd]$/i.test(ev.key)) ev.stopImmediatePropagation(); }
 /* ---------- the keeper's words ---------- */
-function _vsSay(S, t, ms) { if (!S || !S.shop.who || !t) return; S.say.text(t); S.say.hidden = false; S.sayTo = performance.now() + (ms || 2600 + String(t).length * 55); cityVoice(S.shop.who, t); _ctk.mouth = performance.now() + Math.min(9000, 500 + String(t).length * 55); }
+function _vsSay(S, t, ms) { if (!S || !S.shop.who || !t) return; S.say.text(t); S.say.hidden = false; S.sayAt = null; S.sayTo = performance.now() + (ms || 2600 + String(t).length * 55); cityVoice(S.shop.who, t); _ctk.mouth = performance.now() + Math.min(9000, 500 + String(t).length * 55); }
 function _vsGreet(S) { const id = S.shop.who, r = cityResident(id); if (!r) return; _ctk.id = id; _ctk.said = 0; cityChatSend(id); const L = cityGreet(id, { room: true, shop: true, act: 'sell' }); _vsSay(S, L[0] || citySay(id, 'work')); }
 /** What they say to it: once in a while, never the same over and over. */
 function _vsSold(S, side, key, n, w) { const t = performance.now(); if (!S.shop.who || t < (S.talkAt || 0)) return; S.talkAt = t + 7000; const name = (S.look && (S.look.w || S.look.t) || w || {}).name || ''; S.said++; _vsSay(S, side === 'bag' ? S.said % 2 ? 'I will take that. Somebody will ask for it before six.' : citySay(S.shop.who, 'work') : w && w.wear ? 'It suits you. I would say that, but it does.' : S.said % 2 ? `${n > 1 ? n + ' of those' : 'One ' + name.toLowerCase()}. Mind how you carry ${n > 1 ? 'them' : 'it'}.` : citySay(S.shop.who, 'work')); }
@@ -143,7 +143,7 @@ function _vsTalk() { const S = _vs.on; if (!S || !S.shop.who) return; const f = 
 /* ---------- each picture ---------- */
 function _vsFrame() {
   const S = _vs.on; if (!S) return; S.raf = requestAnimationFrame(_vsFrame); const V = _vsV(); if (!S.el.isConnected) { const b = _wdBox(); if (!b) { gardenShopClose(true); return; } b.appendChild(S.el); } _vsJobs(S); if (!V) return; if (V.found && V.found.pictures) V.found.pictures();
-  if (S.say.hidden) return; if (performance.now() > S.sayTo) { S.say.hidden = true; return; } const k = V.keeperAt && V.keeperAt(S.shop.who), c = S.canvas && S.canvas.isConnected ? S.canvas : (S.canvas = document.querySelector('.gd-stagebox canvas')); if (!k || !c) { S.say.style.visibility = 'hidden'; return; } const b = c.getBoundingClientRect(), e = S.el.getBoundingClientRect(), m = S.mid.getBoundingClientRect(), w = S.say.offsetWidth, h = S.say.offsetHeight, x = b.left - e.left + k.x, lo = m.left - e.left + 6, hi = m.right - e.left - 6 - w, left = Math.max(lo, Math.min(hi, x - w * .5)), top = Math.max(8, b.top - e.top + k.top - h - 16); S.say.style.visibility = ''; S.say.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`; S.say.style.setProperty('--x', x - left + 'px');
+  if (S.say.hidden) return; if (performance.now() > S.sayTo) { S.say.hidden = true; return; } const k = V.keeperAt && V.keeperAt(S.shop.who), c = S.canvas && S.canvas.isConnected ? S.canvas : (S.canvas = document.querySelector('.gd-stagebox canvas')); if (!k || !c) { S.say.style.visibility = 'hidden'; return; } if (!S.sayAt || performance.now() - S.sayAt.t > 500) S.sayAt = { t: performance.now(), b: c.getBoundingClientRect(), e: S.el.getBoundingClientRect(), m: S.mid.getBoundingClientRect(), w: S.say.offsetWidth, h: S.say.offsetHeight }; const { b, e, m, w, h } = S.sayAt, x = b.left - e.left + k.x, lo = m.left - e.left + 6, hi = m.right - e.left - 6 - w, left = Math.max(lo, Math.min(hi, x - w * .5)), top = Math.max(8, b.top - e.top + k.top - h - 16); S.say.style.visibility = ''; S.say.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`; S.say.style.setProperty('--x', x - left + 'px');
 }
 /* ---------- a friend at the same counter (94-garden-shop-2both.js) ---------- */
 function _vsTell(S) { if (typeof shopTell === 'function') shopTell(S); }
