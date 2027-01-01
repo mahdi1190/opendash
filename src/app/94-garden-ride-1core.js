@@ -77,7 +77,7 @@ function gardenRideSeat(R, car, seat, out) {
 /** Who of your friends sits in this car: Map seat -> their figure's record. */
 function gardenRideWho(R, car) { const M = new Map(); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (A.rd && !A.rd.off && A.rd.id === R.id && A.rd.car === car && !A.away) M.set(A.rd.seat, A); return M; }
 /** A seat to sit down on (not a strap to hang from). */
-const _rideSits = (pose) => pose === 'sit' || pose === 'paddle';
+const _rideSits = (pose) => /^(sit|paddle|row|boat)/.test(pose);   /* (the oars, the pedals: 94-garden-ride-7row.js) */
 /** The best free seat: beside a friend who is on already, else the nearest to you in that coach. */
 function _rideFree(R, car, part, x, z, not) {
   const W = gardenRideWho(R, car), S = {}; let b = -1, bd = 1e9; const F = [...W.keys()].map(k => { const q = gardenRideSeat(R, car, k, {}); return q && [q.x, q.z]; }).filter(Boolean);

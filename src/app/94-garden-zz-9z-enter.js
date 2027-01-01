@@ -10,7 +10,7 @@
    ============================================================ */
 const GNE = Object.freeze({ far: 6.6, face: .8, walk: 2.4, after: 350 });
 /** What sends off a ride that waits for you. */
-const GNE_GO = Object.freeze({ balloon: 'It goes up when you pull the burner', raft: 'It goes when somebody takes a paddle', ferry: 'It sets off with you', cart: 'It sets off with you' });
+const GNE_GO = Object.freeze({ balloon: 'It goes up when you pull the burner', raft: 'It goes when somebody takes a paddle', ferry: 'It sets off with you', cart: 'It sets off with you', rowboat: 'It goes where you row it' });
 const _gne = { key: '', at: 0, go: 0, say: '' };
 function gardenAfoot() {
   return typeof _gw !== 'undefined' && _gw.on && !_gw.boat && !(typeof _tops !== 'undefined' && _tops.on) && !(typeof _lp !== 'undefined' && _lp.r) && !gardenRiding() && !gardenFloorOn() && !(typeof _m6 !== 'undefined' && _m6.ride);
@@ -90,7 +90,7 @@ function _gneBoard(R) {
 }
 /** For how long one of its cars still stands at a stop. */
 function _gneStands(R, i) { const S = {}; let b = 0; for (let c = 0; c < R.cars; c++) { const s = R.state(c, _rideT(R, c), S); if (s.stop === i) b = Math.max(b, s.left); } return b; }
-const _gneIn = (R) => (/balloon|cable/.test(R.kind) ? 'Get in ' : 'Get on ') + R.name;
+const _gneIn = (R) => (/balloon|cable|rowboat/.test(R.kind) ? 'Get in ' : 'Get on ') + R.name;
 /** One line for every ride you walk aboard whose stop, or whose side, you are at (off: or that you face from a few steps away). */
 function _gneRides(off) {
   const out = []; if (_ride.on || gardenFloorOn() || !_ride.rides.size || _gw.px >= GARDEN_ROOM_X) return out; const x = _gw.px, z = _gw.py * RIDE_ZS, L = _rideLayer();
