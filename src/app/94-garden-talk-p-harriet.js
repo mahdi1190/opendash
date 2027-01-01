@@ -60,9 +60,14 @@ You’re changing the subject.
 - lie | It really wasn’t! > stand
 @stand
 Then I’ll just stand here. I’ve got all day. I’m retired.
-- blunt | It was me. > own
+- blunt | It was me. > slow
+@slow
+It was. That took you three goes. I’ve known pirates do it in two.
+> trick
 @own
-It was. Thank you for not making me wait longer.
+It was. Thank you for not making me wait.
+> trick
+@trick
 There’s no boat on Thursday. There never was. I tell everyone new the same day, and then I see how long it takes.
 - nosy | How long did I take? > long
 - blunt | That’s a rotten trick. > rotten
