@@ -2,7 +2,7 @@
    that are not where the thing is. No browser: tools/world-stand.mjs puts the whole map together in node (four parts side by side, kept until a source changes).
      (one more, by name only: --rule loose, parts that hang free of the rest; most of what it says is meant, take it as a hint)
      node tools/world-check.mjs                     every rule, over the whole map: counts by rule and cause, the worst first
-       --rule joins,standing,lining,bodies,openings,flat,through,uses,lens,way,ground,feet,water,true   only these         --kind dry-wall   only this kind       --at x,y,r   only within r of the cell (x, y)
+       --rule joins,standing,lining,bodies,openings,flat,through,uses,lens,rails,way,ground,feet,water,true   only these         --kind dry-wall   only this kind       --at x,y,r   only within r of the cell (x, y)
        --all  every single fault, not the first few --json file        all of it written down
        --new file                                   only what is not in that file; exit code 1 when something new stops you or shows from a street
        --keep file                                  write the list for --new             --fresh  put the world together again
@@ -11,7 +11,7 @@
 import { looked, known } from './looked.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { PARTS, ROOT, TMP, loadWorld, noPicture, readWorld, stamp } from './world-stand.mjs';
 import { DROP, FILE as TREAD, lifts, tread, unpack } from './make-tread-v7.mjs';
-import { FIRM } from './island-v7/country/index.mjs';
+import { FIRM } from './island-v7/country/index.mjs'; import { ON_RAILS, alongRails, landOnRails } from './island-v7/routes.mjs';
 const ZS = .8, ME = fileURLToPath(import.meta.url), arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1] || ''; }, has = n => process.argv.includes('--' + n);
 
 /* [rule/what (a start is enough), kinds, why] */
@@ -353,10 +353,23 @@ function inWay(W, put) {
   for (const p of W.pieces) { if (p.cat !== 'wall' || !/^(row|prop)$/.test(p.src)) continue; const at = d => { const x = p.x + Math.sin(p.ry) * d, z = p.z + Math.cos(p.ry) * d; return lots.some(q => Math.abs(q.x - x) < 12 && Math.abs(q.z - z) < 12 && inside(q.o.Q, x, z)); }; if (at(.5) && !at(-.5)) put({ what: 'its face to its own wall', size: .5, x: p.x, z: p.z, y: p.y + 1.8 }, p); }
   for (const p of W.pieces) { if (!/^(row|prop)$/.test(p.src) || !/(^|-)bench(-|$)/.test(p.kind) || /work|craft|tree|chess/.test(p.kind)) continue; const y = p.box[1] + .55, ok = q => q !== p && stops(q) && !/table|bench/.test(q.kind), d = [1, -1].map(k => { const n = [-.4, 0, .4].map(u => { const h = W.ray(p.x + Math.cos(p.ry) * u, y, p.z - Math.sin(p.ry) * u, Math.sin(p.ry) * k, Math.cos(p.ry) * k, 2.5, ok); return h ? h.d : 2.5; }); return n.sort((a, b) => a - b)[1]; }); if (process.env.SPREAD === 'seats') console.error(p.kind, d.map(v => v.toFixed(2)).join(' ')); if (d[0] < .85 && d[1] > d[0] + .3) put({ what: 'a seat with its face to a wall', size: 1 - d[0], x: p.x, z: p.z, y }, p); }
 }
+/* ============================================================ ON THE RAILS ============================================================ */
+/** Along every line that something runs on, as wide as it is and a hand's breadth more: nobody's land (with its rope and its board), no wall, tree or other thing; and road under both tracks of the tram. */
+function rails(W, put) {
+  const C = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/garden/city-v7.json'))), I0 = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/garden/island-v7.json'))), I = I0.data || I0, cells = Object.fromEntries(Object.entries(I.sectionCells).map(([k, c]) => [k, c.cells || c]));
+  const ways = [...I.routes.map(q => [q.points, q.widthCells]), ...C.streets.map(q => [q.line, q.w])].map(([L, w]) => [L.map(p => [p[0], p[1] * ZS]), (w || 2) / 2 + .05]), within = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] * ZS > z !== P[j][1] * ZS > z && x < (P[j][0] - P[i][0]) * (z - P[i][1] * ZS) / ((P[j][1] - P[i][1]) * ZS) + P[i][0]) c = !c; return c; };
+  const road = (x, z) => ways.some(([L, w]) => { for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], u = L[i][0] - ax, v = L[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * u + (z - az) * v) / (u * u + v * v || 1))); if (Math.hypot(x - ax - u * t, z - az - v * t) < w) return true; } return false; }) || (C.places || []).some(p => within(p.poly, x, z));
+  const own = q => !HARD(q) || q.floor || /^(tram|rail|train|gate)|bridge|pier|boards|platform|arch/.test(q.kind) || /^cross:/.test(q.key);
+  for (const r of ON_RAILS) { const way = { kind: 'rails', id: r.id, src: 'plan' }, P = alongRails(r.line); for (const [id, deep] of Object.entries(landOnRails(r, cells))) { const c = cells[id].reduce((a, q) => [a[0] + (q[0] + .5) / cells[id].length, a[1] + (q[1] + .5) * ZS / cells[id].length], [0, 0]); put({ what: 'land for sale on the rails', size: deep, x: c[0], z: c[1], y: W.stand(...c), other: id, stops: 1 }, way); }
+    const had = new Set(); let off = null, n = 0; const say = () => { if (n > 1) put({ what: 'rails with no road under them', size: n * .4, x: off[0], z: off[1], y: W.stand(...off), stops: 1 }, way); off = null; n = 0; };
+    for (const [x, z, ux, uz] of P) { const g = W.stand(x, z); if (r.road) { const e = [-r.road, 0, r.road].find(e => !road(x + ux * e, z + uz * e)); if (e != null) { off = off || [x + ux * e, z + uz * e]; n++; } else say(); }
+      for (const e of [-.7, 0, .7]) { const X = x + ux * e * r.free, Z = z + uz * e * r.free, q = W.near(X, Z, g + .4, g + 1.9, r.free * .3, q => !own(q)); if (q && !had.has(q.p.key)) { had.add(q.p.key); put({ what: 'stands on the rails', size: r.free * .3 - q.d + .1, x: q.x, z: q.z, y: g, other: r.id, stops: 1 }, q.p); } } } say();
+    for (const b of W.solids) { if (!/^(tree-|great-oak|hedge|dry-wall|fence|rail-fence)/.test(b[0]) || had.has(b)) continue; const R = b[8] ? Math.max(b[4], b[5]) : Math.min(b[4], b[5]); for (const [x, z] of P) if (Math.hypot(x - b[2], z - b[3]) < r.free + R) { had.add(b); put({ what: 'stands on the rails', size: r.free + R - Math.hypot(x - b[2], z - b[3]), x: b[2], z: b[3], y: W.stand(x, z), other: r.id, stops: 1 }, { kind: b[0], id: String(b[1] || ''), src: 'row' }); break; } } }
+}
 /* ============================================================ THE LENS ============================================================ */
 /** Behind you, eight ways round: its glass in the hill, and you see the sky through the hillside. */
 function lens(W, put) { const at = new Map(); for (const [d, x, z, q, y] of W.lens.L) { const k = x + ',' + z, b = at.get(k); if (!b || d > b[0]) at.set(k, [d, x, z, q, y]); } for (const [d, x, z, q, y] of at.values()) if (d > .4) put({ what: 'the lens stands in the hill', size: d, x, z, y, stops: 0 }, { kind: 'lens', id: 'yaw ' + q * 45, src: 'land', x, z }); }
-export const RULES = { picture: [picture], buried: [buried], joins: [joins], standing: [standing], loose: [loose], lining: [lining], bodies: [bodies], openings: [openings, seeThrough], flat: [flat], through: [through], uses: [uses], lens: [lens], way: [inWay], ground: [ground], feet: [feet], water: [water], true: [upright] };
+export const RULES = { picture: [picture], buried: [buried], joins: [joins], standing: [standing], loose: [loose], lining: [lining], bodies: [bodies], openings: [openings, seeThrough], flat: [flat], through: [through], uses: [uses], lens: [lens], rails: [rails], way: [inWay], ground: [ground], feet: [feet], water: [water], true: [upright] };
 /* ============================================================ GROUND ============================================================ */
 /** The ground you see against the ground you walk on, every eighth of a step where feet may go: with the lift the bodies are drawn by (assets/garden/tread-v7.json) in it. A place counts where two by two points are off.
     Many at once: the map has changed since the lift was made, node tools/make-tread-v7.mjs. */
@@ -448,7 +461,7 @@ export function check(W, rules) {
   const out = [], street = streets(); for (const r of rules) for (const fn of RULES[r.split(':')[0]]) fn(W, (f, p) => { if (!(f.size > 0)) return; const s = street(f.x, f.z), q = { rule: r.split(':')[0], what: f.what, kind: p.kind, id: p.id, src: p.src, x: +f.x.toFixed(2), y: +(f.z / ZS).toFixed(2), h: +(f.y || 0).toFixed(2), size: +f.size.toFixed(3) }; if (f.other) q.other = f.other; if (f.face != null) q.face = f.face; if (f.cells) q.cells = f.cells; if (f.stops) q.stops = 1; if (s < 2.5) q.street = 1; q.bad = Math.min(9, Math.max(1, Math.round((f.stops ? 5 : 1) + Math.min(4, f.size * 8) * (s < 2.5 ? 1 : s < 8 ? .7 : .5)))); if (process.env.SHOW_MEANT ? (q.other = excuse(q)) : !meant(q)) out.push(q); }, r.split(':')[1]); return out;
 }
 const run = (args) => new Promise((ok, no) => { const c = spawn(process.execPath, ['--max-old-space-size=3500', ...args], { stdio: ['ignore', 'pipe', 'inherit'] }); let t = ''; c.stdout.on('data', d => (t += d)); c.on('exit', n => n ? no(new Error('part failed: ' + args.join(' '))) : ok(t)); });
-const ALL = 'picture,buried,joins,standing,lining,bodies,openings,flat,through,uses,lens,way,ground,feet,water,true';
+const ALL = 'picture,buried,joins,standing,lining,bodies,openings,flat,through,uses,lens,rails,way,ground,feet,water,true';
 const keyOf = f => [f.rule + '/' + f.what + '/' + f.kind, f.x, f.y, f.size].join('|');
 /** The folder with the whole world put together (about half a minute after a change, else at once). */
 export async function together() {

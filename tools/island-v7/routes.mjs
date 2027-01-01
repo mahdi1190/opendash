@@ -28,6 +28,12 @@ export function tramStopAt(x, y) { return Math.min(...SHELTERS.map(p => Math.hyp
 /** How far a point is from the tram's two tracks (units, from the middle line). */
 /** Nothing but paving nearer than this to the middle line (units): two tracks .85 either side, a car .78 wide each way, and a hand's breadth. */
 export const TRAM_FREE = 1.85;
+/** What runs on rails: its middle line, how far to each side nothing may stand or be for sale (the car and a hand's breadth), and how far to each side there must be road under it (0: it has a bed of its own). Asked by rules.mjs and tools/world-check.mjs. */
+export const ON_RAILS = [{ id: ROUTES.tram.id, line: ROUTES.tram.line, free: TRAM_FREE, road: 1.35 }, { id: RAIL.id, line: RAIL.line, free: RAIL.w / 2 + .3, road: 0 }];
+/** Every .4 along such a line: [x, z, and across it: ux, uz], in units. */
+export function alongRails(L, step = .4) { const O = []; for (let i = 1; i < L.length; i++) { const ax = L[i - 1][0], az = L[i - 1][1] * .8, dx = L[i][0] - ax, dz = L[i][1] * .8 - az, l = Math.hypot(dx, dz) || 1; for (let s = 0; s < l; s += step) O.push([ax + dx * s / l, az + dz * s / l, -dz / l, dx / l]); } return O; }
+/** Everybody's land on a line: { plot id: how deep } from its cells (units). */
+export function landOnRails(r, cells) { const O = {}; for (const [id, c] of Object.entries(cells)) for (const [x, y] of c) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const d = far(r.line, x + i, y + j); if (d < r.free) O[id] = Math.max(O[id] || 0, r.free - d); } return O; }
 /** How far from the way of the nearest big boat (units). */
 export function boatAt(x, y) { return Math.min(...[ROUTES.steamer, ...ROUTES.ferries].map(b => far(b.line, x, y))); }
 export function tramAt(x, y) { return far(ROUTES.tram.line, x, y); }

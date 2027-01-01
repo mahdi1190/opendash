@@ -65,7 +65,7 @@ function _gfaPlanKey() {
   let id = ''; try { id = gardenIslandData().id; } catch (e) { id = ''; }
   const g = _gfaGrounds().map(q => [q.id, q.x, q.y, q.w, q.h, (q.pieces || []).join('.')].join(',')).join(';');
   const sizes = FAIR_PIECES.filter(Boolean).map(p => { const K = GARDEN_KINDS[p.kind] || {}; return p.id + K.w + 'x' + K.h; }).join('');
-  let h = 0; const s = 'r5|' + id + '|' + g + '|' + sizes;   // (r5: the plan's own rules, step 2's yard and Show, and what found no room on its ground; a new rule works every plan out again)
+  let h = 0; const s = 'r7|' + id + '|' + g + '|' + sizes;   // (r7: the plan's own rules, step 2's yard and Show, and what found no room on its ground; a new rule works every plan out again)
   for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
@@ -111,6 +111,8 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
     if (typeof _plStoneAt === 'function' && _plStoneAt(qx, qy)) return 'on paving';
     try { if (typeof gardenAreaOpenAt === 'function' && !gardenAreaOpenAt(Math.floor(qx), Math.floor(qy))) return 'on closed land'; } catch (e) { /* open */ }
   }
+  // level ground: a tent does not stand half down a bank (the corners, the middle and where one stands before it, within half a step of each other)
+  { const V = window.Vale3D; let lo = 1e9, hi = -1e9; for (const [u, v] of [[-hw, -h], [hw, -h], [0, -h / 2], [-hw, 0.6], [hw, 0.6]]) { const g = V && V.height ? V.height(x + u, y + v) : NaN; if (Number.isFinite(g)) { lo = Math.min(lo, g); hi = Math.max(hi, g); } } if (hi - lo > 0.6) return 'on a slope'; }
   for (const t of ctx.things) if (gardenKindBoxesMeet(x, y, w, h, t.x, t.y, t.w || 1, t.h || 1)) return 'on ' + t.id;
   // what stops the feet (a painted thing, a trunk, a wall), the fair's own pieces apart
   try {
@@ -124,8 +126,11 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   for (const t of ctx.trunks) if (t.y > y + 0.1 && t.y < y + 3.2 && Math.abs(t.x - x) < hw + 1) return 'under a tree';
   // (in 3D a big tree further in front stands between you and the whole of a stall)
   if (GARDEN_WORLD.v >= 6 || typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) for (const t of ctx.trunks) if (t.y > y && t.y < y + 4.4 && Math.abs(t.x - x) < hw * 0.5 + 0.45) return 'behind a tree';
+  // (a tent with its name over the front: no lamp of the map right before the name)
+  if (w > 4 && rise >= 3) for (const t of ctx.lamps || []) if (t[1] > y - 0.1 && t[1] < y + 3 && Math.abs(t[0] - x) < hw * 0.7) return 'behind a lamp';
   // (a tall piece, the bell's tower or the carousel's canopy, stands up into the crown of a tree just beside it: its scale was drawn over the leaves)
   if (rise >= 4) for (const t of ctx.trunks) if (Math.abs(t.y - y) <= 1.2 && Math.abs(t.x - x) < hw + 1.2) return 'against a tree';
+  for (const q of rows) for (const sp of gardenKindSpots({ kind: q.kind, x: q.x, y: q.y, w: q.w })) if (Math.abs(sp.stand.x - x) < hw + 0.2 && sp.stand.y > y - h - 0.2 && sp.stand.y < y + 0.25) return 'where one stands for the ' + q.id;
   for (const sp of gardenKindSpots({ kind, x, y, w })) {
     if (typeof _gwFree === 'function' && !_gwFree(sp.stand.x, sp.stand.y)) return 'its standing spot is shut in';
     try { if (typeof gardenReachableFromArrival === 'function' && !gardenReachableFromArrival(Math.floor(sp.stand.x), Math.floor(sp.stand.y))) return 'its standing spot cannot be reached'; } catch (e) { /* no map */ }
@@ -133,6 +138,8 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   }
   return '';
 }
+/** The map's own lamps, [x, y] each. */
+function _gfaLamps() { try { const T = gardenIslandData().things, K = T.kinds.map(k => /lamp/.test(Array.isArray(k) ? k[0] : k)); return T.rows.filter(r => K[r[0]] && !r[4]).map(r => [r[1], r[2]]); } catch (e) { return []; } }
 function _gfaPlanCtx() {
   const st = (gardenIslandData().anchors || {}).start || GARDEN_WORLD.start;
   const things = gardenAffordThings().filter(t => t.src !== 'fair' && t.src !== 'decor' && !(GARDEN_KINDS[t.kind] && GARDEN_KINDS[t.kind].mark) && t.kind !== 'pier' && t.kind !== 'bridge');
@@ -141,7 +148,7 @@ function _gfaPlanCtx() {
   try { const w = window.GardenNative && GardenNative.world(), E = w && w.entities instanceof Map ? w.entities : null; if (E) for (const t of things) { if (!t.static) continue; const rec = E.get('prop:' + t.id), b = rec && rec.bounds; if (!b || !b.height) continue; const top = (b.y - W.sky) / W.cellH; if (t.y - top < 1.2) continue; pictures.push({ id: t.id, x0: b.x / W.cellW, x1: (b.x + b.width) / W.cellW, y: t.y, top }); } } catch (e) { /* not drawn yet */ }
   try { if (typeof _gwPaintedTrunks === 'function') for (const b of _gwPaintedTrunks(gardenIslandData()) || []) { if (b.sp && typeof gardenTreeKind === 'function' && !gardenTreeKind(b.sp)) continue; trunks.push({ x: (b.x0 + b.x1) / 2, y: b.y1 }); } } catch (e) { /* none painted */ }
   for (const t of things) if (/^(tree|fruit-tree|standing-tree)$/.test(t.kind)) trunks.push({ x: t.x, y: t.y });   // (the vale painter's own trees, found by their painted foot)
-  const c = { start: st, things, doors: _gfaDoors(), pictures, trunks };
+  const c = { start: st, things, doors: _gfaDoors(), pictures, trunks, lamps: _gfaLamps() };
   const L = _gfaLanding(), grounds = _gfaGrounds();
   const route = !grounds.length && L ? _gfaWalkPath({ x: L.x, y: L.box.y0 - 0.6 }, st) : null;
   // (step 2) an installation of the yard must also pass its own module's check where it would stand (the marble's handles, the court's
@@ -159,12 +166,13 @@ function _gfaPlanCtx() {
     try { if (typeof gardenAreaOpenAt === 'function' && !gardenAreaOpenAt(x, y)) return false; } catch (e) { /* open */ }
     return true;
   };
-  return { kinds: GARDEN_KINDS, grounds, route, cellOpen, cols: GARDEN_WORLD.cols, rows: GARDEN_WORLD.rows, fault: (k, x, y, w, h, rows) => gardenFairFault(k, x, y, w, h, rows, c) || (extra[k] ? extra[k](x, y) : ''), debug: c };
+  const climb = (x0, y0, x1, y1) => { const V = window.Vale3D, d = V && V.height ? Math.abs(V.height(x0, y0) - V.height(x1, y1)) : 0; return Number.isFinite(d) ? d : 0; };
+  return { kinds: GARDEN_KINDS, grounds, route, cellOpen, climb, cols: GARDEN_WORLD.cols, rows: GARDEN_WORLD.rows, fault: (k, x, y, w, h, rows) => gardenFairFault(k, x, y, w, h, rows, c) || (extra[k] ? extra[k](x, y) : ''), debug: c };
 }
 /** Is the ground known as it really is: the walker's grid, and in the 3D world every tree and bush as thick as it has grown (a plan made before that stood a stall in a hedge). */
 function _gfaGroundKnown() {
   if (typeof _gw === 'undefined' || !_gw.grid || !_gw.solids) return false;
-  return !(GARDEN_WORLD.v === 7 && window.GardenBodies7 && window.GardenVale3D && GardenVale3D.wanted() && typeof _fos !== 'undefined' && !_fos.grew);
+  return !(GARDEN_WORLD.map === 7 && window.GardenBodies7 && window.GardenVale3D && GardenVale3D.wanted() && typeof _fos !== 'undefined' && !_fos.grew);
 }
 /** Once for each visit of the fair: does every piece of the kept plan still stand free? You may have built or planted there since. If not, it is laid out again. */
 function _gfaStillFree(key) {
