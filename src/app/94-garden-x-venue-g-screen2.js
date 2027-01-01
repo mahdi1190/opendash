@@ -50,7 +50,8 @@ TWO_PLAY.thread = {
 };
 TWO_END.thread = ['It runs. Nobody breathe near it.', 'It runs, and hardly rattles.', 'It purrs. The machine has waited years for the two of you.'];
 Object.assign(_CTU, { thread: { does: 'Thread the film', up: 'Step back from it' }, thread2: { does: 'Take the chart', up: 'Step back from it' } });
-function _flcPlaces(H) { const at = (id, k, z, o) => { const p = vnPx(H, -5.78, z); return Object.assign({ id, k, stand: id, x: p.x, y: p.y, yaw: Math.PI / 2 }, o); }; return { uses: [at('fb1', 'thread', -6.95)], twos: [at('fb2', 'thread2', -6.2, { of: 'fb1' })], stands: {} }; }
+/** Beside each other at the machine, before whoever keeps the booth. */
+function _flcPlaces(H) { const at = (id, k, x, z, o) => { const p = vnPx(H, x, z); return Object.assign({ id, k, stand: id, x: p.x, y: p.y, yaw: Math.PI / 2 }, o); }; return { uses: [at('fb1', 'thread', -5.8, -6.2)], twos: [at('fb2', 'thread2', -6.4, -6.5, { of: 'fb1' })], stands: {} }; }
 
 /* ---------- finding each other ---------- */
 /** The friend whose mouth is in reach: in your row or the next, two seats away at the most. */
@@ -85,6 +86,6 @@ Promise.resolve().then(function screenForTwo() {
     if (id === 'booth' && !filmPos().on && filmCompany()) { const S = _grm.S, W = _twAtFirst(S, S.P.uses[0]); if (_hsTake(_grm.R, S, W ? ['fb2'] : ['fb1', 'fb2']) && !W) { const Q = [..._grm.m.values()].find(q => !q.off); _grmSay(`You have the film in your hands. ${Q ? _twName({ Q }) : 'Your friend'} can take the chart. Space runs it as it is.`, 7000); } return; }
     _flmAct1(id);
   };
-  { const f = _flmHud; _flmHud = function () { f(); const el = _flm.el, bar = el && el.lastChild, Q = bar && _flcBeside(); if (!bar) return; let b = bar.querySelector('[data-corn]'); if (!Q || _tw.T && _tw.T.k === 'corn') { if (b) b.remove(); return; } const up = bar.querySelector('[data-flm="up"]'), w = `Throw popcorn at ${_twName({ Q })}`; if (!b && up) { b = document.createElement('button'); b.type = 'button'; b.className = 'flm-b'; b.dataset.corn = '1'; b.innerHTML = '<kbd>P</kbd><span></span>'; b.addEventListener('click', (ev) => { ev.stopPropagation(); _flcGo(); b.blur(); }); up.before(b); } if (b && b.lastChild.textContent !== w) b.lastChild.textContent = w; }; }
+  { const f = _flmHud; _flmHud = function () { f(); const el = _flm.el, bar = el && el.lastChild, Q = bar && _flcBeside(); if (!bar) return; el.classList.toggle('flm-two', !!(Q && _tw.T && _tw.T.k === 'corn')); let b = bar.querySelector('[data-corn]'); if (!Q || _tw.T && _tw.T.k === 'corn') { if (b) b.remove(); return; } const up = bar.querySelector('[data-flm="up"]'), w = `Throw popcorn at ${_twName({ Q })}`; if (!b && up) { b = document.createElement('button'); b.type = 'button'; b.className = 'flm-b'; b.dataset.corn = '1'; b.innerHTML = '<kbd>P</kbd><span></span>'; b.addEventListener('click', (ev) => { ev.stopPropagation(); _flcGo(); b.blur(); }); up.before(b); } if (b && b.lastChild.textContent !== w) b.lastChild.textContent = w; }; }
 });
 window.addEventListener('keydown', (ev) => { if (ev.key.toLowerCase() !== 'p' || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || !_flmIn() || _flm.seat < 0 || _vnTyping(ev.target)) return; _flcGo(); ev.preventDefault(); ev.stopImmediatePropagation(); }, true);

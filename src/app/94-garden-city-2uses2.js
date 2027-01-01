@@ -171,6 +171,8 @@ function _twEnd(T, score) {
   // (coins and things of its own, each page for its own player: 94-garden-win-0rules.js)
   if (typeof gardenWin === 'function') try { gardenWin({ game: 'room-' + T.k, round: T.bot ? undefined : T.K + '.' + (coGet(T.K) || { n: 0 }).n, good: score / 100, won: T.won > 0 || undefined, with: T.bot ? undefined : [T.W.Q.w] }); } catch (e) { console.error('[two]', e); }
 }
+/** You stand at it: then a friend's other half comes before the bench, the cupboard or the neighbour that is a step nearer. */
+const _twNearMe = (t) => { const M = _grm.me; return !!M && Math.hypot(M.x - t.x, M.y - t.y) < 64; };
 function _twHud(R, S) {
   const box = typeof _gw !== 'undefined' && _gw.on && _gw.box || null, T = box && !_wd.talk && _twRead(R, S); let el = _tw.el; if (!T) { if (el) { el.remove(); _tw.el = null; _tw.sig = ''; } return; } const G = TWO_PLAY[T.k];
   if (!el || !el.isConnected) { if (el) el.remove(); el = _tw.el = document.createElement('div'); el.className = 'tw'; el.setAttribute('role', 'group'); el.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; ev.preventDefault(); ev.stopPropagation(); if (!b.disabled) _twTap(b.dataset.k); }); el.addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.target.closest('[data-k]'); if (b && !ev.detail && !b.disabled) _twTap(b.dataset.k); }); box.appendChild(el); _tw.sig = ''; }
@@ -192,7 +194,7 @@ Object.assign(_CTU, {
 Promise.resolve().then(function cityTwos() {
   if (typeof CITY_PLAY === 'undefined') return; const P0 = CITY_PLAY, spots0 = P0.spots, key0 = P0.key, frame0 = P0.frame, begin0 = P0.begin;
   P0.begin = function (R, S) { begin0.call(this, R, S); const leave0 = S.leave; S.leave = () => { if (leave0) leave0(); _tw.T = null; if (_tw.el) { _tw.el.remove(); _tw.el = null; _tw.sig = ''; } }; };
-  P0.spots = function (R, S) { const out = spots0.call(this, R, S); if (S.use || !S.P) return out; for (const t of _twAll(S)) { if (!_ctuFree(R, S, t)) continue; const W = _twAtFirst(S, _twFirst(S, t.of)); if (W) out.push({ id: 'use:' + t.id, x: t.x, y: Math.max(t.y, 500), w: 56, h: 100, lead: 14, tip: _CTU[t.k].does + ', with ' + _twName(W), art: '' }); } return out; };
+  P0.spots = function (R, S) { const out = spots0.call(this, R, S); if (S.use || !S.P) return out; for (const t of _twAll(S)) { if (!_ctuFree(R, S, t)) continue; const W = _twAtFirst(S, _twFirst(S, t.of)); if (W) out.push({ id: 'use:' + t.id, x: t.x, y: Math.max(t.y, 500), w: 56, h: 100, lead: _twNearMe(t) ? 200 : 14, tip: _CTU[t.k].does + ', with ' + _twName(W), art: '' }); } return out; };
   P0.key = function (R, S, k) { if (S.use && _twPress(k)) return true; return key0 ? key0.call(this, R, S, k) : false; };
   P0.frame = function (R, S, dt) { frame0.call(this, R, S, dt); try { _twHud(R, S); } catch (e) { if (!_tw.bad) { _tw.bad = 1; console.error('[two]', e); } } };
 });
