@@ -104,6 +104,7 @@ function _gllFxPlay(A, ev) {
   if (!A || !ev) return;
   const c = ev.c, e = String(ev.e || '');
   if (!gardenActivityFxAllowed(c)) return;
+  if (c === 'hall' && e === 'shop') { if (typeof shopHeard === 'function') shopHeard(A, ev); return; }   // (two at one counter: 94-garden-shop-2both.js)
   if (c === 'hall' && (e === 'chat' || e === 'bye' || e === 'gift')) { if (typeof cityChatHeard === 'function') cityChatHeard(A, ev); return; }   // (they are talking to somebody of the towns: 94-garden-city-3talk.js)
   if (c === 'tide') { if (typeof gardenTideFx === 'function') gardenTideFx(A, ev); return; }   // the shore: glints, stones, the storm's chest (94-garden-tide-*.js)
   if (c === 'mv') { gardenLeapHeard(A, ev); return; }

@@ -53,14 +53,14 @@ function _vsShelf(first) {
 function _vsWare(S, key) {
   const w = shopWare(key, S.m); if (!w) return null; const b = faceEl('button', 'vs-it vf-hit'); b.type = 'button'; b.tabIndex = -1; b._key = key; b._side = 'shelf'; b.appendChild(facePic(w.pic, w.svg)); b._tag = faceEl('span', 'vs-hang'); b.appendChild(b._tag); _vsWareTag(S, b, w); return b;
 }
-const _vsShort = (why) => { const l = /level (\d+)/i.exec(why); return l ? 'Level ' + l[1] : why.length > 14 ? 'Not yet' : why.replace(/^Event: /, ''); };
+const _vsShort = (why) => { const l = /level (\d+)/i.exec(why), s = /^(Sold|Today’s prize|Won at|Come back tomorrow)/.exec(why); if (s) return ({ S: 'Sold', T: 'Yours', W: 'A prize', C: 'Tomorrow' })[s[1][0]]; return l ? 'Level ' + l[1] : why.length > 14 ? 'Not yet' : why.replace(/^Event: /, ''); };
 function _vsWareTag(S, b, w) {
   const dear = w.price != null && !w.why && w.price > S.m.wallet.coins, t = w.why ? faceTag(_vsShort(w.why)) : w.mine || w.worn ? faceTag(w.worn ? 'On you' : 'Yours') : w.price > 0 ? faceTag(w.price, { coin: true, deal: w.deal, dear }) : w.cost && w.cost.length ? faceTag(w.cost.map(([k, n]) => _gsCostWord(k, n)).join(', ')) : S.rail.free ? '' : faceTag('Free'); b._tag.replaceChildren(t); b.classList.toggle('is-later', !!w.why); b.classList.toggle('is-mine', !!(w.mine || w.worn)); b.setAttribute('aria-label', w.name + (w.why ? ', ' + w.why : w.price > 0 ? ', ' + w.price + ' coins' : '') + (w.have ? ', you have ' + w.have : ''));
   let h = b._have; if (w.have) { if (!h) { h = b._have = faceEl('i', 'vs-n'); b.appendChild(h); } h.textContent = w.have; } else if (h) { h.remove(); b._have = null; }
 }
 function _vsBagGroups(S) {
   const L = shopBag().map(q => Object.assign(q, { pay: S.shop.pays(q.key, S.m) })), v = (q) => q.pay * (q.n + q.home), R = S.rank, by = (a, b) => R.get(a.key) - R.get(b.key); if (!R.size) L.slice().sort((a, b) => v(b) - v(a) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).forEach((q, i) => R.set(q.key, i)); else for (const q of L) if (!R.has(q.key)) R.set(q.key, --S.late);   // (the dearest first as you come in; then everything stays in its pocket, and what is new lies on top)
-  const mine = L.filter(q => !q.lent).sort(by), lit = mine.filter(q => q.pay), dim = mine.filter(q => !q.pay), lent = L.filter(q => q.lent).sort(by); S.have = new Map(L.map(q => [q.key, q])); const G = []; if (lit.length) G.push({ name: '', keys: lit.map(q => q.key) }); if (dim.length) G.push({ name: 'Not for this shop', later: true, keys: dim.map(q => q.key) }); if (lent.length) G.push({ name: 'From the storeroom', keys: lent.map(q => q.key) }); return G;
+  const mine = L.filter(q => !q.lent).sort(by), lit = mine.filter(q => q.pay), dim = mine.filter(q => !q.pay), lent = L.filter(q => q.lent).sort(by); S.have = new Map(L.map(q => [q.key, q])); const G = []; if (lit.length) G.push({ name: '', keys: lit.map(q => q.key) }); if (dim.length) G.push({ name: S.shop.wants ? 'Not for this shop' : 'They only sell here', later: true, keys: dim.map(q => q.key) }); if (lent.length) G.push({ name: 'From the storeroom', keys: lent.map(q => q.key) }); return G;
 }
 function _vsBag(first) {
   const S = _vs.on, G = _vsBagGroups(S), sig = G.map(g => g.name + g.keys.join()).join('|'), y = S.mine.scrollTop; if (!first && sig === S.bagSig) { for (const [k, b] of S.tiles.bag) _vsPocketTag(S, b, S.have.get(k)); return; } S.bagSig = sig;
@@ -86,6 +86,7 @@ function _vsCard(S) {
     if (n && t.use) row.appendChild(faceButton(t.use.label, { plain: !!pay, run: () => _vsUse(t) }));
     if (n && pay) { const b = L.btn = faceButton('Sell', { cls: 'vs-go' }); b.appendChild(faceEl('i', 'vf-coin')); b._sum = faceEl('span', 'vs-sum', _gdpNum(pay)); b.appendChild(b._sum); b._hold = { side: 'bag', key: L.key }; row.appendChild(b); }
   }
+  { const b = typeof shopMateButton === 'function' ? shopMateButton(S) : null; if (b) { b.classList.add('vs-for'); row.appendChild(b); } }
   if (S.undo.length) row.appendChild(faceButton('Undo', { plain: true, key: 'Z', run: () => _vsUndo() })); C.appendChild(row);
 }
 /** The colours it can be had in, under its name: a click (or C) and it hangs, and is on you, in that one. */
@@ -143,7 +144,7 @@ function _vsKey(ev) {
   if (k === 'Escape' || /^[wasd]$/i.test(k)) { if (k === 'Escape') used(); if (k === 'Escape') gardenShopLeave(); else if (!ev.repeat) gardenShopClose(); return; }   // (a walking key: out, and the step is taken)
   const ar = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (ar) { used(); _vsStep(S, ...ar); return; }
   if (k === 'Enter' || k === ' ' || k.toLowerCase() === 'e') { const f = document.activeElement; if (f && f.tagName === 'BUTTON' && S.el.contains(f) && !f.classList.contains('vs-it') && !f.classList.contains('vs-go') && k !== 'e') return; used(); if (!ev.repeat && S.look && !S.hold && performance.now() - S.t0 > 250) _vsHoldStart(S, S.look.side, S.look.key, { key9: k, seen: true, btn: S.look.btn || null }); return; }
-  if (k.toLowerCase() === 'c' && S.look && S.look.w && S.look.w.ck) { used(); _vsCol(S); return; } if (k.toLowerCase() === 'z') { used(); if (!ev.repeat) _vsUndo(); return; } if (k.toLowerCase() === 't' && S.shop.who) { used(); _vsTalk(); return; } if ((k === 'PageDown' || k === 'PageUp') && S.shop.rails.length > 1) { used(); const R = S.shop.rails, i = R.indexOf(S.rail) + (k === 'PageDown' ? 1 : -1); S.look = null; _vsRail(R[(i + R.length) % R.length]); return; } if (k === '/' && S.find) { used(); S.find.focus(); return; } used();
+  if (k.toLowerCase() === 'c' && S.look && S.look.w && S.look.w.ck) { used(); _vsCol(S); return; } if (k.toLowerCase() === 'g') { used(); const b = !ev.repeat && S.card.querySelector('.vs-for'); if (b) b.click(); return; } if (k.toLowerCase() === 'z') { used(); if (!ev.repeat) _vsUndo(); return; } if (k.toLowerCase() === 't' && S.shop.who) { used(); _vsTalk(); return; } if ((k === 'PageDown' || k === 'PageUp') && S.shop.rails.length > 1) { used(); const R = S.shop.rails, i = R.indexOf(S.rail) + (k === 'PageDown' ? 1 : -1); S.look = null; _vsRail(R[(i + R.length) % R.length]); return; } if (k === '/' && S.find) { used(); S.find.focus(); return; } used();
 }
 function _vsKeyUp(ev) { const S = _vs.on; if (!S || ev.target === S.find) return; if (S.hold && S.hold.key9 === ev.key) { ev.preventDefault(); _vsHoldEnd(S, true); } if (!/^[wasd]$/i.test(ev.key)) ev.stopImmediatePropagation(); }
 /* ---------- the keeper's words ---------- */
