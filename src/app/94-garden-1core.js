@@ -1330,6 +1330,7 @@ function _gdHarvestOne(m, p, o) {
   const lk = 'h.' + m.today + '.' + uid + '.' + (p.hc || 0);
   const mark = _gdMark([['plants', uid], ['led', lk], ['disc', 'four-leaf-clover']]); mark.push(...soilMark);
   mark.push(..._gdCropShare(g.plants[uid], uid, items, !visitor));   // a friend planted it: their share goes by post
+  gardenPickShare(p, items, visitor ? o.by || '?' : '');   // (a friend at work beside you has the same: 94-garden-grow-f10hands.js)
   if (typeof gcoPicked === 'function') mark.push(...gcoPicked(visitor ? o.by || '?' : '', items));   // (4.0) a basket on the picker's arm: 94-garden-grow-f9together.js
   if (!visitor) mark.push(..._gdLiveTouched(uid));
   g.led[lk] = { d: m.today, k: 'h', i: items, x: 3, n: 1 };
@@ -1577,7 +1578,7 @@ function gardenCollect(uid) {
     else { const back = 5 + Math.floor(rnd() * 16); c += back; msg = `Splash. ${back} coins come back up`; }
     g.led[info.key] = { d: m.today, k: 'w', c, i: items, n: 1 };
   }
-  { const dc = gardenDecorById(m, uid); _gdEmit('collect', { kind: info.kind, what: info.kind, x: dc ? dc.x : null, y: dc ? dc.y : null }); }
+  { const dc = gardenDecorById(m, uid); if (dc && info.kind === 'coop') gardenGoodsShare({ egg: 2 }, dc.x, dc.y); _gdEmit('collect', { kind: info.kind, what: info.kind, x: dc ? dc.x : null, y: dc ? dc.y : null }); }
   return _gdDone(msg, 'collecting', mark, { icon: info.kind === 'wish' ? 'sparkles' : info.kind === 'hive' ? 'hexagon' : 'recycle' });
 }
 function _gdHoursLabel(h) {

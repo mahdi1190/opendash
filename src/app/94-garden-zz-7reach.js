@@ -18,10 +18,10 @@ function gardenFriendRows(A, rest) {
   if (!rest) return [R('five', 'High five ' + n, 'hand', () => gardenLiveHigh5(A))];
   return [R('hug', 'Give ' + n + ' a hug', 'heart', () => gardenBothDo('hug', A)), R('more', 'More with ' + n, 'users', () => gartEmoteWheel()), R('hold', gardenHandsWith(_glHandsMe(), A.w) ? 'Let go' : 'Hold hands', 'heart', () => gardenHandsTake(A)), R('trade', 'Trade', 'repeat', () => gardenLiveTradeOpen(A))];
 }
-function gardenFriendActRows(px, py) { if (typeof _gll === 'undefined' || !_gll.role) return []; const out = []; for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && !A.stale && gardenFriendHere(A) && Math.hypot(A.x - px, (A.y - py) * 1.3) <= 2.6) out.push(...gardenFriendRows(A)); return out; }
+function gardenFriendActRows(px, py) { if (typeof _gll === 'undefined' || !_gll.role) return []; const out = []; for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && !A.stale && gardenFriendHere(A) && Math.hypot(A.x - px, (A.y - py) * 1.3) <= 3.4) { out.push(...gardenFishNetRows(A)); if (Math.hypot(A.x - px, (A.y - py) * 1.3) <= 2.6) out.push(...gardenFriendRows(A)); } return out; }
 /** Milking, the spade and field work hear a press first (gardenWorldKey). True when one of them took it. */
 function gardenReachKey(ev, down) {
-  return !!(typeof gardenBeastKey === 'function' && gardenBeastKey(ev, down) || typeof gardenDigKey === 'function' && gardenDigKey(ev, down) || typeof gardenFarmKey === 'function' && gardenFarmKey(ev, down));
+  return !!(gardenSawKey(ev, down) || typeof gardenFishNetKey === 'function' && gardenFishNetKey(ev, down) || typeof gardenBeastKey === 'function' && gardenBeastKey(ev, down) || typeof gardenDigKey === 'function' && gardenDigKey(ev, down) || typeof gardenFarmKey === 'function' && gardenFarmKey(ev, down));
 }
 
 /* ---------- a move done near someone gets an answer ---------- */

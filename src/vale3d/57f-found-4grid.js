@@ -43,8 +43,9 @@ function markGeo(M) {
   }
   if (!I.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); return g;
 }
-FOUND.mark = (id, M) => { const was = MK.get(id), sig = M ? JSON.stringify(M) : ''; if ((was ? was.sig : '') === sig) return; if (was) { was.m.removeFromParent(); was.m.geometry.dispose(); MK.delete(id); } if (!M || !S.things) return; const g = markGeo(M); if (!g) return; const m = new THREE.Mesh(g, flatMat()); m.renderOrder = 31; m.name = 'build mark'; m.raycast = () => {}; if (!faintMat) { faintMat = flatMat().clone(); faintMat.depthTest = false; faintMat.opacity = .3; } const f = new THREE.Mesh(g, faintMat); f.renderOrder = 30; f.raycast = () => {}; m.add(f); S.things.add(m); MK.set(id, { sig, m }); };
-FOUND.markOff = () => { for (const k of [...MK.keys()]) FOUND.mark(k, null); };
+FOUND.mark = (id, M) => { const was = MK.get(id), sig = M ? JSON.stringify(M) : ''; if ((was ? was.sig : '') === sig) return; if (was) { was.m.removeFromParent(); was.m.geometry.dispose(); MK.delete(id); } if (!M || !S.things) return; const g = markGeo(M); if (!g) return; const m = new THREE.Mesh(g, flatMat()); m.renderOrder = 31; m.name = 'build mark'; m.raycast = () => {}; if (!faintMat) { faintMat = flatMat().clone(); faintMat.depthTest = false; faintMat.opacity = .3; } const f = new THREE.Mesh(g, faintMat); f.renderOrder = 30; f.raycast = () => {}; m.add(f); S.things.add(m); MK.set(id, { sig, m, M }); };
+FOUND.marked = (id) => { const q = MK.get(id); return q ? q.M : null; };   // what is drawn there now (94-garden-found-9two.js tells it)
+FOUND.markOff = () => { for (const k of [...MK.keys()]) if (!k.startsWith('fr')) FOUND.mark(k, null); };   // (a friend's own outline stays: 57j-hands.js)
 FOUND.ground.on(() => { for (const q of MK.values()) q.sig = '-'; });   // (the ground moved under them: made again when next asked)
 /* ---------- seen through ---------- */
 const THRU = new Map(), red = new THREE.Color('#ff8f7a');

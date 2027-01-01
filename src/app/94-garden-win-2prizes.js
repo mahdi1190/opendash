@@ -6,6 +6,7 @@
      emote:  a row in GART_EMOTES with how: { won: '<prize>' }, its pose and a small figure for the card in 65r
    hint: one line for somebody who has not won it yet. It says where, never more.
    ============================================================ */
+gardenPrizeSet('fair', 'The whole fair');
 gardenPrizeAdd(
   { id: 'teapot-hat', name: 'Teapot', item: 'hat:teapot', tier: 'both', game: 'cafe', hint: 'Get through a busy hour at the café, the two of you.' },
   { id: 'mirror-hat', name: 'Mirror ball', item: 'hat:mirrorball', tier: 'own', game: 'dance', hint: 'Dance as if somebody had hung you from the ceiling.' },
@@ -17,5 +18,15 @@ gardenPrizeAdd(
   { id: 'moon-lamp', name: 'Moon on a hook', item: 'decor:won-moon-lamp', tier: 'own', game: 'shadow-play', hint: 'For whoever is good with a light and a wall.' },
   { id: 'rocket-crate', name: 'Crate of rockets', item: 'decor:won-rockets', tier: 'both', game: 'strike-while', hint: 'Strike while it is hot, and not alone.' },
   { id: 'frog-trio', name: 'Clockwork trio', item: 'decor:won-frogs', tier: 'own', game: 'by-ear', hint: 'Three who can hold a tune are looking for a fourth.' },
+  { id: 'coconut-hat', name: 'Half a coconut', item: 'hat:coconut', tier: 'own', game: 'fair-coconut', set: 'fair', hint: 'Knock one down at the fair, and mind your head.' },
+  { id: 'toffee-apple', name: 'Toffee apple', item: 'look:hd-toffee', tier: 'own', game: 'fair-rings', set: 'fair', hint: 'Something sweet, for a steady throw at the fair.' },
+  { id: 'hooked-duck', name: 'The duck you hooked', item: 'look:hd-duckrod', tier: 'own', game: 'fair-ducks', set: 'fair', hint: 'The fair has a stall where they all look alike. They are not.' },
+  { id: 'little-bell', name: 'Strength tester', item: 'decor:won-bell', tier: 'own', game: 'fair-bell', set: 'fair', hint: 'Make the fair’s big bell ring, and a smaller one follows you home.' },
+  { id: 'fair-carousel', name: 'Carousel for two', item: 'decor:won-carousel', tier: 'set', set: 'fair', hint: 'When all four stalls have given you something, the fair gives you this.' },
+  { id: 'two-birds', name: 'Two on a branch', item: 'decor:won-birds', tier: 'both', game: 'song', hint: 'A song for two voices has two listeners.' },
+  { id: 'board-bench', name: 'Bench with a board', item: 'decor:won-board-bench', tier: 'both', game: 'four', hint: 'Play four in a row with somebody, and sit down to think about it.' },
+  { id: 'trout-hat', name: 'Trout', item: 'hat:trout', tier: 'both', game: 'fish-two', hint: 'Land a big one between you. Then decide who wears it.' },
+  { id: 'hot-popcorn', name: 'Popcorn', item: 'look:hd-popcorn', tier: 'both', game: 'room-corn', hint: 'One holds the pan, one holds the lid.' },
+  { id: 'candle-hat', name: 'Bedtime candle', item: 'hat:candle', tier: 'both', game: 'room-lie', hint: 'For a story told all the way to the end.' },
   { id: 'golden-duck', name: 'The golden duck', item: 'decor:won-duck', tier: 'rare', hint: 'Turns up after a game, any game, when it feels like it.' },
 );

@@ -100,7 +100,7 @@ function _gtoGround(at) {
 }
 function _gtoPet(P, th) {
   const wild = P.node && P.node.classList && P.node.classList.contains('ptw-wild'), n = P.me && typeof _glpName === 'function' ? _glpName() : P.name || 'it';
-  const q = _gtoRow('pet', wild ? 'Say hello' : 'Stroke ' + n, 'hand', () => { if (wild) _ptwEncClick(); else petGardenPatGo(P); }, { th }); if (!wild && P.me) { q.rows.push({ key: 'pet:stick', act: 'pet', now: 1, words: 'Throw a stick', icon: 'paw-print', run: () => gartActRun('throwstick') }); if (typeof petGardenActionMenu === 'function') q.rows.push({ key: 'pet:more', act: 'pet', now: 1, words: 'More with ' + n, icon: 'ellipsis', run: () => petGardenActionMenu(P, P.cb) }); } return q;
+  const q = _gtoRow('pet', wild ? 'Say hello' : 'Stroke ' + n, 'hand', () => { if (wild) _ptwEncClick(); else petGardenPatGo(P); }, { th }); if (!wild && P.me) q.rows.push({ key: 'pet:stick', act: 'pet', now: 1, words: 'Throw a stick', icon: 'paw-print', run: () => gardenStickThrow() || gartActRun('throwstick') }); else if (!wild && gardenStickFor(P)) q.rows.push({ key: 'pet:stick', act: 'pet', now: 1, words: 'Throw a stick for ' + n, icon: 'paw-print', run: () => gardenStickThrow() }); if (!wild && P.me && typeof petGardenActionMenu === 'function') q.rows.push({ key: 'pet:more', act: 'pet', now: 1, words: 'More with ' + n, icon: 'ellipsis', run: () => petGardenActionMenu(P, P.cb) }); return q;
 }
 function _gtoPlant(p, cell, m, th) {
   const cx = p.x + p.fp / 2, cy = p.y + p.fp / 2; if (_gtoFar(cx, cy) > GTO.reach + p.fp * .4) return null; const tool = _gdpTool(), n = p.def.name, low = n.toLowerCase(), heart = p.def.special === 'heart', dry = p.def.thirst && !m.rain.now;

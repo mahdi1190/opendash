@@ -140,7 +140,7 @@ function _gldCartArt() {
 function gardenLandsPaint(m) {
   if (typeof _gw === 'undefined' || !_gw.on) return;
   const want = new Map();
-  if (!m.visit) {
+  if (!m.visit || coLinked()) {   // (with a friend: what lies about in the garden is there for both)
     const dig = _GLD_FINDS.cells || !(window.GardenVale3D && GardenVale3D.covered()) ? gardenLandDigSpot(m) : null;   // (while the garden opens the list of diggable ground is made a little at a time, and this is asked again after it)
     if (dig) want.set('dig', { x: dig.x + 0.5, y: dig.y + 0.7, svg: _gldDigArt(), hit: 0.45, label: 'Something is buried here', run: () => _gldSay(gardenLandDig(), null, 'gift') });
     for (const s of gardenLandForageSpots(m)) want.set('f' + s.i + m.season, { x: s.x + 0.5, y: s.y + 0.7, svg: _gldForageArt(m.season), hit: 0.4, label: 'Something to pick', run: () => _gldSay(gardenLandForage(s.i), null, 'leaf') });
