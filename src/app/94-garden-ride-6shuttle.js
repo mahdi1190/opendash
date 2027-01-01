@@ -31,7 +31,7 @@ function gardenRideShuttle(o) {
   };
   const idle = (T) => T > go().t0 + Math.max(wait[0], wait[1]) + dur + .2, _s = {}, _p = {};
   const R = {
-    id: 'fy-' + o.id, kind: ferry ? 'ferry' : 'cart', look: o.kind, name: o.name, Name: o.name[0].toUpperCase() + o.name.slice(1), icon: ferry ? 'ship' : 'cart', cars: one ? 1 : 2, parts: o.parts, stops: [0, 1].map(e => ({ id: 'ab'[e], name: o.names[e], x: o.ends[e][0], z: o.ends[e][1] * RIDE_ZS })), reach: 1.6, wait: 0, step: .5, solid: 1, track: K, go: null, dur, floor: o.floor, row: o.row, sit: 'Sit down',
+    id: 'fy-' + o.id, kind: ferry ? 'ferry' : 'cart', look: o.kind, name: o.name, Name: o.name[0].toUpperCase() + o.name.slice(1), icon: ferry ? 'ship' : 'truck', cars: one ? 1 : 2, parts: o.parts, stops: [0, 1].map(e => ({ id: 'ab'[e], name: o.names[e], x: o.ends[e][0], z: o.ends[e][1] * RIDE_ZS })), reach: 1.6, wait: 0, step: .5, solid: 1, track: K, go: null, dur, floor: o.floor, row: o.row, sit: 'Sit down',
     state, due: (i, T) => { for (let c = 0; c < R.cars; c++) { const q = state(c, T, _s); if (q.stop === i) return 0; } return one && idle(T) ? dur + 2 : state(0, T, _s).togo || dur; },
     place(c, p, T, q) {
       q = q || {}; const S = state(c, T, _p); K.at(S.s, q); const w = S.dir * aside(S.s), r = (aside(S.s + .5) - aside(S.s - .5)); q.x += Math.cos(q.yaw) * w; q.z -= Math.sin(q.yaw) * w; q.v9 = S.v; let yaw = q.yaw + Math.atan(r * S.dir);

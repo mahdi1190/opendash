@@ -41,10 +41,10 @@ function _crtAside(W, land) {
 }
 /** The stretches of a drive on which the cart is in the room of a rail: [first, last] by the points of R.mid. */
 function _crtShared(mid) { const Z = []; let on = null; for (let i = 0; i < mid.length; i++) { if (!_crtMeets(mid, i, false)) { if (on && i - on[1] > CART.back + CART.fore + 3) on = null; continue; } if (on) on[1] = i; else Z.push(on = [i, i]); } for (const z of Z) { z.P = []; for (let i = z[0]; i <= z[1]; i++) for (const p of _crtBody(mid, i, false)) if (!z.P.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < .9)) z.P.push(p); } return Z; }
-/** Will a car be in that stretch within so many seconds, as it runs now? */
-function _crtComes(z, secs) {
+/** Will a car be in that stretch within so many seconds (from: and not sooner than so many), as it runs now? */
+function _crtComes(z, secs, from) { from = from || 0;
   const c0 = z.P[z.P.length >> 1], g = {}; for (const R of _ride.rides.values()) { if (!/^(tram|train)$/.test(R.kind) || (R.layer || 0)) continue; for (let c = 0; c < R.cars; c++) { const T = _rideT(R, c); for (let p = 0; p < R.parts.length; p++) { R.place(c, p, T, g); if (Math.hypot(g.x - c0[0], g.z - c0[1]) > 26 + secs * 13) continue; const hx = R.parts[p].hx + CART.half + CART.room + .1, hz = R.parts[p].hz + CART.half + CART.room + .4;
-    for (let u = 0; u <= secs + .29; u += .3) { if (u) R.place(c, p, T + u, g); const n = Math.sin(g.yaw), k = Math.cos(g.yaw); for (const q of z.P) { const dx = q[0] - g.x, dz = q[1] - g.z; if (Math.abs(dx * k - dz * n) < hx && Math.abs(dx * n + dz * k) < hz) return true; } } } } } return false;
+    for (let u = from; u <= secs + .29; u += .3) { if (u) R.place(c, p, T + u, g); const n = Math.sin(g.yaw), k = Math.cos(g.yaw); for (const q of z.P) { const dx = q[0] - g.x, dz = q[1] - g.z; if (Math.abs(dx * k - dz * n) < hx && Math.abs(dx * n + dz * k) < hz) return true; } } } } } return false;
 }
 /** How free the brake is, d units before the place to stop at. */
 const _crtFree = (d) => { const w = Math.min(1, Math.sqrt(2 * 5.6 * Math.max(0, d)) / CART.pace); return w < .06 ? 0 : w; }, _crtBrake = (s, want, dt) => { s.k = Math.max(0, Math.min(1, s.k + Math.max(-dt * 6, Math.min(dt * 1.1, want - s.k)))); s.lag += dt * (1 - s.k); };

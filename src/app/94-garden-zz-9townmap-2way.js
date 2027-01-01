@@ -18,6 +18,8 @@ function* _gtmFlood(from) {
   while (left) { const L = B[at & 31]; while (L.length) { const c = L.pop(); left--; if (D[c] !== at) continue; for (const [o, w] of S) { const t = c + o; if (t < 0 || t >= n * n || !F[t] || Math.abs((t % n) - (c % n)) > 1) continue; if (w === 26 && (!F[c + (o > 0 ? n : -n)] || !F[c + ((o === n + 1 || o === -n + 1) ? 1 : -1)])) continue; const v = at + w; if (!D[t] || v < D[t]) { D[t] = v; B[v & 31].push(t); left++; } } if (++k % 3000 === 0) yield; } at++; } return D;
 }
 const _gtmSecs = (d) => d ? (d - 1) / 20 / GTM_FEET : Infinity;
+/** How long a cart or a chain ferry takes, with the moment before it sets off. */
+const _gtmCross = (g) => { const R = gardenShuttle(g.id); return (R ? R.dur : _m6RideMid(g.r, false).T) + 2.5; };
 function* gardenMapWays(x, y) {
   const G = gardenMapRides(), N = []; for (const g of G) g.stops.forEach((s, i) => { const f = _gtmFoot(s.x, s.y); if (f >= 0) N.push({ g, i, s, f, key: g.id + '.' + i }); }); const me = _gtmFoot(_gw.px, _gw.py), to = _gtmFoot(x, y); if (to < 0) return [];
   const A = yield* _gtmFlood(me), Z = yield* _gtmFlood(to); if (_gtw.stops !== N.length) { _gtw.stops = N.length; _gtw.walk.clear(); }
@@ -29,7 +31,7 @@ function* gardenMapWays(x, y) {
       let u = -1, b = end; for (let i = 0; i < N.length; i++) if (!done[i] && T[i] < b) { b = T[i]; u = i; } if (u < 0) break; done[u] = true; const n = N[u], t = T[u] + _gtmSecs(Z[n.f]); if (t < end) { end = t; last = u; }
       for (let v = 0; v < N.length; v++) {
         if (done[v] || v === u || !use(N[v].g)) continue; const m = N[v], w = T[u] + walk(n, m) + .5; if (w < T[v]) { T[v] = w; from[v] = { u, go: 'walk' }; } if (m.g !== n.g || m.s.id === n.s.id) continue; const far = Math.hypot(m.s.x - n.s.x, (m.s.y - n.s.y) * GTM_Z); let wait = 0, ride;
-        if (n.g.r) { ride = cart.get(n.g.id); if (ride == null) cart.set(n.g.id, ride = _m6RideMid(n.g.r, false).T); ride += 4; } /* (and a moment to get on: nobody changes carts to save a second) */ else { const R = n.g.R, t0 = clock(R) + T[u]; wait = Math.max(0, R.due(n.i, t0)); ride = Math.max(far / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); wait += 1; }
+        if (n.g.r) { ride = cart.get(n.g.id); if (ride == null) cart.set(n.g.id, ride = _gtmCross(n.g)); ride += 4; } /* (and a moment to get on: nobody changes carts to save a second) */ else { const R = n.g.R, t0 = clock(R) + T[u]; wait = Math.max(0, R.due(n.i, t0)); ride = Math.max(far / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); wait += 1; }
         if (T[u] + wait + ride < T[v]) { T[v] = T[u] + wait + ride; from[v] = { u, go: 'ride', wait, ride }; }
       }
     }
@@ -42,7 +44,7 @@ function* gardenMapWays(x, y) {
   const out = [], put = (w) => { if (w && !out.some(o => o.legs.map(l => l.go + (l.g ? l.g.id + l.b.id : '')).join() === w.legs.map(l => l.go + (l.g ? l.g.id + l.b.id : '')).join())) out.push(w); }; put(best(() => true)); yield; put(best(() => false)); yield; 
   // and one ride of each kind that saves you a good part of the walk, though your own feet may be quicker: a train is worth taking for itself
   const all = _gtmSecs(Z[me]); for (const k of new Set(G.map(g => g.kind))) {
-    let b = null; for (const n of N) { if (n.g.kind !== k) continue; for (const m of N) { if (m.g !== n.g || m.s.id === n.s.id) continue; const a = _gtmSecs(A[n.f]), z = _gtmSecs(Z[m.f]); if (!(a + z < all * .7)) continue; let wait = 0, ride; if (n.g.r) ride = (cart.get(n.g.id) || _m6RideMid(n.g.r, false).T) + 1; else { const R = n.g.R, t0 = clock(R) + a; wait = Math.max(0, R.due(n.i, t0)) + 1; ride = Math.max(Math.hypot(m.s.x - n.s.x, (m.s.y - n.s.y) * GTM_Z) / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); } const secs = a + wait + ride + z; if (!b || secs < b.secs) b = { secs, by: [k], legs: [{ go: 'walk', to: { x: n.s.x, y: n.s.y }, stop: n.s, secs: a }, { go: 'ride', g: n.g, i: n.i, k: m.i, a: n.s, b: m.s, wait, secs: ride }, { go: 'walk', to: { x, y }, secs: z }] }; } } put(b); yield;
+    let b = null; for (const n of N) { if (n.g.kind !== k) continue; for (const m of N) { if (m.g !== n.g || m.s.id === n.s.id) continue; const a = _gtmSecs(A[n.f]), z = _gtmSecs(Z[m.f]); if (!(a + z < all * .7)) continue; let wait = 0, ride; if (n.g.r) ride = (cart.get(n.g.id) || _gtmCross(n.g)) + 1; else { const R = n.g.R, t0 = clock(R) + a; wait = Math.max(0, R.due(n.i, t0)) + 1; ride = Math.max(Math.hypot(m.s.x - n.s.x, (m.s.y - n.s.y) * GTM_Z) / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); } const secs = a + wait + ride + z; if (!b || secs < b.secs) b = { secs, by: [k], legs: [{ go: 'walk', to: { x: n.s.x, y: n.s.y }, stop: n.s, secs: a }, { go: 'ride', g: n.g, i: n.i, k: m.i, a: n.s, b: m.s, wait, secs: ride }, { go: 'walk', to: { x, y }, secs: z }] }; } } put(b); yield;
   }
   out.sort((a, b) => a.secs - b.secs); const cap = out.length ? out[0].secs * 3 + 90 : 0; return out.filter(w => w.secs < cap || !w.by.length).slice(0, 5);
 }
@@ -68,7 +70,9 @@ function _gtmTick() {
     else if (!_gw.moving && !(_gw.path && _gw.path.length) && now - T.t > 1800) { if (d < 4) { next(); return; } if (++T.tries > 3) { gardenMapTripEnd(); return; } T.st = ''; }
     T.say = on ? 'Walking to ' + _gtmStopAt(on) : 'Walking there';
   } else if (L.g.r) {
-    if (T.st === 'on') { if (!_m6.ride) { next(); return; } } else if (!_m6.ride && !_ride.on) { gardenRideGo(L.g.r); T.st = _m6.ride ? 'on' : ''; if (!_m6.ride && ++T.tries > 5) { gardenMapTripEnd(); return; } } T.say = (L.g.kind === 'cart' ? 'With the carter' : 'In the boat');
+    const R = gardenShuttle(L.g.id), O = _ride.on, S = {}; if (!R) { gardenMapTripEnd(); return; } const at = (c) => R.state(c, _rideT(R, c), S), to = L.b.id === 'b' ? 1 : 0; T.say = L.g.kind === 'cart' ? 'With the carter' : 'In the boat';   // (sat down on it like anybody; it sets off with you, and at the far end you get up)
+    if (T.st === 'on') { if (!O) { next(); return; } if (!O.leave && at(O.car).stop === to && S.stood > .5 && O.t > 2) { const p = _rideStep(O); gardenRideOff({ to: p }); } }
+    else if (!O) { let c = -1; for (let k = 0; k < R.cars; k++) if (at(k).stop === 1 - to && S.stood > 1) c = k; if (c < 0) { T.say = `Waiting for ${R.name}`; if (!T.t) T.t = now; else if (now - T.t > 60000) { gardenMapTripEnd(); return; } } else if (gardenRideOn(R, c, 0) && _ride.on) T.st = 'on'; else if (++T.tries > 5) { gardenMapTripEnd(); return; } }
   } else {
     const R = L.g.R, O = _ride.on; if (T.st === 'on') { if (!O) { if (Math.hypot(L.b.x - _gw.px, (L.b.y - _gw.py) * GTM_Z) < 14) next(); else gardenMapTripEnd(); return; } if (!O.leave) { const s = R.state(O.car, _rideT(R, O.car), {}); if (s.stop >= 0 && R.stops[s.stop] && R.stops[s.stop].id === L.b.id && O.t > 2 && s.left > .2) gardenRideOff(); } T.say = `On ${R.name}, off at ${_gtmStopName(L.g, L.b)}`; }
     else {
