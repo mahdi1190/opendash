@@ -81,7 +81,7 @@ What made the first two look right: one lamp and `K.lamp` over everything last; 
 
 ## Pay and records
 
-The day's first round of a game: 2 xp and one a star (`gpPay`, its day's limit), 2 coins a star out of the halls' day purse (`VN.dayCap`). Practice pays nothing. Best: `gpGet('rg.<id>')`. Friends: `coSet('rg.<id>', score)` until midnight; a row out of range or lower than what is there is refused.
+Every round that scores pays through `gardenWin` (REWARDS.md, "Games"): coins and XP by how well it went, more together, less for the same game again that day. Best: `gpGet('rg.<id>')`. Friends: `coSet('rg.<id>', score)` until midnight; a row out of range or lower than what is there is refused.
 
 ## Looking at one
 
