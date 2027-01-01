@@ -43,6 +43,13 @@ function _facePicGo(el) { const q = el._pic, V = window.Vale3D; if (!q) return; 
 /** Its outline filled: painted once, so that a shelf of them costs no more than pictures do. */
 function _faceShape(im) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.naturalWidth || 256; c.height = im.naturalHeight || 256; x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#081525'; x.fillRect(0, 0, c.width, c.height); return c; }
 function facePic(kind, svg, shape) { const el = faceEl('span', 'vf-pic' + (shape ? ' is-shape' : '')); el.setAttribute('aria-hidden', 'true'); el._pic = { kind, svg, shape }; if (_facePics) _facePics.observe(el); else _facePicGo(el); return el; }
+/** Somebody's face for a small round place: their own head out of the garden, with the hair and the hat they have on (the drawn one until it is there). faceOfAt: the place for it in a line of text; faceOfFill puts them in. */
+const _faceAvs = new Map();
+function _faceKey(av) { const a = profileAvatarNormalize(av), k = foHash(JSON.stringify(a)).toString(36).replace('-', 'n'); _faceAvs.set(k, a); return k; }
+function _faceOfKey(k) { const a = _faceAvs.get(k), e = facePic('face:' + k, () => profileAvatarSvg(a, { size: 96, uid: 'vfo' + k + (_faceAvs.n = (_faceAvs.n || 0) + 1), crop: 'head' })); e.classList.add('vf-of'); return e; }
+function faceOf(av) { try { return av ? _faceOfKey(_faceKey(av)) : faceEl('span', 'vf-pic vf-of'); } catch (e) { return faceEl('span', 'vf-pic vf-of'); } }
+function faceOfAt(av) { try { return `<i data-face-of="${_faceKey(av)}"></i>`; } catch (e) { return ''; } }
+function faceOfFill(root) { for (const i of root.querySelectorAll('[data-face-of]')) i.replaceWith(_faceOfKey(i.dataset.faceOf)); }
 /** The same picture once more, for the air. */
 function _facePicCopy(el) { const c = faceEl('span', 'vf-pic'); for (const n of el.childNodes) { const q = n.cloneNode(true); if (n.tagName === 'CANVAS') q.getContext('2d').drawImage(n, 0, 0); c.appendChild(q); } return c; }
 function faceFly(el, from, to, o) {

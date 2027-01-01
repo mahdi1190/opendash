@@ -77,14 +77,14 @@ function _vsbArrive(A, item, n) {
 /** A word of its own over the plate; the keeper's stays theirs. */
 function _vsbSay(t) { const S = _vs.on; if (!S) { gardenToast(t, { icon: 'gift' }); return; } const e = _vsbLine(S); S.mateSay = { t, to: _vsbNow() + 4200 }; clearTimeout(S.mateT); S.mateT = setTimeout(() => { S.mateSay = null; if (_vs.on === S) _vsbShow(S, true); }, 4300); void e; _vsbShow(S, true); }
 function _vsbLine(S) { if (!S.mate) { S.mate = faceEl('div', 'vs-mate vf-enamel'); S.mate.hidden = true; S.mate.setAttribute('aria-live', 'polite'); S.mid.insertBefore(S.mate, S.card); } return S.mate; }
-const _vsbFace = (A, px) => { const e = faceEl('i', 'vs-face'); try { e.innerHTML = A.a ? profileAvatarSvg(profileAvatarNormalize(A.a), { size: px, uid: 'vsb' + A.w + px, crop: 'head' }) : ''; } catch (x) { /* a plain disc */ } return e; };
+const _vsbFace = (A) => { const e = faceEl('i', 'vs-face'); e.appendChild(faceOf(A.a)); return e; };
 /** Their face on what they look at, and the line: who is here, and what they have in mind. */
 function _vsbShow(S, hard) {
   const M = S.shop.bag ? [] : shopMates(S), sig = M.map(q => q.w + q.key + q.bag).join('|') + (S.mateSay ? S.mateSay.t : ''); if (sig === S.mateSig && !hard) { _vsbMarks(S, M); return; } const came = M.map(q => q.w).join() !== (S.mateWho || ''); S.mateSig = sig; S.mateWho = M.map(q => q.w).join(); _vsbMarks(S, M);
-  const q = M[0], el = _vsbLine(S); S.at = null; if (!q && !S.mateSay) { el.hidden = true; if (came) _vsCard(S); return; } el.hidden = false; el.textContent = ''; if (q) el.appendChild(_vsbFace(q.A, 44));
+  const q = M[0], el = _vsbLine(S); S.at = null; if (!q && !S.mateSay) { el.hidden = true; if (came) _vsCard(S); return; } el.hidden = false; el.textContent = ''; if (q) el.appendChild(_vsbFace(q.A));
   if (S.mateSay) el.appendChild(faceEl('span', '', S.mateSay.t)); else { const w = q.bag ? null : shopWare(q.key, S.m), name = w ? w.name : _vsbWords(q.key); el.append(faceEl('span', '', `${_vsbName(q.A)} ${q.bag ? 'has' : 'looks at'} ${name.toLowerCase()}`)); const pic = w ? w.pic : shopPic(q.key); el.appendChild(facePic(pic, w ? w.svg : _shpSvg(q.key))); } if (came) _vsCard(S);
 }
-function _vsbMarks(S, M) { const on = new Map(); for (const q of M) if (!q.bag) { const b = S.tiles.shelf.get(q.key); if (b) on.set(b, q); } for (const b of S.tiles.shelf.values()) if (b._mate && !on.has(b)) { b._mate.remove(); b._mate = null; } for (const [b, q] of on) if (!b._mate) { b._mate = _vsbFace(q.A, 30); b.appendChild(b._mate); } }
+function _vsbMarks(S, M) { const on = new Map(); for (const q of M) if (!q.bag) { const b = S.tiles.shelf.get(q.key); if (b) on.set(b, q); } for (const b of S.tiles.shelf.values()) if (b._mate && !on.has(b)) { b._mate.remove(); b._mate = null; } for (const [b, q] of on) if (!b._mate) { b._mate = _vsbFace(q.A); b.appendChild(b._mate); } }
 /** The second button of the plate, with a friend at the counter: give them one of mine, or pay for what is on the shelf. */
 function shopMateButton(S) {
   const q = S.shop.bag ? S.shop.solo && bagMates()[0] : shopMates(S)[0], L = S.look; if (!q || !L) return null; const who = _vsbName(q.A);

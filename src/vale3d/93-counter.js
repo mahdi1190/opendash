@@ -28,8 +28,14 @@ const own = {
 for (const k of ['fish', 'bug']) own[k] = (id) => { const g = V.thing(k, id); if (g.userData.card) { V.away(g); return null; } g.userData.keep = 1; return g; };   // (an icon on a card is no model: the page has that picture itself)
 V.wares = own;   // (93b-wares.js adds the rest)
 /** The same in steps, for what is long in the making. */
-V.wareSteps = function* (kind) { if (!kind.startsWith('wear:')) return undefined; const m = yield* dummy(kind.slice(5)); if (!m) return null; const g = new THREE.Group(); g.add(m); g.userData.actor3 = m.userData.actor3; return g; };
+V.wareSteps = function* (kind) { if (kind.startsWith('face:')) return yield* head3(kind.slice(5)); if (!kind.startsWith('wear:')) return undefined; const m = yield* dummy(kind.slice(5)); if (!m) return null; const g = new THREE.Group(); g.add(m); g.userData.actor3 = m.userData.actor3; return g; };
 V.wareModel = (kind) => { const i = kind.indexOf(':'), k = i < 0 ? kind : kind.slice(0, i), f = own[k]; if (!f || i < 0 && !/^(honey|sack|coin|egg|flour)$/.test(kind)) return kind === 'honey' ? own.jar('honey') : null; const m = f(kind.slice(i + 1)); if (!m) return null; const g = new THREE.Group(); g.add(m); if (m.userData.keep) g.userData.keep = 1; g.userData.actor3 = m.userData.actor3; return g; };
+/** Somebody's head as they go about in the garden (faceOf, 94-garden-0face.js): from under the chin to the top of the hair or the hat. */
+function* head3(k) {
+  const av = typeof _faceAvs !== 'undefined' && _faceAvs.get(k); if (!av) return null; const a = new V.Actor(V.personSpec(av), true); while (!a.building.next().done) yield; a.building = null; a.set({ x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }); a.frame(.05, 0); a.root.position.set(0, 0, 0); a.root.rotation.set(0, .22, 0); a.mesh.boundingBox = null; const g = a.root; g.removeFromParent(); g.updateMatrixWorld(true); yield;
+  const y0 = a.J.head.getWorldPosition(new THREE.Vector3()).y, v = new THREE.Vector3(); let top = y0 + .3; g.traverse(m => { const p = m.isMesh && m.geometry.attributes.position; if (!p) return; const st = Math.max(1, Math.floor(p.count / 1500)); for (let i = 0; i < p.count; i += st) { (m.isSkinnedMesh ? m.getVertexPosition(i, v) : v.fromBufferAttribute(p, i)).applyMatrix4(m.matrixWorld); if (v.y > top) top = v.y; } });
+  const s = g.scale.x || 1; g.userData.actor3 = a; g.userData.shot = ['head', -.07, (top - y0) / s + .02]; return g;
+}
 /* the dummy: a body of linen of which only what wears the thing is made; a hat and a pair of shoes need nobody */
 const WEARS = { coat: /^(torso|arm|fore|cape|scarf)/, body: /^(torso|arm|fore|cape)/, dress: /^(torso|arm|fore|cape|skirt|hip)/, legs: /^(hip|leg|shin|skirt)/, bib: /^(torso|hip|leg|shin|skirt)/, feet: /^foot/, last: /^(torso|arm|fore|scarf)/, face: /^(head|eyes|hair)/, col: /^(torso|arm|fore|hip|leg|shin|skirt)/ };
 function* dummy(q) {

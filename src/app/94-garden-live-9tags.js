@@ -32,7 +32,7 @@ function gardenTagsFrame(host, at, w, h) {
 /* ---------- a friend out of the picture: a small marker at its edge says which way they are; press it and you walk to them ---------- */
 const _glFind = new Map();
 function _glFindMake(k) {
-  const el = faceEl('button', 'gd-v3-find vf-enamel vf-hit'), ar = faceEl('i', 'vt-way'), nm = faceEl('b'), far = faceEl('span'), A = _gll.actors.get(k), face = faceEl('i', 'vt-face'); el.type = 'button'; el.tabIndex = -1; try { face.innerHTML = A && A.a ? profileAvatarSvg(profileAvatarNormalize(A.a), { size: 64, uid: 'vtf' + k, crop: 'head' }) : ''; } catch (e) { /* a plain disc */ }
+  const el = faceEl('button', 'gd-v3-find vf-enamel vf-hit'), ar = faceEl('i', 'vt-way'), nm = faceEl('b'), far = faceEl('span'), A = _gll.actors.get(k), face = faceEl('i', 'vt-face'); el.type = 'button'; el.tabIndex = -1; face.appendChild(faceOf(A && A.a));
   el.append(ar, face, nm, far); const T = { el, ar, nm, far, k, words: '', x: null, y: null }; el.addEventListener('pointerdown', ev => ev.stopPropagation()); el.addEventListener('click', ev => { ev.stopPropagation(); _glFindGo(k); }); _glFind.set(k, T); return T;
 }
 /** Walk to a friend, whatever floor they are on, and stop beside them. */
