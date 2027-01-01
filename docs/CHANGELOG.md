@@ -10,6 +10,12 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.11.11] - 2027-01-01
+
+### Changed
+- **The first seconds after the garden opens** are smoother, above all with two players. What is nearest to you is made first, so the houses beside you are there almost at once, and far trams, boats and rooms below the street wait their turn.
+- **Your first click** after the page loads answers faster.
+
 ## [4.11.10] - 2027-01-01
 
 ### Fixed
