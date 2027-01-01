@@ -137,7 +137,7 @@ function _gdigWork() {
   const now = performance.now(), A = _gdig.cur; if (!A || now < _gdig.busy) return; const p = A.pit || (A.pit = _gdigOpen(A.x, A.y, A.spot || null));
   try { Vale3D.face('me', p.x, p.y, .8); } catch (e) { /* as you stand */ }
   if (p.phase === 'dig') { _gdigStroke(p, false); _gdig.busy = now + GDIG.ms; if (p.phase === 'done') _gdig.down = 0; return; }
-  if (p.phase === 'brush') { const step = typeof gardenSetOn === 'function' && gardenSetOn('brush') ? .22 : .11; p.brush = Math.min(1, p.brush + step); gardenGrowDo('digbrush', 300, { x: p.cx, y: p.cy, quiet: Math.round(p.brush * 9) % 4 !== 1 }); gardenSfx('digbrush'); _gdig.busy = now + GDIG.brushMs * step; if (p.brush >= 1) { p.phase = 'lift'; _gdig.down = 0; gardenSfx('digclean'); } return; }
+  if (p.phase === 'brush') { const step = typeof gardenSetOn === 'function' && gardenSetOn('brush') ? .22 : .11; p.brush = gardenBrushTwo(p, step); gardenGrowDo('digbrush', 300, { x: p.cx, y: p.cy, quiet: Math.round(p.brush * 9) % 4 !== 1 }); gardenSfx('digbrush'); _gdig.busy = now + GDIG.brushMs * step; if (p.brush >= 1) { p.phase = 'lift'; _gdig.down = 0; gardenSfx('digclean'); } return; }
   if (p.phase === 'lift') { _gdig.down = 0; _gdigLift(p); _gdig.busy = now + 1400; }
 }
 /** With the net, the rod or a basket in your hands you are not here to dig: the click is theirs, the spot waits. */

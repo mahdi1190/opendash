@@ -59,7 +59,7 @@ function foBuild(on) {
   if (on) { if (!_foV()) { gardenToast('Building needs the 3D garden. Turn it on in View.', { icon: 'hammer' }); return; } if (_foRole() === 'look') { gardenToast('You are only looking. Come back when your friend is in.', { icon: 'eye' }); return; } if (typeof _grm !== 'undefined' && _grm.on || _gw.boat || _gw.fishing) return; if (typeof _ga !== 'undefined' && _ga.carry) { gardenToast('Set down what you are carrying first.', { icon: 'hand' }); return; } }
   _fob.on = on; const box = _gw.box; if (box) box.classList.toggle('fo-on', on);
   if (on) { if (typeof _ghClosePanels === 'function') _ghClosePanels(box); _fob.inside = false; _fob.n = 0; _foUi(); _foStepBack(true); _fob.raf = requestAnimationFrame(_foFrame); gardenSfx('open'); }
-  else { foPickTool(null); _foSelect(null); cancelAnimationFrame(_fob.raf); if (_fob.el) _fob.el.remove(); _fob.el = null; const V = _foV(); if (V) { V.found.drapeOff(''); V.found.markOff(); V.found.grid(null); } _foStepBack(false); gardenSfx('close'); }
+  else { foTwoOff(); foPickTool(null); _foSelect(null); cancelAnimationFrame(_fob.raf); if (_fob.el) _fob.el.remove(); _fob.el = null; const V = _foV(); if (V) { V.found.drapeOff(''); V.found.markOff(); V.found.grid(null); } _foStepBack(false); gardenSfx('close'); }
   document.dispatchEvent(new CustomEvent('opendash:found-build', { detail: { on } }));
 }
 /** Building is seen from a little higher and further off; afterwards the picture comes back to where you had it, unless you have moved it yourself. */
@@ -126,12 +126,12 @@ function _foFrame() {
   if (!_fob.on) return; _fob.raf = requestAnimationFrame(_foFrame); const V = _foV(); if (!V || !_fob.el || !_gw.on || typeof _grm !== 'undefined' && _grm.on) { foBuild(false); return; } if (!_fob.el.isConnected && _gw.box) { _gw.box.classList.add('fo-on'); _gw.box.append(_fob.tags, _fob.el); }
   _fob.n++; const T = _fob.tool, X = T && FO_TOOLS[T.t], b = _gw.box.getBoundingClientRect(), sx = _fob.sx = _fob.mx - b.left, sy = _fob.sy = _fob.my - b.top; let p = null;
   try {
-    if (_fob.inside || _fob.down) { p = V.point(sx, sy); if (p && (p.far || p.sky)) p = null; }
+    if (_fob.inside || _fob.down) { p = V.point(sx, sy); if (p && (p.far || p.sky)) p = null; } p = foTwoFrame(V, p);
     if (X) { if (_fob.inside || _fob.down || X.free) { _fob.lab = null; if (p || X.free) X.point(V, sx, sy, p); else { _fob.ok = false; V.found.markOff(); V.found.model(T.key, null, null); } } }
     else if (_fob.n % 3 === 0) _foHover(V, _fob.inside ? sx : -1, sy);
     V.found.grid(p || { x: _gw.px, y: _gw.py }, { half: !!(X && X.half) });
   } catch (e) { if (!_fob.err) { _fob.err = 1; console.error('[found build]', e); } }
-  _foWord(V); const hear = _fob.sayT > performance.now(), say = hear ? _fob.say : T || _fob.sel || _fos9.el ? '' : 'Pick something below, or click what stands to move it.'; if (_fob.hint.textContent !== say) _fob.hint.textContent = say; _fob.hint.classList.toggle('is-bad', hear && !!_fob.sayBad);
+  _foWord(V); const hear = _fob.sayT > performance.now(), say = hear ? _fob.say : T || _fob.sel || _fos9.el ? '' : foTwoHint() || 'Pick something below, or click what stands to move it.'; if (_fob.hint.textContent !== say) _fob.hint.textContent = say; _fob.hint.classList.toggle('is-bad', hear && !!_fob.sayBad);
   if (_fob.n % 15 === 0) { _fob.undoB.disabled = !foCanUndo(); _fob.redoB.disabled = !foCanRedo(); const w = gardenWallet(); if (w !== _fob.purse) { _fob.purse = w; for (const t of _fob.shelf.querySelectorAll('.fo-it')) _foTileN(t); } } for (const f of _foTagsF) f(V);
 }
 /** A few words at the outline: what it costs, how many are left, or why it does not fit. */
@@ -146,7 +146,7 @@ window.addEventListener('pointerdown', ev => {
   _fob.down = { mx: ev.clientX, my: ev.clientY, t: performance.now() }; const p = V.point(sx, sy), X = FO_TOOLS[T.t]; if (X && X.down && p && !p.far && !p.sky) X.down(p, V); }, true);
 window.addEventListener('pointerup', ev => {
   if (!_fob.on) return; if (ev.button === 2 && _fob.rd) { const far = Math.hypot(ev.clientX - _fob.rd.x, ev.clientY - _fob.rd.y) > 6; _fob.rd = null; if (!far) _foBack(); return; } if (ev.button !== 0 || !_fob.down) return; ev.stopPropagation(); const D = _fob.down, T = _fob.tool, V = _foV(), far = Math.hypot(ev.clientX - D.mx, ev.clientY - D.my) > 12; if (!T || !V) { _fob.down = null; return; } if (D.took && !far) { _fob.down = null; return; }   // (a click took it; a drag carries it and lets go)
-  const X = FO_TOOLS[T.t], b = _gw.box.getBoundingClientRect(), p = V.point(ev.clientX - b.left, ev.clientY - b.top); if (X && p && !p.far && !p.sky) X.point(V, ev.clientX - b.left, ev.clientY - b.top, p); if (X && X.up) X.up(V, far); _fob.down = null; }, true);
+  const X = FO_TOOLS[T.t], b = _gw.box.getBoundingClientRect(), p = foTwoAt(V.point(ev.clientX - b.left, ev.clientY - b.top)); if (X && p && !p.far && !p.sky) X.point(V, ev.clientX - b.left, ev.clientY - b.top, p); if (X && X.up) X.up(V, far); _fob.down = null; }, true);
 for (const t of ['click', 'dblclick', 'mousedown', 'mouseup', 'auxclick']) window.addEventListener(t, ev => { if (_fob.on && ev.button === 0 && _foOnStage(ev)) _foStop(ev); }, true);
 window.addEventListener('contextmenu', ev => { if (_foOnStage(ev)) _foStop(ev); }, true);
 /** A right click or Esc: a half-drawn line first, then what you hold, then the card. True: there was something. */
@@ -156,6 +156,7 @@ window.addEventListener('keydown', ev => {
   if (!_fob.on) { if (k !== 'b' || cmd || ev.altKey || ev.shiftKey || ev.repeat || !_gw.on || !_gdpWorldView() || _gdpPopOpen() || !_foV() || document.querySelector('.modal-backdrop.is-open, .cmdk.is-open') || _gw.fishing) return; _foStop(ev); gardenBuildToggle(); return; }
   const T = _fob.tool, X = T && FO_TOOLS[T.t]; if (cmd) { if (k === 'z' || k === 'y') { _foStop(ev); if (_fob.moved) foPickTool(null); _foDid(k === 'y' || ev.shiftKey ? foBuildRedo() : foBuildUndo()); } return; } if (ev.altKey) return;
   if (k === 'Escape') { _foStop(ev); if (!_foBack()) foBuild(false); return; } if (k === 'b') { _foStop(ev); if (!ev.repeat) foBuild(false); return; } if (X && X.key && X.key(k, ev)) { _foStop(ev); return; }
+  if (k === 'e' && !ev.repeat && foTwoKey()) { _foStop(ev); return; }
   if (k === 'r') { _foStop(ev); _foTurn(ev.shiftKey ? -90 : 90); } else if (k === 'v') { _foStop(ev); _foLook(); }
   else if (k === 'x' || k === 'Delete' || k === 'Backspace') { _foStop(ev); _foAway(); }
   else if (k === '/') { _foStop(ev); _fob.search.focus(); } else if (/^[a-z0-9]$/.test(k) && !/^[wasd]$/.test(k) || k === 'Enter' && (!t || t === _gw.box || t === document.body)) _foStop(ev);

@@ -139,6 +139,14 @@ const GWILD_FLIGHT = Object.freeze({
 const _GWILD_CRAWL = Object.freeze({ way: 'dash', go: .75, sit: [1.2, 4], far: 1.1 });
 const _gwb4Wind = () => (typeof gardenFarmWind === 'function' ? gardenFarmWind() : null);
 /** How uneasy you make it this moment, per second (0: not at all). d: units between you. */
+/** One on each side of it: a friend within six cells, across from you, and neither of you running. It does not know where to go, sits tight, and the net finds it far more surely. */
+function gardenBugBetween(b) {
+  if (!coLinked()) return null; const ax = b.x - _gw.px, ay = (b.y - _gw.py) * .8, a = Math.hypot(ax, ay); if (a > 6 || a < .05 || _gw.keys && _gw.keys.has('shift')) return null;
+  for (const A of _gll.actors.values()) { if (A.stale || A.away || !Number.isFinite(A.x) || !gardenFriendHere(A)) continue; const bx = A.x - b.x, by = (A.y - b.y) * .8, q = Math.hypot(bx, by); if (q < 6 && q > .05 && (ax * bx + ay * by) / (a * q) > .45) return A; } return null;
+}
+/** Said once in a while, when it first happens: what the two of you are doing right. */
+const _gwb9 = { at: 0, key: '', n: 0 };
+function _gwb9Say(b, A) { const now = performance.now(); if (_gwb9.key !== b.key) { _gwb9.key = b.key; if (now - _gwb9.at > 90000 && _gwb9.n < 4) { _gwb9.at = now; _gwb9.n++; gardenMessage(`${A.n || 'Your friend'} is on its other side. It has nowhere to go.`, { ambient: true, source: 'bug-two', icon: 'bug' }); } } b.two = now; b.twoW = A.w; }
 function _gwb4Scare(b, d) {
   const moving = _gw.moving, creep = _gw.sneak || !!_gw.netting, dx = b.x - _gw.px, dy = (b.y - _gw.py) * .8, noise = moving ? (creep ? .3 : (_gw.keys && _gw.keys.has('shift') ? 2.1 : 1.15)) : .1; let r = (1.1 + .42 * b.def.skit) * (.45 + noise) * (typeof gardenSetOn === 'function' && gardenSetOn('step') ? .67 : 1) * (typeof gardenFirstStep === 'function' && gardenFirstStep() === 'bug' ? .5 : 1), k = 1;
   const w = _gwb4Wind(); if (w && d > .1) { const s = Math.hypot(w[0], w[1]); if (s > .05) k *= 1 + .55 * Math.min(1, s) * (dx * w[0] + dy * w[1]) / (d * s); }   // (your scent on the wind: worse when it blows from you to it)
@@ -187,9 +195,9 @@ function gardenBugLive(b, dt) {
   if (b.hidden) { if (!_gwb4Lifted(b.cover)) return false; b.hidden = false; b.nerve = .3; b.shown = performance.now(); } const d = Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8); if (d > 26) { b.fresh = 1; return false; }
   const T = gardenSeconds(); let P = _gwb5At(b, T); b.ph = T % 3600 + b.seed * 40;
   // stalking: it hears you, freezes, and is off when it has had enough
-  if (!P.flee) { const s = d < 6 ? _gwb4Scare(b, d) : 0, net = _gw.netting && _gw.netting.actor === b; b.nerve = Math.max(0, Math.min(1.05, b.nerve + (s > .02 ? s * dt * (b.asleep ? .45 : 1) : -dt * .34)));
+  if (!P.flee) { const two = b.fl.way !== 'creep' && d < 6 ? gardenBugBetween(b) : null; if (two) _gwb9Say(b, two); const s = d < 6 ? _gwb4Scare(b, d) * (two ? .35 : 1) : 0, net = _gw.netting && _gw.netting.actor === b; b.nerve = Math.max(0, Math.min(1.05, b.nerve + (s > .02 ? s * dt * (b.asleep ? .45 : 1) : -dt * .34)));
     if (b.nerve >= 1 && F.way !== 'creep') { _gwb4Off(b); P = _gwb5At(b, T); }
-    else if ((b.nerve > .5 && (!P.mv || b.held) || net) && !b.asleep) { if (!(b.held > T)) { b.held = T + 2.5; const r = coGet('bu.' + b.key); if (r && r.n > 0) b.was = { n: r.n, v: r.v }; coSet('bu.' + b.key, 0, { v: [b.x.toFixed(2), b.y.toFixed(2), Math.max(0, b.lift / px).toFixed(2)].join(','), ttl: 4 }); P = _gwb5At(b, T); } }
+    else if ((b.nerve > .5 && (!P.mv || b.held) || net || two && !P.mv) && !b.asleep) { if (!(b.held > T)) { b.held = T + 2.5; const r = coGet('bu.' + b.key); if (r && r.n > 0) b.was = { n: r.n, v: r.v }; coSet('bu.' + b.key, 0, { v: [b.x.toFixed(2), b.y.toFixed(2), Math.max(0, b.lift / px).toFixed(2)].join(','), ttl: 4 }); P = _gwb5At(b, T); } }
     else if (b.held && !net) { b.held = 0; if (b.was) { coSet('bu.' + b.key, b.was.n, { v: b.was.v, ttl: 900 }); b.was = null; } else coDel('bu.' + b.key); P = _gwb5At(b, T); } }
   b.frozen = !!P.still || b.nerve > .5; b.state = P.flee ? 'flee' : P.mv ? 'fly' : 'rest'; const gx = P.x - b.x, gy = (P.y - b.y) * .8, g = Math.hypot(gx, gy), most = Math.max(F.go * 3, 2) * dt;   // (it catches up with where it should be: nothing jumps)
   if (b.fresh || g > 9 || g <= most) { b.x = P.x; b.y = P.y; } else { b.x += gx / g * most; b.y += gy / g * most / .8; } b.lift = b.fresh ? P.up * px : b.lift + (P.up * px - b.lift) * Math.min(1, dt * 9); b.fresh = 0; if (P.face) b.face = P.face; return !!P.mv || g > .02;
