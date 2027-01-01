@@ -77,7 +77,7 @@ function gardenRideSeat(R, car, seat, out) {
 /** Who of your friends sits in this car: Map seat -> their figure's record. */
 function gardenRideWho(R, car) { const M = new Map(); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (A.rd && !A.rd.off && A.rd.id === R.id && A.rd.car === car && !A.away) M.set(A.rd.seat, A); return M; }
 /** A seat to sit down on (not a strap to hang from). */
-const _rideSits = (pose) => pose === 'sit' || pose === 'paddle';
+const _rideSits = (pose) => /^(sit|paddle|row|boat)/.test(pose);   /* (the oars, the pedals: 94-garden-ride-7row.js) */
 /** The best free seat: beside a friend who is on already, else the nearest to you in that coach. */
 function _rideFree(R, car, part, x, z, not) {
   const W = gardenRideWho(R, car), S = {}; let b = -1, bd = 1e9; const F = [...W.keys()].map(k => { const q = gardenRideSeat(R, car, k, {}); return q && [q.x, q.z]; }).filter(Boolean);
@@ -99,7 +99,7 @@ const _rideH = (x, z) => { try { return Vale3D.stand(x, z / RIDE_ZS, _rideLayer(
 function gardenRideRows() {
   const out = []; if (_ride.on || !_ride.rides.size || !(window.GardenVale3D && GardenVale3D.on())) return out; if (gardenFloorOn()) { const O = gardenFloorOn(), q = gardenFloorSeat(); if (q) out.push({ key: 'rds:' + O.R.id, src: 'rds:' + O.R.id, act: 'way', kind: O.R.kind, words: O.R.sit || 'Sit down', name: '', x: _gw.px, y: _gw.py - .4, pri: 2, run: () => gardenRideOn(O.R, O.car, O.part, q.seat) }); return out; } const x = _gw.px, z = _gw.py * RIDE_ZS, S = {}, B = {}, h = _rideH(x, z);
   for (const R of _ride.rides.values()) {
-    let best = null; if ((R.layer || 0) !== _rideLayer() || R.shut && R.shut() || R.fair && R.floor) continue;
+    let best = null; if ((R.layer || 0) !== _rideLayer() || R.shut && R.shut()) continue; if (R.fair) { const q = R.floor ? R.F : R.stops[0]; if (Math.hypot(q.x - x, q.z - z) < (R.floor ? R.floor[0].hull[0] + 1.6 : R.wait || 2.6)) out.push({ key: 'rd:' + R.id, src: 'rd:' + R.id, act: 'way', kind: R.kind, words: _gneIn(R), name: '', x: _gw.px, y: _gw.py - .4, pri: 2.4, run: () => { gardenFairGo(R); return true; } }); continue; }   /* (a thing of the fair: one line, always the same; you get on as soon as a car stands there) */
     for (let c = 0; c < R.cars && !R.floor; c++) { const T = _rideT(R, c), s = R.state(c, T, S); if (!R.open && (s.stop < 0 || s.left < (R.hop || 1) || R.auto && s.stop)) continue; if (R.door) { const d = Math.hypot(R.door.x - x, R.door.z - z); if (d < R.door.r && (!best || s.left > best.left)) best = { d, c, p: 0, left: s.left }; continue; } for (let p = 0; p < R.parts.length; p++) { _rideBox(R, c, p, x, z, T, B); if (B.d < (R.reach || 1.5) && Math.abs(B.y - h) < 2.2 && (!best || B.d < best.d)) best = { d: B.d, c, p }; } }
     if (best) { const c = best.c, p = best.p; out.push({ key: 'rd:' + R.id, src: 'rd:' + R.id, act: 'way', kind: R.kind, words: R.words ? R.words(c) : 'Get on ' + R.name, name: '', x: _gw.px, y: _gw.py - .4, pri: 2.4, run: () => gardenRideOn(R, c, p) }); continue; }
     for (let i = 0; i < R.stops.length; i++) { const q = R.stops[i]; if (R.open || Math.hypot(q.x - x, q.z - z) > (R.wait || 2.6)) continue; out.push({ key: 'rdw:' + R.id, src: 'rdw:' + R.id, act: 'way', kind: R.kind, words: _rideNext(R, i).words, name: '', x: _gw.px, y: _gw.py - .4, pri: 1.2, note: true, /* only a notice: a boat's oars, a swim, a seat come before it (94-garden-zz-9map6.js) */ run: () => { gardenRideTimes(R, i); return true; } }); break; }
@@ -122,7 +122,7 @@ function _rideStep(O) {
   const ok = (a, b) => _gwFree(a, b / RIDE_ZS); if (ok(x, z)) return { x, y: z / RIDE_ZS }; const f = _gwNearestFreePt(x, z / RIDE_ZS, 3); if (f && (!q || Math.hypot(f.x - q.x, f.y * RIDE_ZS - q.z) < Math.max(6, P.hz + 4))) return f; return q ? _gwNearestFreePt(q.x, q.z / RIDE_ZS, 6) || O.base : _gwNearestFreePt(x, z / RIDE_ZS, 8) || O.base;
 }
 function gardenRideOff(o) {
-  const O = _ride.on; if (!O || O.leave) return false; if (O.R.floor && !(o && o.to)) return gardenFloorRise(O); const to = o && o.to || _rideStep(O), me = _ride.me || { x: _gw.px, y: 0, z: _gw.py * RIDE_ZS }; const from = { x: me.x, y: me.y, z: me.z };
+  const O = _ride.on; if (!O || O.leave) return false; if (O.R.stepOff && !(o && o.to)) { const to = O.R.stepOff(O); if (to) o = { to }; } if (O.R.floor && !(o && o.to)) return gardenFloorRise(O); const to = o && o.to || _rideStep(O), me = _ride.me || { x: _gw.px, y: 0, z: _gw.py * RIDE_ZS }; const from = { x: me.x, y: me.y, z: me.z };
   if (!(o && o.to) && _rideFly(O, from, to)) return true; O.leave = { t: 0, T: _rideDownT(from, to), from, to }; if (O.R.own && O.R.own.off) O.R.own.off(O); try { gardenSfx('rdstep'); } catch (e) { /* quiet */ } _ridePay(O); _rideSay(); _rideHud(); return true;
 }
 /** A ticket in the album: the first ride on each thing, and a coin or two a day for going somewhere. */

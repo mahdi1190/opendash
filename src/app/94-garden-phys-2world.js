@@ -93,7 +93,7 @@ function _gpxMake() {
   if (typeof _gaHide !== 'undefined') { for (const r of T.rows) if (r[5] && GARDEN_LOOSE_MAP[T.kinds[r[0]]]) _gaHide.set(r[5], Infinity); for (const r of gardenMore6()) if (GARDEN_LOOSE_MAP[r.art || r.kind]) _gaHide.set(r.id, Infinity); }   // (the old way of using them, drawn on the spot, is over)
 }
 /** Is a kind of the map one of the loose ones? Then it is neither walked round nor drawn where the map has it. */
-function gardenLooseOnMap(kind) { return !!GARDEN_LOOSE_MAP[kind]; }
+function gardenLooseOnMap(kind) { return !!GARDEN_LOOSE_MAP[kind] || typeof gardenPushed === 'function' && gardenPushed(kind); }   // (pushed: 94-garden-ride-7row.js)
 function _gpxWide(K) { return K.shape === 'box' ? Math.hypot(K.hx, K.hz) * .85 : K.r || Math.max(K.r0 || 0, K.r1 || 0) || .07; }
 function _gpxThing(id, kind, s, home) { const o = { id, kind, K: GARDEN_LOOSE[kind], s: s || 0, home, b: null, n: 0, own: 0, held: -1, off: [0, 0, 0], q: [0, 0, 0, 1], away: 0, seen: _gpx.t, said: -9, heard: -9, wetT: 0, high: 0, fresh: 1 }; _gpx.by.set(id, o); _gpx.list.push(o); return o; }
 function _gpxBody(o, at) {

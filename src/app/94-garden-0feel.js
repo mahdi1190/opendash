@@ -151,14 +151,14 @@ function _gmsgPaint() {
   // (the pointer over a line that is fading brings it back: it was going just as you reached for its button)
   if (!el) { el = _gmsg.el = document.createElement('div'); el.onpointerenter = () => { clearTimeout(_gmsg.t); clearTimeout(_gmsg.outT); el.classList.remove('is-out'); }; el.onpointerleave = _gmsgArm; }
   if (el.parentNode !== host) host.appendChild(el);
-  clearTimeout(_gmsg.outT);
+  clearTimeout(_gmsg.outT); host.classList.toggle('is-hold', M === H && !!H);   // (what goes on while you look at the middle stands over it; what has merely happened, at the side)
   // (a fresh line eases in; a change of words on a line already there, or "Now!", is simply there)
   el.className = 'gd-msg' + (M.kind === 'err' ? ' is-bad' : '') + (M.tone === 'now' ? ' is-now' : '') + (M.acts.length ? ' has-acts' : '') + (fresh && !M.urgent ? ' is-in' : '');
   el.setAttribute('role', M.kind === 'err' ? 'alert' : 'status');
   el.textContent = '';
   const p = document.createElement('span'); p.textContent = M.text; el.appendChild(p);
   for (const a of M.acts) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = a.label;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'vf-btn'; b.textContent = a.label;
     b.onclick = (ev) => { ev.stopPropagation(); if (_gmsg.temp === M) { _gmsg.temp = null; _gmsgPaint(); } try { a.run(); } catch (e) { console.error('[garden]', e); } };
     el.appendChild(b);
   }

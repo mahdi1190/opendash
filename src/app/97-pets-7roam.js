@@ -388,6 +388,7 @@ function _ptwWorld() {
 /** Your companion comes along, whatever it was up to: it wakes, leaves off and keeps re-aiming as you walk. Too far, or stuck behind something, and it hops to your heel. True while it is on its way. */
 function _ptwComeAlong(P) {
   const pl = P.me && !P.wow ? _ptwPlayer() : null; if (!pl) return false;
+  { const at = typeof tkPetSpot === 'function' ? tkPetSpot(P) : null; if (at) { if (Math.hypot(at.x - P.x, at.y - P.y) > .3) { if (P.tx == null || Math.hypot(at.x - P.tx, at.y - P.ty) > .3) { if (P.busy > 0) { P.busy = 0; P.cb = null; if (P.act) P.setAct(''); } P.walkTo(at.x, at.y, false, () => P.sit()); } } else if (P.tx == null) { P.sit(); P.busy = .6; } return true; } }   /* (its owner talks to somebody: beside them, never in between) */
   const d = Math.hypot(pl.x - P.x, (pl.y - P.y) * 1.4);
   if (P.guideNoWarp) { P.lost = false; if (d <= 3) P.guideNoWarp = false; }
   if (!P.guideNoWarp && (d > 9 || P.lost)) {

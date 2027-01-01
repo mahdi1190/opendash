@@ -134,7 +134,7 @@ function _vgHostFrame(dt) {
   if (R.phase === 'gather') {
     // the course is found meanwhile (the path service, sliced); folk run to the start; at most the game's own gather time
     const allIn = R.folk.every(id => (R.inAt && R.inAt[id]) || !gardenFolkDriven(id) || (gardenFolkDriven(id).failed));
-    if (_vgWaiting(R)) { if (R.wantFriend && secs > 40) { _vgFail(R, 'Nobody joined in this time. Ask again when they are nearer.'); return; } } else if ((R.ready && (allIn || secs > R.G.gather + 4)) || secs > R.G.gather + 8) {   // (a few seconds more for anyone still running there)
+    if (_vgWaiting(R) || R.ready && !R.I.late && askHolds('vg', R.game, secs)) { if (R.wantFriend && secs > 40) { _vgFail(R, 'Nobody joined in this time. Ask again when they are nearer.'); return; } } else if ((R.ready && (allIn || secs > R.G.gather + 4)) || secs > R.G.gather + 8) {   // (a few seconds more for anyone still running there)
       if (!R.ready) { _vgFail(R, VF3_SAY.noWhere); return; }
       // anyone who could not get there is left out (they go back to their day)
       for (const id of R.folk.slice()) if (!(R.inAt && R.inAt[id])) { const D = gardenFolkDriven(id); const V = _vf3V(id); if (!D || !V || Math.hypot(V.x - R.at.x, V.y - R.at.y) > 6) { R.folk.splice(R.folk.indexOf(id), 1); gardenFolkRelease(id, 'game'); } }
@@ -301,11 +301,10 @@ function _vgReward(game, folk, res, me, visit) {
   }
   const d = W['vgd.' + game] && W['vgd.' + game].d === today ? W['vgd.' + game] : { d: today, n: 0 }; d.n++; W['vgd.' + game] = d;
   W['vgp.' + game] = (Number(W['vgp.' + game]) || 0) + 1;
-  let xp = 0, mat = '';
-  try { if (d.n <= 3 && _grGive('gm.' + game + '.' + d.n, { x: 1 })) xp += 1; } catch (e) { /* not ready */ }
+  let mat = '';
   if (won) {
     W['vr.' + game] = (Number(W['vr.' + game]) || 0) + 1;
-    try { if (_grGive('gmw.' + game, { x: 2, [G.mat]: 1 })) { xp += 2; mat = G.matWords; } } catch (e) { /* not ready */ }
+    try { if (_grGive('gmw.' + game, { [G.mat]: 1 })) mat = G.matWords; } catch (e) { /* not ready */ }
   }
   // your best (a race's time, the time to find everyone, the most skips, the time to dig all three)
   const best = I && I.best ? I.best(mine, won) : null;
@@ -315,9 +314,10 @@ function _vgReward(game, folk, res, me, visit) {
   const n = game === 'stones' ? Number(W['vb.stones']) || 0 : Number(W['vr.' + game]) || 0, prizes = [];
   for (const [step, decor] of valePrizeStep(game, n)) { try { if (typeof gpGrant === 'function' && gpGrant('gm-' + game + '-' + step, { ['decor:' + decor]: 1 })) prizes.push(decor); } catch (e) { /* not ready */ } }
   _wdSave(); try { _gdSave(); } catch (e) { /* the wd save carries it */ }
+  // coins and prizes: the one call every game ends with (94-garden-win-1core.js), each on their own page, the round's name the same on both
+  { const Q = _vgm.R || _vgm.G, n = res.length; if (Q && Q.game === game) gardenWin({ game: 'folk-' + game, round: 'vg.' + Q.i, good: G.coop ? 0.85 : won || n < 2 ? 1 : Math.max(0.5, 1 - 0.5 * (mine.place - 1) / (n - 1)), won: !G.coop && won, with: res.filter(r => r.w != null && r.w !== me).map(r => r.w) }); }
   // one line that says what you got (plain words; nothing about streaks or counts to come)
   const bits = [];
-  if (xp) bits.push('+' + xp + ' XP');
   if (mat) bits.push(mat);
   if (warm) bits.push(folk.length === 1 ? _vgFolkCap(folk[0]) + ' is a little fonder of you' : 'the folk are a little fonder of you');
   if (pb) bits.push('your best yet: ' + valeBestWords(game, best));
@@ -355,19 +355,31 @@ function _vgAskTick(m) {
   if (now - (_vgm.askAt || -1e9) < VG_ASK.gap) return;
   if (W.vtl && W.vtl.d === today && !W.vtl.done) { const V = _vf3V(W.vtl.id); if (V && V.visit) return; }   // (someone is on the way over with a story)
   if (W['vgi'] && W['vgi'].d === today && W['vgi'].n >= 2) return;   // (two asks a day at most)
-  for (const id of _vgAbout(VG_ASK.near)) {
+  const pal = (gardenHash('vgwho|' + today + ((W['vgi'] && W['vgi'].d === today && W['vgi'].n) || 0)) & 1) ? _vgAskPal() : null;   // (one of them goes to your friend as often as to you)
+  for (const id of pal ? _vgAbout(70) : _vgAbout(VG_ASK.near)) {
+    if (pal) { const q = _vf3V(id); if (!q || Math.hypot(q.x - pal.x, q.y - pal.y) > VG_ASK.near) continue; }
     const row = VALE_GAME_FOLK[id]; if (!row || !row.asks || W['vgi.' + id] === today) continue;
     if (gardenHash('vgask|' + today + id) % 3 === 0) continue;   // (not every day)
-    const game = row.asks.find(g => _vgm.impl.has(g) && !gardenGameCan(g)); if (!game) continue;
+    const game = row.asks.find(g => _vgm.impl.has(g) && !gardenGameCan(g, pal ? { x: pal.x, y: pal.y } : undefined)); if (!game) continue;
     const V = _vf3V(id); if (!V || V.visit || V.hold) continue;
-    const at = typeof _vfrTalkSpot === 'function' ? _vfrTalkSpot(V, _gw.px, _gw.py) : null; if (!at) continue;
+    const who = pal || { x: _gw.px, y: _gw.py }, at = typeof _vfrTalkSpot === 'function' ? _vfrTalkSpot(V, who.x, who.y) : null; if (!at) continue;
     _vgm.askAt = now; W['vgi.' + id] = today; W['vgi'] = { d: today, n: (W['vgi'] && W['vgi'].d === today ? W['vgi'].n : 0) + 1 }; _wdSave();
+    if (pal) { const I = _vgm.inv = { id, game, at: '', t0: now, w: pal.w }; gardenFolkDrive(id, { to: at, gait: id === 'pip' || id === 'quince' ? 'r' : 'w', by: 'game', face: { x: pal.x, y: pal.y }, then: () => { if (_vgm.inv !== I) return; gardenFolkPose(id, id === 'pip' ? 'point' : '', { x: pal.x, y: pal.y }); coBoth('vgask', id + '.' + game + '.' + pal.w); } }); setTimeout(() => { if (_vgm.inv === I) { _vgm.inv = null; gardenFolkRelease(id, 'game'); } }, 45000); return; }
     const words = _vgm.impl.get(game).askAt ? _vgm.impl.get(game).askAt({ x: _gw.px, y: _gw.py }) : '';
     _vgm.inv = { id, game, at: words, t0: now };
     gardenFolkDrive(id, { to: at, gait: id === 'pip' || id === 'quince' ? 'r' : 'w', by: 'game', face: { x: _gw.px, y: _gw.py }, then: () => _vgAskSay() });
     return;
   }
 }
+/** A friend who is about and standing still, for one of the folk to go and ask. */
+function _vgAskPal() { if (!_vgFriends()) return null; for (const A of _gll.actors.values()) if (!A.me && !A.away && !A.rm && !A.moving && !A.bk && A.bkOn == null && Number.isFinite(A.x)) return A; return null; }
+/* One of the folk has come to YOU, on a visit (who.game.slot), or your friend has said not now (who.no). */
+coBothOn('vgask', (v) => {
+  const [id, game, w] = String(v).split('.'), G = VALE_GAMES[game], row = VALE_FOLK_ROW.get(id); if (!row) return;
+  if (_vgHostSide()) { const I = _vgm.inv; if (game === 'no' && I && I.id === id && I.w != null) { _vgm.inv = null; gardenFolkRelease(id, 'game'); } return; }
+  if (!G || Number(w) !== _vgMeSlot()) return; const no = () => coBoth('vgask', id + '.no'), V = typeof _vfg !== 'undefined' ? _vfg.V.get(id) : null; if (!V || gardenGameBusy() || p3Busy() || typeof gardenWorldCovered === 'function' && gardenWorldCovered() || Math.hypot(V.x - _gw.px, V.y - _gw.py) > 8) { no(); return; } let yes = false;
+  wdTalk({ own: 1, name: row.name, art: gardenCastSvg(row.cast), lines: [vgLine(id, game, 'ask', 'the finish') || 'Fancy a game? ' + G.name], at: { x: V.x, y: V.y }, bye: VF3_SAY.notNow, actions: [{ label: VF3_SAY.yes, primary: true, run: () => { yes = true; wdTalkClose(true); _vgAskHost(game, id); } }], onClose: () => { if (!yes) no(); } });
+});
 function _vgAskSay() {
   const I = _vgm.inv; if (!I) return;
   const V = _vf3V(I.id); if (!V) { _vgm.inv = null; return; }
@@ -545,7 +557,7 @@ function gardenGameHeard(A, ev) {
   if (e === 'ask') {
     if (R) { if (!R.people.has(w) && R.phase !== 'result') { R.people.set(w, { w, me: false, score: 0, place: 0, done: false, n: 0 }); R.dirty = true; } return; }
     const game = String(ev.p || ''); if (!VALE_GAMES[game]) return;
-    const by = typeof ev.v === 'string' && VALE_FOLK_ROW.has(ev.v) ? ev.v : '';
+    const by = typeof ev.v === 'string' && VALE_FOLK_ROW.has(ev.v) ? ev.v : ''; if (_vgm.inv && _vgm.inv.w === w) { const id = _vgm.inv.id; _vgm.inv = null; gardenFolkRelease(id, 'game'); }
     gardenValeGameStart(game, { by, at: Number.isFinite(A.x) ? { x: A.x, y: A.y } : null, me: false, guest: w });
     return;
   }
@@ -609,7 +621,7 @@ function gardenGameGuestEvent(ev) {
     const G = _vgm.G = { i: ev.i, game: ev.p, G: VALE_GAMES[ev.p], I: _vgm.impl.get(ev.p), at: { x: ev.x + 0.5, y: ev.y + 0.5 }, folk: String(ev.v || '').split('_').filter(id => VALE_FOLK_ROW.has(id)), phase: Number(ev.ql) || 0, people: [], joined: false, over: false, lastT: performance.now(), pt: performance.now(), l: Array.isArray(ev.l) ? ev.l : [], sprites: [] };
     try { if (G.I.gStart) G.I.gStart(G, ev); } catch (err) { console.error('[vale games]', err); }
     _vgKeys(); _vgChipPaint(true);
-    if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) < 14) { try { gardenToast(`${G.G.name}: walk up to the start and click it to join in.`, { icon: G.G.icon }); } catch (e2) { /* fine */ } }
+    if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) < 14) askElse('vg', G.game, () => { if (_vgm.G === G && !G.joined) gardenToast(`${G.G.name}: walk up to the start and click it to join in.`, { icon: G.G.icon }); });
     return;
   }
   // (you left, and the one who runs it did not hear: said again, or the round would wait for you)
@@ -676,7 +688,7 @@ function _vgGuestFrame(dt) {
 /** A friend's figure menu (94-garden-live-3host.js and -2visit.js, hook W5): play a game with them, no villager needed. */
 function gardenGameFriendButtons(A, close) {
   const out = []; if (!A || gardenGameBusy() || typeof _gsvBtn !== 'function') return out;
-  for (const g of ['tag', 'race', 'seek']) {
+  for (const g of ['tag', 'race', 'seek', 'hide']) {
     if (!_vgm.impl.has(g)) continue;
     if (_vgHostSide() && gardenGameCan(g)) continue;
     out.push(_gsvBtn(VALE_GAMES[g].word, { icon: VALE_GAMES[g].icon, kind: 'btn-ghost', tip: VALE_GAMES[g].rule, run: () => { close(); if (_vgHostSide()) { const R0 = gardenValeGameStart(g, {}); if (R0 && _vgm.R) { _vgm.R.people.set(A.w, { w: A.w, me: false, score: 0, place: 0, done: false, n: 0 }); _vgm.R.dirty = true; } } else _vgAskHost(g, ''); } }));

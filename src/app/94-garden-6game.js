@@ -184,24 +184,14 @@ function gardenGamePainted(m) {
   if (pv && gardenFun() !== 'off') for (const v of m.visitors) if (!pv.has(v.id) && _gdG().disc[v.id] && !(typeof gardenLifeOwns === 'function' && gardenLifeOwns(v.id))) { const nm = v.def.name; gardenMessage(/[’']s /.test(nm) ? `${nm} visited!` : `${/^[aeiou]/i.test(nm) ? 'An' : 'A'} ${nm.toLowerCase()} visited!`, { ambient: true, source: 'visitor:' + v.id, icon: 'paw-print' }); }
 }
 function _gdgNote(text) { gardenMessage(text); }
-/** Something new has opened: a small card under the menu button. It opens on a click, and goes by itself if you leave it. */
+/** Something new has opened: a brass dot on the menu button, and the menu says what, until it has been read (94-garden-world-2menu.js). */
+const gardenNewNews = { list: [], read: false };   // (the names of places that have opened)
+/** In one line: 'The wild woods and Lake Orrin are open', 'The wild woods, Lake Orrin and 4 more are open'. */
+function gardenNewSay() { const L = gardenNewNews.list, n = L.length, one = (s) => s[0].toUpperCase() + s.slice(1); if (!n) return ''; return one(n === 1 ? L[0] : n === 2 ? L[0] + ' and ' + L[1] : `${L[0]}, ${L[1]} and ${n - 2} more`) + (n > 1 || /s$/.test(L[0]) ? ' are open' : ' is open'); }
 function gardenLevelUpCard(d) {
-  const box = _gdgBox(); if (gardenFun() === 'off' || !box) return;
-  let c = box.querySelector(':scope > .gx-news');
-  if (d.kind === 'level') {
-    if (c) c.remove();
-    c = document.createElement('div'); c.className = 'gx-panel gx-news'; c.setAttribute('role', 'status');
-    c.innerHTML = `<button type="button" class="gx-news-h" aria-expanded="false">${icon('sparkles')}<b>Something new</b>${icon('chevron-down')}</button><div class="gx-news-b" hidden><p>You have grown as a gardener.</p><ul></ul><button type="button" class="gx-btn">Lovely</button></div>`;   // (no level numbers: your title comes from the Field Journal's pages)
-    if (typeof gardenSfx === 'function') gardenSfx('level');
-    const h = c.firstChild, body = c.lastChild; let t = 0; const shut = () => { if (c.matches(':hover') || !body.hidden) { t = setTimeout(shut, 2000); return; } c.remove(); }; t = setTimeout(shut, 14000);
-    h.onclick = () => { body.hidden = !body.hidden; h.setAttribute('aria-expanded', String(!body.hidden)); };
-    body.querySelector('button').onclick = () => { clearTimeout(t); c.remove(); box.focus({ preventScroll: true }); };
-    c.addEventListener('pointerdown', ev => ev.stopPropagation());
-    box.appendChild(c);
-  } else if (c && d.kind === 'area') {
-    const li = document.createElement('li'); li.textContent = d.text; c.querySelector('ul').appendChild(li);
-    c.querySelector('p').textContent = 'More of the vale has opened up. Have a look around.';
-  }
+  const box = _gdgBox(), N = gardenNewNews; if (gardenFun() === 'off' || !box) return;
+  if (d.kind === 'level') { if (typeof gardenSfx === 'function') gardenSfx('level'); return; }   // (no level numbers: your title comes from the Field Journal's pages)
+  const q = String(d.text || '').replace(/^[^:]*: “[^”]*” /, ''), t = (/^(.*?) (?:is|are) open/.exec(q) || /^A gate has opened: (.*)$/.exec(q) || /^[^:]*: (.*?) is open/.exec(q) || [])[1]; if (!t) return; if (N.read) { N.list = []; N.read = false; } if (!N.list.includes(t)) N.list.push(t); try { _ghMenu(box, gardenHere()); } catch (e) { /* with the next one */ }
 }
 
 /* ---------- hover card with a growth ring ---------- */

@@ -1,6 +1,6 @@
 // The hard rules. Each failure is one line naming the thing and its place; make-island-v7.mjs writes nothing while any stands.
 import * as P from './plan.mjs'; import * as T from './things.mjs';
-import { GAP, ZS, parted, localTo, frontOf, boxOf } from './place.mjs'; import { nearLine, lerp } from './raster.mjs'; import { sheetGrid as g, BODY } from './build.mjs';
+import { GAP, ZS, parted, localTo, frontOf, boxOf } from './place.mjs'; import { nearLine, lerp } from './raster.mjs'; import { sheetGrid as g, BODY } from './build.mjs'; import { ON_RAILS, alongRails, landOnRails } from './routes.mjs';
 const at = r => `${r.id || r.kind} at ${r.x},${r.y}${r.layer ? ' (floor ' + r.layer + ')' : ''}`;
 export function rules(M, V5) {
   const { D, S, links, under, over, plots, feet, levels } = M, { G } = D, bad = {}, no = (k, s) => (bad[k] = bad[k] || []).push(s), body = r => r.k.body !== 'none' || r.o.firm, tied = (a, b) => a.kind === 'gatepost' && b.k.cat === 'line' || b.kind === 'gatepost' && a.k.cat === 'line' || a.run && a.run === b.run || a.by && (a.by === b.id || a.by === b.by) || b.by && b.by === a.id || a.o.to && a.o.to === b.id || b.o.to && b.o.to === a.id;
@@ -39,6 +39,11 @@ export function rules(M, V5) {
   for (let j = 4; j < g.n - 4; j += 2) for (let i = 4; i < g.n - 4; i += 2) { const k = j * g.n + i, x = g.x(i), y = g.x(j), q = G.idx(x, y); if (!levels[0].seen[0][k]) continue; if (D.wet[q] === 1 && !D.deck[q] && D.fd[q] < -.35) no('walks on water', x + ',' + y); }
   /* 10 every id has its home */
   for (const c of S.covered || []) no('something lies on players’ land', c);
+  /* 11 what runs on rails has its way: nobody's land on it, nothing standing in it, and road under both tracks of the tram */
+  for (const r of ON_RAILS) { for (const id in landOnRails(r, Object.fromEntries(Object.entries(plots).map(([k, p]) => [k, p.cells])))) no('land for sale on the rails', `${id} on ${r.id}`);
+    const P = alongRails(r.line), had = new Set(), off = []; for (const [x, z, ux, uz] of P) { if (r.road) for (const e of [-r.road, 0, r.road]) { const k = G.idx(x + ux * e, (z + uz * e) / ZS); if (D.wd[k] > .6 /* (between a gate's jambs the grid's edge is a hand off) */ && !D.pz[k] && !D.deck[k]) off.push((x + ux * e).toFixed(1) + ',' + ((z + uz * e) / ZS).toFixed(1) + ' by ' + D.wd[k].toFixed(2)); }
+      for (const q of S.near(S.cells, { x, z, hx: r.free, hz: r.free, c: 1, s: 0 })) if (body(q) && !q.layer && !had.has(q) && !/^(tram|gate)-/.test(q.kind) && Math.abs(q.box.y || 0) < 9 && parted({ x, z, hx: r.free, hz: .2, c: ux, s: -uz }, q.box) < 0) { had.add(q); no('stands on the rails', `${at(q)} on ${r.id}`); } }
+    if (off.length) no('rails with no road under them', `${r.id}: ${off.length} places: ${off.slice(0, 14).join(' ')}`); }
   for (const p of V5.static) if (!S.ids.has(p.id) && !/^(ld-cottage-x|lane-gate)$/.test(p.id)) no('missing', p.id); for (const s of V5.retainedSectionEntitlements) if (!plots[s.id]) no('missing', 'plot ' + s.id); for (const [id, , a] of T.STORY) if (typeof a === 'string' && !S.ids.has(a)) no('missing', 'story place ' + id + ' (' + a + ')'); for (let i = 1; i <= 19; i++) if (!S.ids.has('lane-lamp-' + i)) no('missing', 'lane-lamp-' + i); if (S.rows.filter(r => r.play).length < 120) no('missing', 'fewer than 120 things to play with'); for (const s of S.lost) no('lost', s);
   return bad;
 }

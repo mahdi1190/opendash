@@ -1,8 +1,7 @@
 /* ============================================================
    THE MAP'S WAYS, PLAYED (26 Dec 2026, map v6). The feet's side of the three floors is 94-garden-world-1map6.js; this file is what you
    press, what friends see, and the way there when it crosses floors. Nothing here names a place: every row is read from the layout.
-     gardenMap6ActRows(px, py)   the prompts: a ladder, a hatch, a lift, a rope, a zip line (stairs and cave mouths are simply walked on to),
-                                 and the carts and ferries
+     gardenMap6ActRows(px, py)   the prompts: a ladder, a hatch, a lift, a rope, a zip line (stairs and cave mouths are simply walked on to)
      gardenTripTo(pt, then, o)   walk to a spot on any floor (o.layer; else the floor you are on, else the ground): down the ladder, along,
                                  up the steps. null when a plain walk does it
      gardenLayerTell()           tell friends which floor you are on (a word with where you are: their copy of you goes there)
@@ -12,8 +11,6 @@
    ============================================================ */
 const _g6 = { trip: null, comp: [null, null, null], seen: '', told: 0, tellAt: [], rows: null, trunks: null };
 /* ---------- the prompts ---------- */
-const G6_RIDE = Object.freeze({ cart: ['Ride with the carter', 'the carter'], ferry: ['Take the ferry', 'the ferry'] });
-function _g6RideWords(r, from) { const to = from ? r.b : r.a, c = gardenIslandCells6(), z = _gi6At(c, 'zone', to[0], to[1]), R = z && c.regions.get(z), k = /^ferry/.test(r.kind) ? 'ferry' : 'cart'; return G6_RIDE[k][0] + (R ? ' to ' + R.name : r.to ? ' to ' + r.to[from ? 1 : 0] : ''); }
 function gardenMap6ActRows(px, py) {
   const out = []; if (!GARDEN_MAP6 || _m6.ride) return out; const s = _m6.pl;
   for (const l of gardenLinks()) {
@@ -22,7 +19,6 @@ function gardenMap6ActRows(px, py) {
     const to = e === l.a ? l.b : l.a, up = to.layer > s || s === 1, W = M6_ASK[l.as || l.kind] || ['Go down', 'Go up'], down1 = l.a.layer === 0 && l.b.layer === 1, first = e === l.a;
     out.push({ key: 'way:' + l.id, src: 'way:' + l.id, act: 'way', kind: l.kind, words: up && /^stair/.test(l.kind) && l.name && !/stair/.test(l.name) ? 'Go up to ' + l.name : W[(down1 ? first : up) ? 0 : 1], name: l.name || '', x: e.x, y: e.y, pri: 2, run: () => { gardenLinkGo(l); return true; } });
   }
-  if (!s) gardenRides().forEach((r) => { const E = gardenRideEnds(r); for (const [e, at] of [[1, E[0]], [0, E[1]]]) if (Math.hypot(at[0] - px, (at[1] - py) * .8) < 1.9) out.push({ key: 'ride:' + r.id + e, src: 'ride:' + r.id, act: 'way', kind: r.kind, words: _g6RideWords(r, e), name: r.name || '', x: at[0], y: at[1], pri: 1, run: () => gardenRideGo(r) }); });
   return out;
 }
 if (typeof gartActNearby === 'function') {

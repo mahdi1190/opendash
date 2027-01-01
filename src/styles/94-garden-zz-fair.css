@@ -42,10 +42,10 @@
    line under it for the bead you picked */
 .gfw { display: grid; gap: 6px; justify-items: center; margin: 4px 0 10px; }
 .gfw-svg { width: min(280px, 100%); height: auto; display: block; overflow: visible; }
-.gfw-svg .gfw-mo { font: 600 8.6px/1 Georgia, serif; fill: #5a4630; }
-.gfw-svg .gfw-season { font: italic 600 8px/1 Georgia, serif; fill: #5a4630; opacity: .75; letter-spacing: .04em; }
-.gfw-svg .gfw-year { font: italic 700 11px/1 Georgia, serif; fill: #8a6a46; }
-.gfw-svg .gfw-q { font: 700 10px/1 Georgia, serif; fill: #8a7a5a; }
+.gfw-svg .gfw-mo { font: 400 8.6px/1 var(--f-sign); fill: #5a4630; }
+.gfw-svg .gfw-season { font: 400 8px/1 var(--f-sign); fill: #5a4630; opacity: .75; letter-spacing: .04em; }
+.gfw-svg .gfw-year { font: 400 11px/1 var(--f-sign); fill: #8a6a46; }
+.gfw-svg .gfw-q { font: 400 10px/1 var(--f-sign); fill: #8a7a5a; }
 .gfw-bead { cursor: pointer; outline: none; }
 .gfw-bead:focus-visible > circle:nth-of-type(1), .gfw-bead:hover > circle:last-of-type { stroke-width: 2; }
 .gfw-bead:focus-visible { filter: drop-shadow(0 0 2px #e2b03a); }

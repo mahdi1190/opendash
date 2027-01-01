@@ -44,7 +44,7 @@ function gardenSeaLand() {
 function _gbchRest(B) { B.mine = false; B.helm = null; B.crew.clear(); B.v = 0; B.w = 0; B.dropAt = 0; B.sail = false; B.moored = true; B.beached = true; B.moving = false; B.anchored = false; B.target = null; B.auto = null; B.wx = B.wy = null; B.goAt = 0; _gsea.afloat = null; }
 /** The boats of your own garden, kept where they lie (a visitor's are not kept: they go home with them). */
 function _gbchSave(B) {
-  try { if (typeof gardenVisitOn === 'function' && gardenVisitOn()) return; const L = _gbchSaved().filter(r => r.t !== B.type); if (B.beached) L.push({ t: B.type, x: Math.round(B.x * 100) / 100, y: Math.round(B.y * 100) / 100, h: Math.round(B.h) }); _gdG().seen['pl.sea.ashore'] = L.map(r => [r.t, r.x, r.y, r.h].join(',')).join(';'); _gseaSaveQuiet(); } catch (e) { /* not ready */ }
+  try { if (/^v\d/.test(B.key) || typeof gardenVisitOn === 'function' && gardenVisitOn()) return; const L = _gbchSaved().filter(r => r.t !== B.type); if (B.beached) L.push({ t: B.type, x: Math.round(B.x * 100) / 100, y: Math.round(B.y * 100) / 100, h: Math.round(B.h) }); _gdG().seen['pl.sea.ashore'] = L.map(r => [r.t, r.x, r.y, r.h].join(',')).join(';'); _gseaSaveQuiet(); } catch (e) { /* not ready */ }
 }
 function _gbchSaved() { try { return String(gpGet('sea.ashore', '') || '').split(';').map(s => { const [t, x, y, h] = s.split(','); return { t, x: +x, y: +y, h: +h }; }).filter(r => GARDEN_BOATS[r.t] && Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.h)); } catch (e) { return []; } }
 function _gbchRestore() {

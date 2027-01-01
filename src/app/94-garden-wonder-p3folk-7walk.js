@@ -4,8 +4,9 @@
    service's lanes); you walk beside them. Every so often they say something about what you pass (a bench, a bridge, a tree, the water, a
    lamp, a bed you planted: by kind and terrain beside the way, never two about one thing). Once on each walk they stop to show you
    something: a nest in a tree in spring, a fish rising at dusk, an old mark on a stone, a mushroom after rain, a sight you have not found.
-   It goes in your Journal. Fall behind and they wait ("Come on, slowcoach!"); wander off and "Another time, then." Friends can walk along:
-   the villager waits for the slowest and teases them by name (fx p3|walk to the host, p3|say from it).
+   It goes in your Journal. Fall behind and they wait ("Come on, slowcoach!"); wander off and "Another time, then." Friends can walk along, and
+   either of you may begin one: the villager waits for the slowest and teases them by name, and what they show you and what it gives is
+   for everybody who walks (fx p3|walk to the host, n: 1 to begin one; p3|say from it; coBoth 'walk': <who>.start|show|end|lost|no[.<what>]).
    Rewards: +1 friendship (once a day a villager), 1 XP; the first walk with each a Journal line; the ribbon "Good company" (five folk).
    Saved: p3w.<id>.<show> (a stop's day), p3wj (the Journal's lines: [[villager, show, day], ...], the last 12), p3wf.<id> (walked with).
    ============================================================ */
@@ -56,7 +57,9 @@ function _p3wWhere(V) {
 /* ---------- the row ---------- */
 p3On('rows', (px, py) => {
   const m = _p3.m; if (!m) return [];
-  if (m.visit) { const out = []; for (const [id, g] of _p3w.guest) { if (performance.now() - g.t > 60000) { _p3w.guest.delete(id); continue; } const V = typeof _vfg !== 'undefined' ? _vfg.V.get(id) : null; if (!V || g.joined || Math.hypot(V.x - px, (V.y - py) * 1.3) > 3) continue; out.push({ key: 'p3w-along:' + id, act: 'p3', src: 'p3wa:' + id, run: () => { g.joined = true; p3Fx('walk', { i: id }); p3Toast(`You walk along with ${p3Lower(id)}.`, 'footprints'); }, words: 'Walk along', x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.95 }); } return out; }
+  if (m.visit) { const out = []; for (const [id, g] of _p3w.guest) { if (performance.now() - g.t > 60000) { _p3w.guest.delete(id); continue; } const V = typeof _vfg !== 'undefined' ? _vfg.V.get(id) : null; if (!V || g.joined || Math.hypot(V.x - px, (V.y - py) * 1.3) > 3) continue; out.push({ key: 'p3w-along:' + id, act: 'p3', src: 'p3wa:' + id, run: () => p3WalkAlong(id), words: 'Walk along', x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.95 }); }
+    if (!out.length && !p3Busy() && typeof _vfg !== 'undefined' && !(performance.now() - (_p3w.askT || -1e9) < 6000)) for (const [id, V] of _vfg.V) { if (_p3w.guest.has(id) || !V.S || V.a !== 'walk' && !V.moving || !VALE_FOLK_ROW.has(id) || Math.hypot(V.x - px, (V.y - py) * 1.3) > 2.5) continue; out.push({ key: 'p3w:' + id, act: 'p3', src: 'p3w:' + id, run: () => { _p3w.askT = performance.now(); p3Fx('walk', { i: id, n: 1 }); }, words: 'Walk with ' + p3Lower(id), x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.92 }); } return out; }   // (you begin one: the garden's own page sets them on their way)
+  { const W = _p3w.W, V = W && !W.me ? p3V(W.id) : null; if (V && Math.hypot(V.x - px, (V.y - py) * 1.3) < 3) return [{ key: 'p3w-along:' + W.id, act: 'p3', src: 'p3wa:' + W.id, run: () => p3WalkAlong(W.id), words: 'Walk along', x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.95 }]; }
   if (_p3w.W || typeof _vfr === 'undefined' || !_vfr.on || p3Busy()) return [];
   const out = [];
   for (const V of _vfr.list || []) {
@@ -67,12 +70,18 @@ p3On('rows', (px, py) => {
   }
   return out;
 });
-function _p3wStart(id) {
+/** I walk along with them, on whichever page: a walk that is on. */
+function p3WalkAlong(id) {
+  const guest = !!(_p3.m && _p3.m.visit), g = guest ? _p3w.guest.get(id) : _p3w.W && _p3w.W.id === id ? _p3w.W : null; if (!g) return false; if (guest ? g.joined : g.me) return true;
+  if (guest) { g.joined = true; g.t = performance.now(); p3Fx('walk', { i: id }); } else g.me = true; p3Toast(`You walk along with ${p3Lower(id)}.`, 'footprints'); return true;
+}
+function _p3wStart(id, w) {
   const V = p3V(id), m = _p3M(); if (!V || !V.path || !m || _p3w.W) return false;
   const pts = V.path.map(p => ({ x: p.x, y: p.y })), A = _p3wAlong(V, pts, m), where = _p3wWhere(V);
-  _p3w.W = { id, pts, along: A.along, stop: A.stop, said: new Set(), nextT: performance.now() + 7000, t0: performance.now(), lagT: 0, farT: 0, stopped: false, friends: new Set(), lines: _p3wLines(id) };
+  _p3w.W = { id, pts, along: A.along, stop: A.stop, said: new Set(), nextT: performance.now() + 7000, t0: performance.now(), lagT: 0, farT: 0, stopped: false, me: w == null, friends: new Set(w == null ? [] : [w]), lines: _p3wLines(id) };
   gardenFolkDrive(id, { path: pts, gait: 'w', by: 'fest', noTalk: true, then: () => _p3wEnd(true) });
   p3Ambient(`${p3Name(id)}: “${where ? P3_WALK_SAY.start(where) : P3_WALK_SAY.startAny}”`, 6000);
+  coBoth('walk', id + '.start.' + (w == null ? 'x' : w));
   return true;
 }
 /** Every line this villager might say on a walk, in one fixed order (so a friend's screen can be sent a number). */
@@ -87,12 +96,13 @@ function _p3wFrame() {
   const V = p3V(W.id), D = V && V.drive, now = performance.now();
   if (!V || !D || D.by !== 'fest') { _p3w.W = null; return; }   // (taken by a game or a moment: the walk is over)
   // you (and any friend walking along) too far behind: they wait, then give up
-  let far = typeof _gw !== 'undefined' ? Math.hypot(_gw.px - V.x, _gw.py - V.y) : 0, slow = null;
-  try { for (const w of W.friends) { const A = _gll.actors.get(w); if (A && Number.isFinite(A.x)) { const d = Math.hypot(A.x - V.x, A.y - V.y); if (d > far && d < 8) { far = d; slow = A; } } } } catch (e) { /* alone */ }
-  if (far > 12 || (W.farT && now - W.farT > 60000)) { _p3wSay(W, P3_WALK_SAY.lost, -1); _p3wEnd(false); return; }
+  let far = typeof _gw !== 'undefined' && W.me ? Math.hypot(_gw.px - V.x, _gw.py - V.y) : 0, slow = null, near = W.me ? far : 99;
+  try { for (const w of W.friends) { const A = _gll.actors.get(w); if (A && Number.isFinite(A.x)) { const d = Math.hypot(A.x - V.x, A.y - V.y); near = Math.min(near, d); if (d > far && d < 8) { far = d; slow = A; } } } } catch (e) { /* alone */ }
+  if (near < 8 && far > 8) far = near;   // (one of you has wandered off: they walk on with the other)
+  if (near > 12 || (W.farT && now - W.farT > 60000)) { _p3wSay(W, P3_WALK_SAY.lost, -1); coBoth('walk', W.id + '.lost'); _p3wEnd(false); return; }
   if (far > 4) {
     if (!W.farT) W.farT = now;
-    D.stop = now + 500; D.pose = ''; D.face = { x: _gw.px, y: _gw.py };
+    D.stop = now + 500; D.pose = ''; D.face = slow ? { x: slow.x, y: slow.y } : { x: _gw.px, y: _gw.py };
     if (now - W.lagT > 12000) { W.lagT = now; const L = P3_WALK_SAY.lag[W.id] || P3_WALK_SAY.lag['*']; _p3wSay(W, slow ? P3_WALK_SAY.friend(String(slow.n || 'you').split(/\s+/)[0]) : L[p3Seed('lag', now) % L.length], -1); }
     return;
   }
@@ -105,9 +115,7 @@ function _p3wFrame() {
     W.stopped = true; W.stopping = true;
     const S = P3_WALK_SHOW[W.stop.show], tgt = W.stop.t;
     D.stop = now + 5200; D.pose = 'point'; D.face = { x: tgt.x, y: tgt.y }; V.drawn = '';
-    _p3wSay(W, S.t, -1);
-    const Wd = _p3W(); Wd['p3w.' + W.id + '.' + W.stop.show] = _p3Today();
-    const j = Array.isArray(Wd.p3wj) ? Wd.p3wj.slice(-11) : []; j.push([W.id, W.stop.show, _p3Today()]); Wd.p3wj = j; _p3Save();
+    _p3wSay(W, S.t, -1); coBoth('walk', W.id + '.show.' + W.stop.show); if (W.me) _p3wShown(W.id, W.stop.show);
     if (W.stop.show === 'nest' || W.stop.show === 'rise' || W.stop.show === 'mushroom') { try { if (typeof _glFx === 'function') _glFx(tgt.x, tgt.y - (W.stop.show === 'nest' ? 2.6 : 0.2), 'sparkle', { lift: W.stop.show === 'nest' ? 40 : 6 }); } catch (e) { /* quiet */ } }
     return;
   }
@@ -122,19 +130,32 @@ function _p3wFrame() {
     }
   }
 }
+/** What they stopped to show you, in your own journal. */
+function _p3wShown(id, show) { const Wd = _p3W(); Wd['p3w.' + id + '.' + show] = _p3Today(); const j = Array.isArray(Wd.p3wj) ? Wd.p3wj.slice(-11) : []; j.push([id, show, _p3Today()]); Wd.p3wj = j; _p3Save(); }
 function _p3wAtIndex(W, V) { let best = Infinity, at = 0; for (let i = 0; i < W.pts.length; i++) { const d = Math.hypot(W.pts[i].x - V.x, W.pts[i].y - V.y); if (d < best) { best = d; at = i; } } return at; }
 function _p3wEnd(there) {
   const W = _p3w.W; if (!W) return; _p3w.W = null;
   try { if (gardenFolkDriven(W.id) && gardenFolkDriven(W.id).by === 'fest') gardenFolkRelease(W.id, 'fest'); } catch (e) { /* back to their day */ }
-  if (!there) return;
-  const Wd = _p3W(), first = !Wd['p3wf.' + W.id]; Wd['p3wf.' + W.id] = Wd['p3wf.' + W.id] || _p3Today();
-  const up = p3Friend(W.id, 1, 'walk.' + W.id); p3Xp('walk', 1); _p3Save();
-  _p3wSay(W, P3_WALK_SAY.here(p3Name(W.id)), -1);
-  if (first) setTimeout(() => p3Toast(`In your journal: a walk with ${p3Lower(W.id)}.`, 'footprints'), 2600);
+  if (!there) return; coBoth('walk', W.id + '.end.' + (W.friends.size && W.me ? 2 : 1));
+  _p3wSay(W, P3_WALK_SAY.here(p3Name(W.id)), -1); if (W.me) _p3wPaid(W.id, W.friends.size ? 2 : 1);
+}
+/** There: what the walk gives, to everybody who walked, each on their own page (one more for walking it together). */
+function _p3wPaid(id, n) {
+  const Wd = _p3W(), first = !Wd['p3wf.' + id]; Wd['p3wf.' + id] = Wd['p3wf.' + id] || _p3Today();
+  const up = p3Friend(id, 1, 'walk.' + id); p3Xp('walk', n); _p3Save();
+  if (first) setTimeout(() => p3Toast(`In your journal: a walk with ${p3Lower(id)}.`, 'footprints'), 2600);
   if (up && up.length) setTimeout(() => p3Ambient(up[0], 7000), 5200);
 }
 /* ---------- friends: walking along ---------- */
-p3On('heard', (A, ev) => { const W = _p3w.W; if (A && W && ev && ev.i === W.id) W.friends.add(A.w); }, 'walk');
+p3On('heard', (A, ev) => { if (!A || !ev) return; const W = _p3w.W; if (W && ev.i === W.id) { W.friends.add(A.w); return; } if (ev.n !== 1 || !VALE_FOLK_ROW.has(ev.i)) return; const V = p3V(ev.i), ok = !W && V && V.S && !V.inside && !V.drive && !V.hold && !V.visit && V.path && V.path.length > 1 && !V.arrived && _p3wPathLen(V.path, V.x, V.y) >= 6 && Math.hypot(A.x - V.x, A.y - V.y) < 8; if (!ok || !_p3wStart(ev.i, A.w)) coBoth('walk', ev.i + '.no'); }, 'walk');
+coBothOn('walk', (v, row) => {   // (the garden's page says how a walk goes: who began it, what is shown, and that you are there)
+  const a = String(v).split('.'), id = a[0]; if (!VALE_FOLK_ROW.has(id) || !(_p3.m && _p3.m.visit)) return; const g = _p3w.guest.get(id) || { t: 0, joined: false }, mine = Number(a[2]) === vnSlot() && a[2] !== 'x'; g.t = performance.now();
+  if (a[1] === 'start') { g.joined = mine; _p3w.guest.set(id, g); const A = _gll.actors.get(row && row.w || 0); if (mine) p3Toast(`You walk with ${p3Lower(id)}.`, 'footprints'); else askElse('walk', id, () => { if (_p3w.guest.get(id) === g && !g.joined) p3Toast(`${A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend'} is off for a walk with ${p3Lower(id)}. Catch them up, and walk along.`, 'footprints'); }); return; }
+  if (a[1] === 'no') { if (performance.now() - (_p3w.askT || -1e9) < 6000) p3Toast(`${p3Name(id)} is nearly there already. Another time.`, 'footprints'); return; }
+  if (a[1] === 'show') { const S = P3_WALK_SHOW[a[2]]; if (S && g.joined) { p3Ambient(`${p3Name(id)}: “${S.t}”`, 6500); _p3wShown(id, a[2]); } return; }
+  _p3w.guest.delete(id); if (!g.joined) return; if (a[1] === 'lost') { p3Ambient(`${p3Name(id)}: “${P3_WALK_SAY.lost}”`, 6500); return; }
+  const V = typeof _vfg !== 'undefined' ? _vfg.V.get(id) : null; if (V && Math.hypot(V.x - _gw.px, V.y - _gw.py) > 14) return; p3Ambient(`${p3Name(id)}: “${P3_WALK_SAY.here(p3Name(id))}”`, 6500); _p3wPaid(id, Number(a[2]) || 1);
+});
 p3On('guest', (ev) => {
   if (!ev || !VALE_FOLK_ROW.has(ev.i)) return;
   const g = _p3w.guest.get(ev.i) || { t: 0, joined: false }; g.t = performance.now(); _p3w.guest.set(ev.i, g);

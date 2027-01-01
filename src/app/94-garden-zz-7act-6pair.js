@@ -36,7 +36,7 @@ const _gpr = { since: new Map(), cool: new Map(), at: 0 };
 function _gprRow(id) { const R = id && GARDEN_ACTS[id]; return R && R.play && GARDEN_PAIR.has(R.play) ? R : null; }
 /** Who is on a thing: friends, villagers and (me: true) you. */
 function _gapOn(t, me) {
-  const on = { a: '', b: '', ai: '', bi: '' }, put = (R, x, y, name, id) => { if (R && R.play === t.kind && Math.hypot(x - t.x, y - t.y) < 3) { const k = R.two ? 'b' : 'a'; if (!on[k]) { on[k] = name || 'Somebody'; on[k + 'i'] = id || ''; } } };
+  const on = { a: '', b: '', ai: '', bi: '' }, put = (R, x, y, name, id) => { if (R && R.play === t.kind && Math.hypot(x - t.x, y - t.y) < 3 && (gardenPlayNear(t.kind, x, y) || t).id === t.id) { /* (tables in a row: they sit at the nearest, not at both) */ const k = R.two ? 'b' : 'a'; if (!on[k]) { on[k] = name || 'Somebody'; on[k + 'i'] = id || ''; } } };
   if (me && typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing) put(_ga.cur.row, _ga.cur.x, _ga.cur.y, 'you');
   if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away || !gardenFriendHere(A)) continue; const at = A.actAt || A; put(_gprRow(A.actWant || A.actId), at.x, at.y, A.n || 'Your friend'); }
   if (typeof _vfr !== 'undefined' && _vfr.on) { for (const V of _vfr.list || []) { if (V.inside || V.x == null || V.hold) continue; if (V.visit) { if (V.visit.pair === t.id && V.visit.arr) put(GARDEN_ACTS[V.visit.word], t.x, t.y, V.row.name, V.id); } else if (V.arrived && V.entry && V.entry.spot && V.entry.spot.src === t.id) put(_gprRow(_vfrWorkWord(V.entry)), t.x, t.y, V.row.name, V.id); } }

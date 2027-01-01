@@ -1,0 +1,14 @@
+{
+ "about": "The travelling fair's ground on layout 7: one open common, level, with a way in from three sides and a tram stop twenty steps off (Halfway Common: tools/island-v7/country/lake.mjs). One row, so the whole fair stands together; its last piece of grass to the west is kept for the games that are there all year.",
+ "things": [
+  {
+   "map": 7,
+   "id": "m7-fair",
+   "kind": "fair-ground",
+   "x": 248.9,
+   "y": 175.4,
+   "w": 23.8,
+   "h": 13.4
+  }
+ ]
+}

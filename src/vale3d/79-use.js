@@ -54,7 +54,7 @@ for (const [k, o, m] of [
 /* ---------- who is using what ---------- */
 const USING = V.using = new Map(), HELD = new Map(), _m = new THREE.Matrix4(), _i = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q0 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 /** The thing you ride at this moment (a horse of the carousel, a wheel, a snail), or null: the camera must not draw in for it (92-cam-open.js, 92d-cam-cover.js). */
-V.riding = () => { const r = USING.get('me'), u = r && V.USE && V.USE[r.kind]; return u && (u.ride || u.solo && u.solo.ride || u.pair && u.pair.ride) ? r.it : null; };
+V.riding = () => { const r = USING.get('me'), u0 = r && V.USE && V.USE[r.kind], u = u0 && (r.two ? u0.pair || u0 : u0.solo && !other(r) ? u0.solo : u0); return u && u.ride ? r.it : null; };   // (by your own part in it: whoever pushes the swing or the tub walks behind it and does not ride)
 const itemOf = (t) => t && (W3.items.get('play:' + t.id) || W3.items.get('thing:' + t.id) || W3.items.get('map:' + t.id) || W3.items.get('prop:' + t.id) || t.placed && W3.items.get('found:' + t.id) || t.under && V.under && V.under.item && V.under.item(t));
 function rest(it) { for (const p of it.parts || []) if (!p.m0 && (p.use || p.name)) { p.node.traverse(n => { n.matrixAutoUpdate = true; }); p.node.updateMatrix(); p.m0 = p.node.matrix.clone(); } }
 /** Someone sat on, or holding on to, a part that moves goes with it: their place on it at rest, carried by the part. */

@@ -19,51 +19,6 @@
   },
   {
    "map": 7,
-   "id": "m7-fair-west",
-   "kind": "fair-ground",
-   "x": 48.53,
-   "y": 293.79,
-   "w": 21,
-   "h": 4.2,
-   "pieces": [
-    "booth",
-    "coconut",
-    "rings",
-    "ducks",
-    "souvenir",
-    "fortune",
-    "band"
-   ]
-  },
-  {
-   "map": 7,
-   "id": "m7-fair-east",
-   "kind": "fair-ground",
-   "x": 82.19,
-   "y": 244.49,
-   "w": 13,
-   "h": 9.5,
-   "pieces": [
-    "carousel",
-    "bell",
-    "band",
-    "rings"
-   ]
-  },
-  {
-   "map": 7,
-   "id": "m7-fair-show",
-   "kind": "fair-ground",
-   "x": 130.47,
-   "y": 225.5,
-   "w": 4.9,
-   "h": 5.1,
-   "pieces": [
-    "marquee"
-   ]
-  },
-  {
-   "map": 7,
    "id": "sea7-slipway",
    "kind": "slipway",
    "x": 77.37,

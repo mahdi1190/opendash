@@ -259,7 +259,7 @@ const PF_PARTS = Object.freeze([
     ['party', 'Party hat', { season: 'birthday' }],
     ['anglerhat', 'Angler’s hat', { ribbon: 'angler' }], ['pith', 'Explorer’s helmet', { ribbon: 'bug-catcher' }],   // 2.22: garden ribbons
     ['flowercrown', 'Daisy crown', { craft: 'flower-crown' }], ['strawhat', 'Straw hat', { craft: 'straw-hat' }], ['hayhat', 'Hay meadow hat', { set: 'step' }], ['leafwreath', 'Herb wreath', { craft: 'herb-wreath' }], ['wildcirclet', 'Meadow circlet', { craft: 'meadow-circlet' }], ['beekeeper', 'Beekeeper’s hat', { craft: 'beekeeper-hat' }],
-    ['teapot', 'Teapot', { won: 'teapot-hat' }], ['mirrorball', 'Mirror ball', { won: 'mirror-hat' }], ['coconut', 'Half a coconut', { won: 'coconut-hat' }], ['trout', 'Trout', { won: 'trout-hat' }], ['candle', 'Bedtime candle', { won: 'candle-hat' }]]) },   // 2.23: made at the crafting bench
+    ['teapot', 'Teapot', { won: 'teapot-hat' }], ['mirrorball', 'Mirror ball', { won: 'mirror-hat' }], ['coconut', 'Half a coconut', { won: 'coconut-hat' }], ['trout', 'Trout', { won: 'trout-hat' }], ['candle', 'Bedtime candle', { won: 'candle-hat' }], ['foam', 'Bath foam', { won: 'foam-hat' }], ['bulb', 'Bright idea', { won: 'bulb-hat' }], ['wings', 'Winged cap', { won: 'winged-cap' }], ['harvest', 'Harvest crown', { won: 'harvest-crown' }], ['wig', 'The wig', { won: 'big-wig' }], ['bellhop', 'Bellhop’s cap', { won: 'bellhop-hat' }], ['owl', 'The library owl', { won: 'owl-hat' }], ['sock', 'The odd sock', { won: 'odd-sock' }]]) },   // 2.23: made at the crafting bench
   { k: 'hatCol', tab: 'extras', label: 'Hat colour', colour: 'cloth' },
   { k: 'headphones', tab: 'extras', label: 'Headphones', opts: _pfO([['none', 'None'], ['over', 'Headphones'], ['buds', 'Earbuds'], ['gaming', 'Headset'], ['muffs', 'Ear muffs'],
     ['cat', 'Cat ears', { level: 12 }]]) },
@@ -378,6 +378,7 @@ function profileLockOf(k, id, ctx) {
   if (o.ribbon && ctx.ribbons && !ctx.ribbons.has(o.ribbon)) return 'Earn the garden ribbon “' + ((ctx.ribbonLabel && ctx.ribbonLabel(o.ribbon)) || o.ribbon) + '”';
   if (o.craft && ctx.crafted && !ctx.crafted.has(o.craft)) return 'Make it at the crafting bench';   // 2.23
   if (!ctx.game) return '';   // no game on this page: nothing to unlock
+  if (o.level && ctx.bought && ctx.bought(k, id)) return '';   // bought in the garden's clothes shops (94-garden-shop-0goods.js)
   if (o.level && (Number(ctx.levelMax) || 1) < o.level) return 'Reach level ' + o.level;
   if (o.ach && !(ctx.ach && ctx.ach.has && ctx.ach.has(o.ach))) return 'Earn “' + ((ctx.achLabel && ctx.achLabel(o.ach)) || o.ach) + '”';
   return '';

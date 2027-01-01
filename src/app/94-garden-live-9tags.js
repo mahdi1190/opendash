@@ -4,16 +4,9 @@
    from, so it opens beside them, and pressing it is the same as pressing them. Text goes in with textContent; phrases come from GL_PHRASES.
    ============================================================ */
 const _glTags = { m: new Map(), host: null };
-const _GLT_CSS = {
-  box: 'position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;will-change:transform;transition:opacity .2s',
-  name: 'pointer-events:auto;cursor:pointer;border:0;margin:0;padding:2px 9px;border-radius:9px;background:rgba(38,28,20,.72);color:#fbf3e2;font:600 12.5px/1.35 Inter,system-ui,sans-serif;white-space:nowrap',
-  say: 'position:relative;max-width:230px;padding:6px 12px;border-radius:13px;background:#fbf5e6;border:2px solid #3b2a1b;color:#33241a;font:600 14px/1.3 Inter,system-ui,sans-serif;text-align:center;box-shadow:0 3px 9px rgba(20,12,6,.3)',
-  tail: 'position:absolute;left:50%;bottom:-7px;width:10px;height:10px;margin-left:-5px;background:#fbf5e6;border:solid #3b2a1b;border-width:0 2px 2px 0;transform:rotate(45deg)',
-};
 function _glTagsMake(key, A) {
-  const box = document.createElement('div'), say = document.createElement('div'), words = document.createElement('span'), tail = document.createElement('i'), name = document.createElement('button');
-  box.className = 'gd-v3-tag'; box.style.cssText = _GLT_CSS.box; say.style.cssText = _GLT_CSS.say; tail.style.cssText = _GLT_CSS.tail; name.style.cssText = _GLT_CSS.name; name.type = 'button'; name.tabIndex = -1;
-  say.append(words, tail); say.hidden = true; say.style.display = 'none'; box.append(say, name); if (A === _gllMe) name.style.display = 'none';
+  const box = faceEl('div', 'gd-v3-tag'), words = faceEl('span'), say = faceEl('div', 'vf-say vt-say' + (A === _gllMe ? ' is-yours' : '')), name = faceEl('button', 'vt-name vf-hit'); name.type = 'button'; name.tabIndex = -1;
+  say.append(words); say.hidden = true; say.style.display = 'none'; box.append(say, name); if (A === _gllMe) name.style.display = 'none';
   const T = { box, say, words, name, A, said: '', shown: '' };
   name.addEventListener('pointerdown', ev => ev.stopPropagation());
   name.addEventListener('click', ev => { ev.stopPropagation(); const S = gardenFriendSprite(T.A && T.A.w); if (S && S.onClick) S.onClick(); });
@@ -37,15 +30,14 @@ function gardenTagsFrame(host, at, w, h) {
   for (const [k, T] of _glTags.m) if (!seen.has(k)) { if (typeof _gll !== 'undefined' && !_gll.actors.has(k) && k !== 'me') { T.box.remove(); _glTags.m.delete(k); } else if (T.box.style.display !== 'none') T.box.style.display = 'none'; }
 }
 /* ---------- a friend out of the picture: a small marker at its edge says which way they are; press it and you walk to them ---------- */
-const _glFind = new Map(), _GLT_FIND = 'position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;gap:7px;padding:4px 11px 4px 5px;border-radius:999px;border:2px solid #d9c39a;background:#faf3e3;color:#3b2a1b;font:600 13px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 10px rgba(20,12,6,.35);pointer-events:auto;cursor:pointer';
+const _glFind = new Map();
 function _glFindMake(k) {
-  const el = document.createElement('button'), ar = document.createElement('span'), nm = document.createElement('span'), far = document.createElement('span'); el.type = 'button'; el.tabIndex = -1; el.className = 'gd-v3-find'; el.style.cssText = _GLT_FIND;
-  ar.style.cssText = 'display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#3b2a1b;color:#faf3e3'; ar.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 1.2 10.2 9.6 6 7.6 1.8 9.6Z" fill="currentColor"/></svg>'; far.style.cssText = 'font-weight:500;color:#7a6147';
-  el.append(ar, nm, far); const T = { el, ar, nm, far, k, words: '', x: null, y: null }; el.addEventListener('pointerdown', ev => ev.stopPropagation()); el.addEventListener('click', ev => { ev.stopPropagation(); _glFindGo(k); }); _glFind.set(k, T); return T;
+  const el = faceEl('button', 'gd-v3-find vf-enamel vf-hit'), ar = faceEl('i', 'vt-way'), nm = faceEl('b'), far = faceEl('span'), A = _gll.actors.get(k), face = faceEl('i', 'vt-face'); el.type = 'button'; el.tabIndex = -1; face.appendChild(faceOf(A && A.a));
+  el.append(ar, face, nm, far); const T = { el, ar, nm, far, k, words: '', x: null, y: null }; el.addEventListener('pointerdown', ev => ev.stopPropagation()); el.addEventListener('click', ev => { ev.stopPropagation(); _glFindGo(k); }); _glFind.set(k, T); return T;
 }
 /** Walk to a friend, whatever floor they are on, and stop beside them. */
 function _glFindGo(k) {
-  const A = _gll.actors.get(k), w = window.GardenNative && GardenNative.world && GardenNative.world(); if (!A || !Number.isFinite(A.x)) return; const p = { x: A.x + (A.x > _gw.px ? -.9 : .9), y: A.y + .1 }, o = { layer: A.pl || 0, radius: 2 };
+  const A = _gll.actors.get(k), w = window.GardenNative && GardenNative.world && GardenNative.world(); if (!A || !Number.isFinite(A.x)) return; if (!A.pl && Math.hypot(A.x - _gw.px, (A.y - _gw.py) * .8) > 60 && typeof gardenMapSeek === 'function' && gardenMapSeek(A.x, A.y, A.n || 'your friend')) return;   /* (far: by tram or boat if that is quicker) */ const p = { x: A.x + (A.x > _gw.px ? -.9 : .9), y: A.y + .1 }, o = { layer: A.pl || 0, radius: 2 };
   if (w && w.walkTo) w.walkTo(p, null, o); else gardenWalkToPoint(p, null, o);
 }
 function _glFindFrame(host, seen, w, h) {

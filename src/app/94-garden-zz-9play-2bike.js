@@ -7,7 +7,8 @@
      _lp.r = { kind: 'bike', on: slot }       while you sit behind somebody
      A.bk                                     a friend's bicycle as it was last told, carried on between
      gardenBike() -> F or null    gardenBikeJolt(f) -> f(strength) hears every knock (the eggs in the basket)
-   Told as 'pl' messages: bike [x*80, y*80, g*100, h*1000, v*100, lean*100, basket, who sits behind + 1], bell, off, hop (gets on behind: slot + 1, 0 off).
+   Told as 'pl' messages: bike [x*80, y*80, g*100, h*1000, v*100, lean*100, basket, who sits behind + 1], bell, off, hop (gets on behind: slot + 1, 0 off),
+   push [which way * 1000, how hard 1 or 2] from whoever sits behind: feet on the road and weight in the bend (F.hp, for as long as it is said again).
    Left ones are rows of the garden's book, x.play.bk-<whose>: { x, y (tenths), h (hundredths), t (day) }.
    ============================================================ */
 const BIKE = Object.freeze({ v: 6.6, fast: 9.2, push: 3.4, stand: 5.2, brake: 7.5, roll: .3, drag: .011, g: 9, turn: 2.9, grip: 7.4, knock: 3.1, say: .24, seat: .6 });
@@ -24,13 +25,13 @@ const _bkNew = (x, y, h) => ({ x, y, g: _lpH(x, y, 0), h, v: 0, vs: 0, air: 0, l
 function _bkKnock(F, j) { if (j < .15) return; F.shake = Math.min(1, F.shake + j * .5); for (const f of _bk.jolt) { try { f(j); } catch (e) { console.error('[bike]', e); } } }
 /** One step of it. want: the way the keys point (radians) or null. Says 'tip' for a fall, 'wet' for the water's edge. H(x, y) the ground, free(x, y) may a wheel be there. */
 function _bkStep(F, dt, want, hard, H, free, wet) {
-  const c = Math.cos(F.h), s = Math.sin(F.h), e = .5, G = gardenBikeGround(F.x, F.y), load = 1 + F.load * .05 + (F.pal >= 0 ? .32 : 0), snow = _sdSnow() ? .35 : 0; F.rough = G[0]; F.hit = 0; F.t += dt;
+  const c = Math.cos(F.h), s = Math.sin(F.h), e = .5, G = gardenBikeGround(F.x, F.y), load = 1 + F.load * .05 + (F.pal >= 0 ? .32 : 0), snow = _sdSnow() ? .35 : 0, hp = F.pal >= 0 && F.hp && F.hp.till > F.t ? F.hp : null; F.rough = G[0]; F.hit = 0; F.t += dt; if (hp && want == null && Math.cos(hp.h - F.h) > .3) want = F.h;
   if (!F.air) {
     const sl = Math.max(-.7, Math.min(.7, (H(F.x + c * e, F.y + s * e / .8) - H(F.x - c * e, F.y - s * e / .8)) / (2 * e))); F.sl += (sl - F.sl) * (1 - Math.exp(-dt * 8)); let a = -F.sl * BIKE.g * .82 - (F.v > .02 ? BIKE.roll + G[1] + snow : 0) - BIKE.drag * F.v * F.v, t = 0; F.brake = 0; F.ped = 0;
     if (want != null) {
-      t = Math.atan2(Math.sin(want - F.h), Math.cos(want - F.h)); if (Math.abs(t) > 2.45 && F.v > .7) { a -= BIKE.brake; F.brake = 1; t = 0; } else { const top = (hard ? BIKE.fast : BIKE.v) / Math.sqrt(load) * (1 - Math.min(.45, G[1] * .25)); if (F.v < top) { a += (hard ? BIKE.stand : BIKE.push) / load * (1 - Math.pow(F.v / top, 3)) + Math.max(0, F.sl) * (hard ? 3.4 : 2); F.ped = 1; } }
+      t = Math.atan2(Math.sin(want - F.h), Math.cos(want - F.h)); if (Math.abs(t) > 2.45 && F.v > .7) { a -= BIKE.brake; F.brake = 1; t = 0; } else { const two = hp ? hp.hard ? 1.42 : 1.3 : 1, top = Math.min(10.6, (hard ? BIKE.fast : BIKE.v) / Math.sqrt(load) * (1 - Math.min(.45, G[1] * .25)) * two); if (F.v < top) { a += ((hard ? BIKE.stand : BIKE.push) + (hp ? hp.hard ? 4.2 : 3 : 0)) / load * (1 - Math.pow(F.v / top, 3)) + Math.max(0, F.sl) * (hard ? 3.4 : 2); F.ped = 1; } }
     }
-    const m = Math.min(BIKE.turn, BIKE.grip / Math.max(1.2, F.v)) * (F.v < .4 ? .8 + F.v : 1), w = Math.max(-m, Math.min(m, t * 5)); F.h += w * dt; F.w = w; const lean = Math.max(-.5, Math.min(.5, Math.atan(w * F.v / 9.4))); F.lean += (lean - F.lean) * (1 - Math.exp(-dt * 7)); F.v = Math.max(0, Math.min(11, F.v + a * dt)); if (F.v > 1 && Math.abs(w) > 1.6) F.v -= Math.abs(w) * .25 * dt * F.v * .4;
+    const m = Math.min(BIKE.turn, BIKE.grip / Math.max(1.2, F.v)) * (F.v < .4 ? .8 + F.v : 1) * (hp && t * Math.sin(hp.h - F.h) > .02 ? 1.4 : 1), w = Math.max(-m, Math.min(m, t * 5)); F.h += w * dt; F.w = w; const lean = Math.max(-.5, Math.min(.5, Math.atan(w * F.v / 9.4))); F.lean += (lean - F.lean) * (1 - Math.exp(-dt * 7)); F.v = Math.max(0, Math.min(11, F.v + a * dt)); if (F.v > 1 && Math.abs(w) > 1.6) F.v -= Math.abs(w) * .25 * dt * F.v * .4;
     F.wob = F.v < 1.4 && F.v > .05 ? Math.sin(F.t * 5.2) * .09 * (1 - F.v / 1.4) : 0;
   } else F.lean *= 1 - Math.min(1, dt * 2);
   const st = F.v * dt; if (st > 1e-5) {
@@ -91,7 +92,7 @@ function _bkFrame(R, dt) {
 }
 /** How far by bicycle, in metres (1.4 to a unit), written down every fifty. */
 function _bkMiles(u, two) { _bk.m = (_bk.m || 0) + u * 1.4; if (two) _bk.m2 = (_bk.m2 || 0) + u * 1.4; if (_bk.m < 50) return; playCount('bk.m', _bk.m); _bk.m = 0; if (_bk.m2) playCount('bk.two', _bk.m2); _bk.m2 = 0; }
-function _bkBehindFrame(R) { const A = _gll.actors.get(R.on); if (!A || !A.bk) { _bkDown(); return; } const b = _bkBody(A.bk, 1), way = Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8); if (way < 2) _bkMiles(way, true); R.yaw = b.yaw; _gw.px = b.x; _gw.py = b.y; _gw.moving = false; }
+function _bkBehindFrame(R) { const A = _gll.actors.get(R.on); if (!A || !A.bk) { _bkDown(); return; } const kv = gardenKeyVec(), now = _vnNow(), hard = _gw.keys.has('shift') ? 2 : 1, on = kv ? Math.atan2(kv[1], kv[0]) : null; if (on != null && (now - (R.pushT || 0) > 260 || R.pushH != null && Math.abs(Math.sin(on - R.pushH)) > .3 && now - R.pushT > 90)) { R.pushT = now; R.pushH = on; playTell('push', [on * 1000, hard]); } if (on != null) A.bk.pushN = performance.now() + 400; const b = _bkBody(A.bk, 1), way = Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8); if (way < 2) _bkMiles(way, true); R.yaw = b.yaw; _gw.px = b.x; _gw.py = b.y; _gw.moving = false; }
 /* ---------- the people in the way ---------- */
 /** Those in front of a bicycle at F, near side first: f(id, r, along, aside). */
 function _bkAhead(F, far, wide, f) { const V = window.Vale3D, M = V && V.street3 && V.street3.M; if (!M) return; const c = Math.cos(F.h), s = Math.sin(F.h); for (const [id, r] of M) { if (r.fix || r.X == null) continue; const dx = r.X - F.x, dz = r.Z - F.y * .8, on = dx * c + dz * s, off = -dx * s + dz * c; if (on > -.2 && on < far && Math.abs(off) < wide) f(id, r, on, off); } }
@@ -102,6 +103,7 @@ function _bkRing(F) { if ((_bk.rang || 0) > _vnNow()) return; _bk.rang = _vnNow(
 Object.assign(_play.on, {
   bike(w, a) { const A = _gll.actors.get(w); if (!A || a.length < 8) return; const x = a[0] / 80, y = a[1] / 80, F = A.bk || (A.bk = _bkNew(x, y, a[3] / 1000)); F.tx = x; F.ty = y; F.tg = a[2] / 100; F.th = a[3] / 1000; F.v = Math.max(0, Math.min(11, a[4] / 100)); F.tl = Math.max(-.6, Math.min(.6, a[5] / 100)); F.load = Math.max(0, Math.min(12, a[6])); if (a[7] - 1 !== vnSlot() || _lp.r && _lp.r.on === w) F.pal = a[7] - 1; F.at = _vnNow(); if (_plD(F.x, F.y, x, y) > 4) { F.x = x; F.y = y; F.g = F.tg; F.h = F.th; } },
   bell(w) { const F = _bkOf(w); if (!F) return; const d = _plD(F.x, F.y, _gw.px, _gw.py); if (d < 26) gardenSfx('bkbell', { k: 1 / (1 + d * .16) }); _bkShoo(F); },
+  push(w, a) { const B = _gll.actors.get(w), on = B && B.bkOn != null ? _bkOf(B.bkOn) : null; if (on) on.pushN = performance.now() + 700; const F = gardenBike(); if (!F || F.pal !== w || a.length < 2) return; F.hp = { h: a[0] / 1000, hard: a[1] > 1, till: F.t + .7 }; if (!_bk.shoved) { _bk.shoved = 1; const A = _gll.actors.get(w); gardenToast((A && A.n || 'Your friend') + ' is pushing with both feet. Two go faster than one.', { icon: 'bike' }); } },
   off(w, a) { const A = _gll.actors.get(w); if (!A || !A.bk) return; const F = A.bk; A.bk = null; if (_lp.r && _lp.r.on === w) _bkDown(true); for (const B of _gll.actors.values()) if (B.bkOn === w) B.bkOn = null; if (a[0]) { const d = _plD(F.x, F.y, _gw.px, _gw.py); if (d < 26) gardenSfx('bkfall', { k: 1 / (1 + d * .16) }); } },
   hop(w, a) { const A = _gll.actors.get(w); if (!A) return; if (A.bkOn != null) { const F = _bkOf(A.bkOn); if (F && F.pal === w) F.pal = -1; } A.bkOn = null; if (a[0] > 0) { const F = _bkOf(a[0] - 1); if (F && (F.pal < 0 || F.pal === w)) { F.pal = w; A.bkOn = a[0] - 1; } } if (_lp.r && _lp.r.on === w) _bkDown(true); },
 });
@@ -124,7 +126,7 @@ window.addEventListener('keydown', (ev) => {
   if (k === ' ') { const F = R.bike || _bkOf(R.on); if (F) _bkRing(F); } else if (R.bike) { if (_bk.stop && _bk.stop(R.bike)) return; if (R.bike.v > 3.2) { _bk.slow = 1; return; } _bkOff(); } else _bkDown();
 }, true);
 /** The keys, along the bottom, while no game's strip is there. */
-function _bkHint() { const R = _lp.r && _lp.r.kind === 'bike' && !vnBusy() && !_vnh.pick ? _lp.r : null; let h = _bk.hint; if (!R) { if (h) { h.remove(); _bk.hint = null; } return; } const box = _vnHost(); if (!box || h && h.isConnected) return; if (h) h.remove(); h = _bk.hint = document.createElement('div'); h.className = 'vn-hud'; const K = (k, w) => `<span class="vn-k"><kbd>${k}</kbd>${w}</span>`; h.innerHTML = `<div class="vn-keys">${R.bike ? K('WASD', 'steer and pedal') + K('Shift', 'stand on the pedals') : ''}${K('Space', 'ring the bell')}<button type="button" class="vn-b">Get off</button></div>`; h.addEventListener('pointerdown', (ev) => ev.stopPropagation()); h.querySelector('button').onclick = (ev) => { ev.stopPropagation(); gardenUse(true); }; box.appendChild(h); }
+function _bkHint() { const R = _lp.r && _lp.r.kind === 'bike' && !vnBusy() && !_vnh.pick ? _lp.r : null; let h = _bk.hint; if (!R) { if (h) { h.remove(); _bk.hint = null; } return; } const box = _vnHost(); if (!box || h && h.isConnected) return; if (h) h.remove(); h = _bk.hint = document.createElement('div'); h.className = 'vn-hud'; const K = (k, w) => `<span class="vn-k"><kbd>${k}</kbd>${w}</span>`; h.innerHTML = `<div class="vn-keys">${R.bike ? K('WASD', 'steer and pedal') + K('Shift', 'stand on the pedals') : K('WASD', 'push with your feet, lean into the bend')}${K('Space', 'ring the bell')}<button type="button" class="vn-b">Get off</button></div>`; h.addEventListener('pointerdown', (ev) => ev.stopPropagation()); h.querySelector('button').onclick = (ev) => { ev.stopPropagation(); gardenUse(true); }; box.appendChild(h); }
 playEach(() => { const F = gardenBike(); if (!F) { _bk.slow = 0; return; } if (_bk.slow) { F.v = Math.max(0, F.v - .16); if (F.v < 1.2) { _bk.slow = 0; _bkOff(); } } });
 Object.assign(_gsSfx, {
   bkbell: (c, o, t, R, x) => { const k = (x && x.k) || 1; for (const d of [0, .11, .3, .4]) { _gsBell(c, o, t + d, 1865, .075 * k, .5, 0); _gsTone(c, o, t + d, { type: 'triangle', f: 3730, a: .001, d: .16, peak: .02 * k, lp: 7000 }); } },

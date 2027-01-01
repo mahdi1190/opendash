@@ -12,12 +12,12 @@
 .gvg-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .gvg-name { font-size: 11.5px; letter-spacing: .03em; color: #7a5a38; text-transform: uppercase; }
 .gvg-line { font-weight: 600; }
-.gvg-big { flex: none; min-width: 2.6em; text-align: center; font: 700 18px/1 Georgia, 'Times New Roman', serif; color: #4a3420; font-variant-numeric: tabular-nums; }
+.gvg-big { flex: none; min-width: 2.6em; text-align: center; font: 400 18px/1 var(--f-sign); color: #4a3420; font-variant-numeric: tabular-nums; }
 .gvg-chip[data-phase="ready"] .gvg-big { font-size: 20px; color: #a0462a; }
 .gvg-go { flex: none; display: flex; gap: 6px; }
 .gvg-rows { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .gvg-rows li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 8px; align-items: baseline; font-size: 12.5px; }
-.gvg-rows li span { font: 700 12px Georgia, serif; color: #a07a40; }
+.gvg-rows li span { font: 400 12px var(--f-sign); color: #a07a40; }
 .gvg-rows li em { font-style: normal; color: #6a5a44; font-variant-numeric: tabular-nums; }
 .gvg-rows li.is-me b { color: #2a6a3a; }
 .gvg-meter { position: relative; display: block; height: 10px; margin-top: 4px; border-radius: 5px; background: linear-gradient(90deg, #e8d8b8, #f6e9c4 38%, #bfe0a0 46%, #9fd080 50%, #bfe0a0 54%, #f6e9c4 62%, #e8d8b8); box-shadow: inset 0 0 0 1px rgba(90, 70, 40, .25); }
@@ -26,7 +26,7 @@
 @keyframes gvg-swing { from { left: 0; } to { left: 100%; } }
 .gvg-dim { position: absolute; inset: 0; z-index: 40; pointer-events: none; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 55%, rgba(24, 20, 12, .52), rgba(10, 8, 4, .78)); opacity: 0; transition: opacity .45s ease; }
 .gvg-dim.is-on { opacity: 1; }
-.gvg-dim span { font: 700 56px/1 Georgia, 'Times New Roman', serif; color: #fff6dc; text-shadow: 0 2px 16px rgba(0, 0, 0, .5); }
+.gvg-dim span { font: 400 56px/1 var(--f-sign); color: #fff6dc; text-shadow: 0 2px 16px rgba(0, 0, 0, .5); }
 @media (max-width: 640px) { .gvg-chip { top: 60px; gap: 6px 8px; font-size: 12px; } .gvg-big { font-size: 15px; } .gvg-go .btn span { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .gvg-chip { animation: none; } .gvg-meter i { animation-duration: 2600ms !important; } .gvg-dim { transition: none; } }
 /* in the world: the flags' cloth stirs; a chest's lid; the podium's crates come up out of the grass */

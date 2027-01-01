@@ -141,7 +141,7 @@
 .p3a-cards .p3a-card { width: 74px; height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 3px; position: relative; }
 .p3a-cards .p3a-card small { font-size: 9.5px; line-height: 1.1; text-align: center; color: var(--text-2, #5a4a3a); }
 .p3a-cards .p3a-card.is-on { outline: 2px solid #c8902a; opacity: .7; }
-.p3a-cards .p3a-card.is-on::after { content: attr(data-n); position: absolute; top: 2px; right: 4px; font: 700 11px Georgia, serif; color: #8a5a1a; }
+.p3a-cards .p3a-card.is-on::after { content: attr(data-n); position: absolute; top: 2px; right: 4px; font: 400 11px var(--f-sign); color: #8a5a1a; }
 .p3a-tales { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
 .p3a-tale { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; font-size: 12.5px; }
 .p3a-tale b { grid-column: 1; }
@@ -179,22 +179,18 @@
 .p3mo-thumb { position: relative; aspect-ratio: 3 / 4; border: 0; border-radius: 4px; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(160deg, #fbf6e8, #efe4c8); box-shadow: 0 1px 3px rgba(60, 40, 20, .22), inset 0 0 0 1px rgba(120, 90, 50, .12); }
 .p3mo-thumb.is-on { box-shadow: 0 0 0 2px #a86a8a, 0 2px 6px rgba(60, 40, 20, .25); }
-.p3mo-thumb small { position: absolute; bottom: 2px; right: 5px; font: italic 10px Georgia, serif; color: #8a7a5a; }
+.p3mo-thumb small { position: absolute; bottom: 2px; right: 5px; font: 400 10px var(--f-sign); color: #8a7a5a; }
 .p3mo-thumb:not(.is-seen) { background: linear-gradient(160deg, #f4efe2, #e8dfc8); }
-.p3mo-blank { font: 700 18px Georgia, serif; color: #c8b898; }
+.p3mo-blank { font: 400 18px var(--f-sign); color: #c8b898; }
 .p3mo-thumb:focus-visible { outline: 2px solid #a86a8a; outline-offset: 2px; }
 .p3mo-pagebox { padding: 6px 4px; }
 .p3mo-art { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 6px; min-height: 216px; border-radius: 6px;
   background: linear-gradient(170deg, #fdf9ee, #f0e6cc); box-shadow: inset 0 0 18px rgba(140, 110, 60, .18); }
 .p3mo-vig { filter: sepia(.7) saturate(.6) opacity(.5); margin-bottom: 8px; }
-.p3mo-empty { align-items: center; font: 700 40px Georgia, serif; color: #d8c8a8; }
-.p3mo-pagebox h4 { margin: 10px 0 4px; font: 600 15px Georgia, serif; }
+.p3mo-empty { align-items: center; font: 400 40px var(--f-sign); color: #d8c8a8; }
+.p3mo-pagebox h4 { margin: 10px 0 4px; font: 400 15px var(--f-sign); }
 .p3mo-next { margin-top: 10px; font-size: 12px; opacity: .85; }
 .p3mo-foot { font-size: 12px; opacity: .8; }
-/* the Journal's ribbons: nine with the Moments book (folk3 fitted eight the same way) */
-.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon { height: clamp(48px, calc((100vh - 320px) / 9), 90px); }
-.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon { padding: 5px 3px; }
-.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon span { font-size: .58rem; letter-spacing: -.01em; line-height: 1; }
 /* friend treasure's chip: the clues need room to read in a line or two */
 .p3b-chip .gvg-tx { min-width: 230px; max-width: 340px; }
 .p3b-chip .gvg-line { white-space: normal; }

@@ -1,0 +1,56 @@
+// Can every prize be won? (a dev tool, not a test suite)
+//   node tools/prizes-check.mjs          mistakes, then how long it takes: plays for each prize, and what an evening brings
+//   node tools/prizes-check.mjs --all    and every prize with its game, where that game stands, and how many goes it takes
+// It reads the prizes (94-garden-win-0rules.js, -2prizes.js), finds every call of gardenWin and gpWin and the ids it can carry, and looks on the map whether a game's rooms and halls are there.
+// The goes are an estimate: a player who does between a quarter and nearly all of what a game asks, as often the one as the other.
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { gardenIsland } from '../lib/garden-island.mjs';
+import { venueStub } from '../lib/garden-city-ways.mjs';
+import { gardenThingsScript, gardenIslandMoved } from '../lib/garden-things.mjs';
+const root = dirname(dirname(fileURLToPath(import.meta.url))), src = (p) => readFileSync(join(root, p), 'utf8'), names = readdirSync(join(root, 'src/app')).filter(f => f.endsWith('.js')).sort(), bad = [], garden = names.filter(f => /^(94|97)-/.test(f)).map(f => [f, src('src/app/' + f)]), text = garden.filter(([f]) => f !== '94-garden-win-2prizes.js').map(q => q[1]).join('\n');
+/* ---------- the map's homes, shops and halls, and the prizes: the page's own files ---------- */
+const ctx = { console, Math, Object, Array, Map, Set, WeakMap, Number, String, JSON, Date, RegExp, Infinity, NaN, isFinite, parseFloat, parseInt, Uint8Array, Float32Array, Int32Array, Symbol, atob, performance }; ctx.window = { GardenCity7: JSON.parse(src('assets/garden/city-v7.json')) }; ctx.window.window = ctx.window;
+vm.runInNewContext(gardenThingsScript(root), { window: ctx.window, Object }); ctx.GardenIslandLayout = ctx.window.GardenIslandLayout = gardenIslandMoved(gardenIsland, root); vm.createContext(ctx);
+const cut = (f, a, b) => { const s = src('src/app/' + f), i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw Error('not found in ' + f + ': ' + a); return s.slice(i, j); };
+const kit = '94-garden-zz-rgames-0kit.js', halls = '94-garden-x-venue-3halls.js', rows = [];
+for (const [f, s] of garden) if (/^94-garden-zz-rgames-/.test(f)) for (const m of s.matchAll(/\bid: '([a-z0-9-]+)',[^]{0,400}?\bat: \[([^\]]*)\]/g)) rows.push({ id: m[1], at: [...m[2].matchAll(/'([^']+)'/g)].map(q => q[1]) });
+const page = names.filter(f => /^(94-garden-0(catalog|econ|island|shore)|97-profile-0kit|94-garden-city-(0|1who|4live))(-?[a-z0-9-]+)?\.js$|^94-garden-(world-1map6|phys-1rules)\.js$/.test(f));
+vm.runInContext(page.map(f => src('src/app/' + f)).join('\n;\n') + ';\n' + venueStub(root) + ';\nfunction gardenLooseOnMap(k){return !!GARDEN_LOOSE_MAP[k]}\n' + cut(kit, 'const RG_ALIAS', '\n') + '\n' + cut(kit, 'const RG_HIDDEN', '\n') + '\nconst ROOM_GAMES=new Map(' + JSON.stringify(rows.map(r => [r.id, r])) + '),_rgk={deal:new Map()};\n' + cut(kit, 'const _rgFor', '/** Whoever keeps') + cut(halls, 'const VENUE_MARKS', '/** What an open place') + src('src/app/94-garden-win-0rules.js') + src('src/app/94-garden-win-2prizes.js').replace(/^gardenPrizeSet\(/m, ';gardenPrizeSet(').replace(/^/, ';\n'), ctx, { filename: 'page' });
+const get = (c) => vm.runInContext(c, ctx), P = get('[...GWIN_PRIZES.values()]'), GW = get('GWIN'), homes = get('cityHomes()').map(h => h);
+/* ---------- where each game is ---------- */
+const WHERE = new Map(), put = (id, w) => WHERE.set(id, [...new Set([...(WHERE.get(id) || []), w])]);
+const deal = {}; for (const h of homes) { const g = ctx.roomGameAt ? ctx.roomGameAt(h.id) : get(`roomGameAt(${JSON.stringify(h.id)})`); if (g) deal[g.id] = (deal[g.id] || 0) + 1; }
+for (const k of get('Object.keys(RG_HIDDEN)')) { const g = get(`roomGameAt('${k}')`); if (g) deal[g.id] = (deal[g.id] || 0) + 1; }
+for (const r of rows) { if (deal[r.id]) put(r.id, `${deal[r.id]} room${deal[r.id] > 1 ? 's' : ''}`); else bad.push(`the game ${r.id} has no room on the map (${r.at.join(', ')})`); }
+const V = JSON.stringify(ctx.window.GardenCity7), UM = get('VENUE_USES'), MK = get('VENUE_MARKS'), SP = get('VENUE_SPOTS'), island = JSON.stringify(ctx.GardenIslandLayout), said = (w) => V.includes(JSON.stringify(w)) || island.includes(JSON.stringify(w));
+for (const [f, s] of garden) for (const m of s.matchAll(/^vnHall\('([a-z]+)', \{/gm)) { const end = s.indexOf('\n});', m.index), body = s.slice(m.index, end < 0 ? undefined : end), g = [...body.matchAll(/\bn: [^,]+, g: '([a-z]+)'/g)].map(q => q[1]); if (m[1] === 'bowling') g.push('bowl');
+  const n = homes.filter(h => UM[h.use] === m[1]).length, marks = Object.keys(MK).filter(k => MK[k][0] === m[1] && (said(k) || said(k.slice(5)))), spots = Object.keys(SP).filter(k => SP[k][0] === m[1] && said(k)), lots = Object.keys(UM).filter(u => UM[u] === m[1] && said(u)); if (!n && !marks.length && !spots.length && !lots.length) { bad.push(`the hall ${m[1]} is nowhere on the map`); continue; } for (const q of g) put(q, 'the ' + m[1]); void f; }
+for (const m of text.matchAll(/\bplayAdd\('([a-z]+)', \{/g)) put(m[1], 'out of doors');
+const GAD = cut('94-garden-city-6uses-two.js', 'const TWO_GADGET', '});'), gad = [...GAD.matchAll(/([a-z]+): (\/-\([^/]*\/)/g)].map(m => m[1]); for (const m of text.matchAll(/^TWO_PLAY\.([a-z0-9]+) *=/gm)) put('room-' + m[1], gad.includes(m[1]) ? 'a thing in a room' : 'rooms');
+{ const body = cut('94-garden-city-2uses2.js', 'const TWO_PLAY = {', '\n};'); for (const m of body.matchAll(/^  ([a-z0-9]+): \{|^  ([a-z0-9]+): [a-z_]/gim)) put('room-' + (m[1] || m[2]), 'rooms'); }
+for (const m of src('src/app/94-garden-zz-tables-0rules.js').concat(src('src/app/94-garden-zz-tables-0rules4.js'), src('src/app/94-garden-zz-tables-0rulesgo.js')).matchAll(/GT_GAMES\.push\([^]{0,80}?id: '([a-z0-9-]+)'/g)) put('table-' + m[1], 'a games table');
+for (const m of text.matchAll(/\b(?:gardenWin\(\{ game: |gpWin\(|gpbDone\([a-zA-Z_.]+, )'([a-z0-9-]+)'/g)) put(m[1], 'the garden');
+{ const body = cut('94-garden-zz-8fair-0rules.js', 'const FAIR_GAMES', '\n});'); for (const m of body.matchAll(/^  ([a-z]+): Object/gm)) put('fair-' + m[1], 'the fair, 12 days a year'); }
+const rare = (id) => /12 days a year/.test((WHERE.get(id) || []).join()) && WHERE.get(id).length === 1, games = (r) => (Array.isArray(r.game) ? r.game : r.game ? [r.game] : []);
+/* ---------- a prize that nobody can win, or that is not there ---------- */
+const made = { decor: new RegExp(''), look: null }; void made;
+const there = (i) => { const [k, id] = i.split(':'), q = `'${id}'`; return k === 'decor' ? text.includes(`_gD(${q}`) : k === 'emote' ? new RegExp(`^  ${id}: \\{ name:`, 'm').test(text) : k === 'look' ? text.includes(`_gsHeld(${q}`) || text.includes(`id: ${q}`) || text.includes(`[${q}`) || text.includes(`(${q}`) : text.includes(`[${q}`) || text.includes(`id: ${q}`) || text.includes(`(${q}`); };
+for (const r of P) { if (!there(r.item)) bad.push(`${r.id}: there is no ${r.item}`); if (!r.hint) bad.push(`${r.id}: no hint`); if ((r.tier === 'own' || r.tier === 'both') && !games(r).length) bad.push(`${r.id}: no game`); const un = games(r).filter(g => !WHERE.has(g)); if (un.length) bad.push(`${r.id}: nothing in the code ends the game ${un.join(', ')}`); if (games(r).length && games(r).every(rare)) bad.push(`${r.id}: only at ${games(r).join(', ')}, and the fair comes twelve days a year`); }
+for (const s of new Set(P.map(r => r.set).filter(Boolean))) if (P.filter(r => r.set === s && r.tier !== 'set').length < 3 || !P.some(r => r.set === s && r.tier === 'set')) bad.push(`the set ${s} is not whole`);
+/* (won with somebody: the game must have a way to say so) */
+const alone = new Set(); for (const m of text.matchAll(/\bgpWin\('([a-z0-9-]+)', \{([^}]*)\}/g)) if (!/with:/.test(m[2])) alone.add(m[1]); for (const m of text.matchAll(/\b(?:gpWin\('([a-z0-9-]+)', \{[^}]*with:|gpbDone\([^,]+, '([a-z0-9-]+)')/g)) alone.delete(m[1] || m[2]);
+for (const r of P) if (r.tier === 'both' && games(r).length && games(r).every(g => alone.has(g))) bad.push(`${r.id}: only won together, and ${games(r).join(', ')} is played alone`);
+/* ---------- how long it takes ---------- */
+let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }, f = () => .25 + .7 * rnd(), good = (two) => (two ? .5 + .5 * f() : f()), N = 4000;
+const now = [...WHERE.keys()].filter(g => !rare(g) && !g.endsWith('-') && !/^deed-/.test(g)), ready = (g, two) => two || !P.some(r => r.tier === 'both' && games(r).includes(g) && !P.some(q => q.tier === 'own' && games(q).includes(g)));
+const round = (g, two, has, got) => { const q = good(two); for (const r of P) { if (has.has(r.id) || !games(r).includes(g)) continue; if (r.tier === 'own' && q >= GW.own || r.tier === 'both' && two && q >= GW.both) { has.add(r.id); got.push(r.id); } } if (q >= GW.rareAt && rnd() < (two ? GW.rareBoth : GW.rare)) { const L = P.filter(r => r.tier === 'rare' && (!games(r).length || games(r).includes(g))), r = L[Math.floor(rnd() * L.length)]; if (r && !has.has(r.id)) { has.add(r.id); got.push(r.id); } } for (const r of P) if (r.tier === 'set' && !has.has(r.id) && P.every(q => q.set !== r.set || q === r || has.has(q.id))) { has.add(r.id); got.push(r.id); } };
+const evening = (two, has) => { const got = [], L = now.filter(g => ready(g, two)).sort(() => rnd() - .5).slice(0, 6); for (const g of L) { round(g, two, has, got); round(g, two, has, got); } return got.length; };
+const tell = (two) => { const sum = Array(20).fill(0), none = Array(20).fill(0); for (let i = 0; i < N / 10; i++) { const has = new Set(); for (let e = 0; e < 20; e++) { const n = evening(two, has); sum[e] += n; if (!n) none[e]++; } } const at = (L, e) => (L[e] / (N / 10)); return [0, 4, 9, 19].map(e => `evening ${e + 1}: ${at(sum, e).toFixed(1)} new${two ? '' : ''}, nothing new ${Math.round(at(none, e) * 100)}%`).join('; '); };
+const goes = (r, two) => { if (r.tier === 'set') return 'its set'; if (r.tier === 'rare') { const n = P.filter(q => q.tier === 'rare').length; return Math.round(n / ((two ? GW.rareBoth : GW.rare) * (two ? 1 : .93))) + ' rounds of anything'; } if (r.tier === 'both' && !two) return 'not alone'; let t = 0; for (let i = 0; i < N; i++) { let n = 1; while (good(two) < (r.tier === 'own' ? GW.own : GW.both) && n < 99) n++; t += n; } return (t / N).toFixed(1) + ' goes'; };
+console.log(bad.length ? bad.length + ' mistakes\n  ' + bad.join('\n  ') : `all ${P.length} prizes can be won`);
+if (process.argv.includes('--all')) for (const r of P) console.log(`  ${r.id.padEnd(16)} ${r.tier.padEnd(5)} ${(games(r).map(g => `${g} (${(WHERE.get(g) || ['?']).join(', ')})`).join(' or ') || (r.set ? 'set ' + r.set : 'any game')).padEnd(60)} alone ${goes(r, false)}, together ${goes(r, true)}`);
+const own = now.filter(g => P.some(r => games(r).includes(g))); console.log(`${now.length} games that are always there, ${own.length} of them with a prize of their own. Without: ${now.filter(g => !own.includes(g)).join(', ')}`);
+console.log(`six games an evening, two rounds of each\n  together  ${tell(true)}\n  alone     ${tell(false)}`); if (bad.length) process.exitCode = 1;

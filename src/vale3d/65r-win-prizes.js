@@ -1,6 +1,6 @@
 /* ============================================================
    WHAT THE GAMES GIVE, as things (the rows: src/app/94-garden-win-2prizes.js). To set out: a model M('won-…') with its moving parts PT['won-…'] and, where somebody rides or
-   works it, V.USE['won-…'] (docs at the head of 53-play-a.js). To carry: V.LOOK3[art] (57g-win.js). To wear: WD.HATS. A dance: its pose, and a small figure of it for the card.
+   works it, V.USE['won-…'] (docs at the head of 53-play-a.js). To carry: V.LOOK3[art] (42b-carry.js). To wear: WD.HATS. A dance: its pose, and a small figure of it for the card.
    ============================================================ */
 {
 const { sin, cos, PI, abs, min, max } = Math, HP = PI / 2, D = V.DC, { M, part, clear, hang, tufts, moss } = D, PT = V.PARTS, USE = V.USE, L3 = V.LOOK3, P3 = V.PRIZE3, WD = V.WD, sg = [-1, 1];
@@ -95,7 +95,7 @@ const MORE = {
   cloud(up, r) { for (let j = 0; j < 3; j++) alive(kit('wonrain' + j, k => { const R = rng('rain' + j); for (let i = 0; i < 9; i++) { const x = (R() - .5) * .5, z = (R() - .5) * .28, y = -R() * .16; k.tube([[x, y, z], [x, y - .034, z]], [.0062, .0025], '#8fc0dd', { seg: 4, glow: .25 }); } }), up, (m, s) => { const u = (s * (still() ? .15 : .85) + j / 3) % 1; m.position.y = .78 - u * .55; m.scale.setScalar(u < .1 ? u * 10 : 1 - sstep(.75, 1, u) * .9); });
     alive(kit('wonbolt', k => k.slab([[.02, .14], [-.05, .0], [-.005, .0], [-.035, -.13], [.05, .03], [.005, .03], [.06, .14]], .014, '#ffe08a', { glow: 1, bevel: .003 })), up, (m, s) => { const u = s % 5.3; m.position.set(.14, .68, .06); m.scale.setScalar(!still() && (u < .12 || u > .2 && u < .34) ? 1 : .0001); }); },
 };
-{ const look0 = V.look3, tool0 = V.tool, dress = (m, id) => { const r = m && typeof gardenLookDef === 'function' && gardenLookDef(id), f = r && MORE[r.art]; if (f) { const up = new THREE.Group(); m.add(up); f(up, r); } return m; }; V.look3 = (id) => dress(look0(id), id); V.tool = (id) => (typeof id === 'string' && id.startsWith('look:') ? V.look3(id.slice(5)) : tool0(id)); }
+for (const n in MORE) L3[n].more = MORE[n];
 
 /* ---------- worn ---------- */
 const RX = .0975, RZ = .114, crown = (k, rs, c, o) => k.loft(rs.map(([y, r, z]) => [y, r * RX, r * RZ, z || 0]), c, Object.assign({ seg: 22, tex: 9, shade: .12, cut: .02 }, o));

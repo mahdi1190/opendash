@@ -143,7 +143,7 @@ function gardenSeaClassOf(M, x, y, env) {
   for (const w of M.whites) if (Math.hypot(x - w[0], y - w[1]) <= GARDEN_SEA.white) return 'white';
   for (const b of M.basins) {
     if (x < b.box[0] || y < b.box[1] || x > b.box[2] || y > b.box[3] || !_gseaInLoop(x, y, b.poly)) continue;
-    if (!b.river) return b.area >= GARDEN_SEA.stillMin ? 'still' : '';
+    if (!b.river) return b.area >= GARDEN_SEA.stillMin || b.boats ? 'still' : '';
     const L = M.lines[b.river]; if (!L || L.half < GARDEN_SEA.riverMin) return '';
     let bi = 0, bd = 1e9; for (let i = 0; i < L.line.length; i++) { const p = L.line[i], d = (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y); if (d < bd) { bd = d; bi = i; } }
     return bi > L.last ? 'river' : 'fast';
@@ -170,6 +170,15 @@ function gardenSeaWaterClass(x, y) {
   const i = iy * _gseaW.cols + ix; let v = _gseaW.grid[i];
   if (!v) { let c = ''; try { c = gardenSeaClassOf(_gseaW.M, (ix + 0.5) / n, (iy + 0.5) / n, _GSEA_ENV); } catch (e) { c = ''; } v = _gseaW.grid[i] = Math.max(1, _GSEA_CLS.indexOf(c) + 1); }
   return _GSEA_CLS[v - 1] || '';
+}
+/** A boat's landing stands at (x, y): the pond it stands by is a water for her, however small it is. */
+function gardenSeaLandingBy(x, y) {
+  if (!_gseaWaterReady()) return; const n = GARDEN_SEA.half;
+  for (const b of _gseaW.basins) {
+    if (b.river || b.boats || b.area >= GARDEN_SEA.stillMin || x < b.box[0] - 1.5 || y < b.box[1] - 1.5 || x > b.box[2] + 1.5 || y > b.box[3] + 1.5) continue;
+    let near = _gseaInLoop(x, y, b.poly); for (let i = 0; i < b.poly.length && !near; i++) { const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))); near = Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y) < 1.5; } if (!near) continue;
+    b.boats = 1; for (let iy = Math.max(0, Math.floor(b.box[1] * n)); iy <= b.box[3] * n && iy < _gseaW.rows; iy++) _gseaW.grid.fill(0, iy * _gseaW.cols + Math.max(0, Math.floor(b.box[0] * n)), iy * _gseaW.cols + Math.min(_gseaW.cols, Math.ceil(b.box[2] * n) + 1));
+  }
 }
 /** In the swell band at the sea's edge (open sea within two cells of the map's edge, well out from every coast). */
 function gardenSeaOpenEdge(x, y) {

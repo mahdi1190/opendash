@@ -19,7 +19,7 @@ const _m6 = { L: null, pl: 0, mere: 0, cur: null, near: null, off: null, push: n
 /** What is laid on this map beside its own list: every row marked with this map's number (`map: 7`) in assets/garden/vale-*.json: { map, id, x, y, kind? (what it does, GARDEN_KINDS),
  *  art? (the 3D model it stands as), turn? (degrees), layer?, foot? ([x0, x1, z0, z1] what feet walk round), name?, w?, v? }. Not part of the map's identity: a row added here moves nobody's garden. */
 let _more6 = null;
-function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (window.GardenValeThings.things || []).filter(r => r && r.map === GARDEN_WORLD.v && r.id && Number.isFinite(r.x) && Number.isFinite(r.y)); } catch (e) { return []; } if (typeof gardenUnderDoors === 'function') L = L.concat(gardenUnderDoors()); return (_more6 = L); }
+function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (window.GardenValeThings.things || []).filter(r => r && r.map === GARDEN_WORLD.map && r.id && Number.isFinite(r.x) && Number.isFinite(r.y)); } catch (e) { return []; } if (typeof gardenUnderDoors === 'function') L = L.concat(gardenUnderDoors()); return (_more6 = L); }
 const M6_N = GARDEN_MAP6 ? gardenIslandData().walk.n : 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
 /** What the forest draws, not a model: 3D says how thick each one is (gardenGrown, 94-garden-found-3solid.js). */
 const M6_GROWN = /^(great-oak|big-trunk|hedge|yew-hedge|gorse|bramble|rose-bed|yew-topiary|shrub|box-ball|box-cone|elder-bush|rose-bush|rhododendron|hydrangea|lilac|juniper-bush|topiary-ball)$/;
@@ -35,7 +35,7 @@ function _m6Data() {
   for (const l of D.layers) { L.sdf[l.sheet] = l.sdf ? gardenIslandUnpack(l.sdf, n) : new Uint8Array(n); L.h[l.sheet] = l.h ? gardenIslandUnpack(l.h, n) : new Uint8Array(n); }   // (an empty floor here is one with a file of its own)
   L.full = L.sdf[0]; L.base = L.full.slice();   // (base: as the map has it, no pond of yours and no tide in it)
   // everything that stands, as the round or turned box of its own model's foot; where that box does not fit what is drawn, the boxes measured from the model (GardenBodies7: tools/measure-bodies-v7.mjs)
-  const own7 = W.v === 7 && window.GardenBodies7 ? window.GardenBodies7.kinds : {}, fitted = (kind, r, q) => own7['#' + r[5]] || own7[kind + '|' + ((q ? q.w : r[7]) || 0) + '|' + ((q ? q.v : r[8]) ?? '')] || own7[kind];
+  const own7 = W.map === 7 && window.GardenBodies7 ? window.GardenBodies7.kinds : {}, fitted = (kind, r, q) => own7['#' + r[5]] || own7[kind + '|' + ((q ? q.w : r[7]) || 0) + '|' + ((q ? q.v : r[8]) ?? '')] || own7[kind];
   const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.body || (r.round ? 'round' : 'box'), w: r.w, v: r.v }]);
   for (const r of T.rows.concat(more)) { if (r[4] === 1 && typeof gardenUnder === 'function' && gardenUnder()) continue;
     const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (gardenLooseOnMap(kind)) continue; /* (loose: 94-garden-phys-1rules.js) */ if (!K || r[5] && gone.has(r[5])) continue; const fit = fitted(kind, r, r[10]); if (!fit && (K.body === 'none' && use !== 2 || !r[10] && real[kind] === 0)) continue;
@@ -51,7 +51,7 @@ function _m6Data() {
  *  lines: [x, z, half its length, which way it runs (radians), how high], dots: [x, z, how high]; how high: 0 to the hip, 1 to the chin, 2 over your head. fill: [x, z, half wide, half deep], the dead corners behind them, where a leap would land you with no way out. */
 const M6_WALL = Object.freeze({ h: [.95, 1.75, 3], th: .03, dot: .07 });
 function _m6Walls(L) {
-  const F = GARDEN_WORLD.v === 7 && window.GardenWalls7, W = GARDEN_WORLD; if (!F) return;
+  const F = GARDEN_WORLD.map === 7 && window.GardenWalls7, W = GARDEN_WORLD; if (!F) return;
   const put = (x, z, hx, hz, c, s, h, round) => { const X = round ? hx : Math.abs(hx * c) + Math.abs(hz * s), Z = round ? hx : Math.abs(hx * s) + Math.abs(hz * c), b = { x, z, hx, hz, c, s, round: !!round, h: M6_WALL.h[h] || .95, kind: 'wall-drawn', id: '', x0: x - X, x1: x + X, y0: (z - Z) / .8, y1: (z + Z) / .8 }; L.list[0].push(b); for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let i = Math.floor(b.x0 - .2); i <= Math.floor(b.x1 + .2); i++) if (i >= 0 && y >= 0 && i < W.cols && y < W.rows) { const k = y * W.cols + i; (L.at[0][k] || (L.at[0][k] = [])).push(b); } };
   for (const l of F.lines) put(l[0], l[1], l[2], M6_WALL.th, Math.cos(l[3]), -Math.sin(l[3]), l[4]); for (const d of F.dots) put(d[0], d[1], M6_WALL.dot, M6_WALL.dot, 1, 0, d[2], 1); for (const f of F.fill || []) put(f[0], f[1], f[2], f[3], 1, 0, 0);
 }
@@ -301,7 +301,7 @@ function gardenMap6Frame(dt) {
 }
 /** How far off the ground's own height a body is drawn while it changes floor: the 3D world asks (0..1 between the two floors). */
 function gardenLayerBlend(A) { const R = A ? A.link6 : _m6.ride; if (!R) return null; const q = Math.min(1, R.t); return { from: R.s0, to: R.s1, q: R.zip ? q : R.straight ? _m6Rise(R, q) : q * q * (3 - 2 * q), t: q, a: R.from, b: R.to, pose: R.at && R.at.foot ? '' : R.pose, ride: R.at || null, rideId: R.id || '', rideBack: !!R.back, up: !!R.up, straight: !!R.straight, zip: !!R.zip, cart: R.cart || '', m: R.m || null, body: R.m ? _m6Body(R, q) : null }; }
-/* ---------- carts, ferries: the quick ways about ---------- */
+/* ---------- carts, ferries: the quick ways about (floors that move: 94-garden-ride-6shuttle.js; what is left here is for a friend with an older game, who rides in the old way) ---------- */
 function gardenRides() { return GARDEN_MAP6 ? _m6Data().D.rides : []; }
 /** The ride r taken towards b (back: towards a), by the way the map maker found for it (tools/island-v7/courses.mjs), so that it is the same way for everybody; from: where the rider stands.
     { mid: points a cell apart, T: seconds }; mid.foot: the steps to the cart or the mooring, and from it: [from x, y, seconds, to x, y, seconds]. The cart, the raft waits meanwhile. */
@@ -315,11 +315,6 @@ function _m6RideMid(r, back, from) {
 function _m6RideAt(mid, T, q) {
   const F = mid.foot, A = mid[0], E = mid[mid.length - 1], t = q * T, w = T - F[5], yaw = (a, b) => Math.atan2(b[0] - a[0], (b[1] - a[1]) * .8); if (t < F[2]) { const f = t / F[2]; return { x: F[0] + (A[0] - F[0]) * f, y: F[1] + (A[1] - F[1]) * f, foot: 1, cx: A[0], cy: A[1], lx: F[0], ly: F[1], yaw: yaw(A, mid[1]) }; } if (t > w) { const f = Math.min(1, (t - w) / F[5]); return { x: E[0] + (F[3] - E[0]) * f, y: E[1] + (F[4] - E[1]) * f, foot: 2, cx: E[0], cy: E[1], lx: F[3], ly: F[4], yaw: yaw(mid[mid.length - 2], E) }; }
   T = w - F[2]; q = Math.max(0, Math.min(1, (t - F[2]) / T)); const k = Math.min(.45, 1.2 / T), e = q < k ? q * q / (2 * k * (1 - k)) : q > 1 - k ? 1 - (1 - q) * (1 - q) / (2 * k * (1 - k)) : (q - k / 2) / (1 - k), f = e * (mid.length - 1), i = Math.max(0, Math.min(mid.length - 2, Math.floor(f))); return { x: mid[i][0] + (mid[i + 1][0] - mid[i][0]) * (f - i), y: mid[i][1] + (mid[i + 1][1] - mid[i][1]) * (f - i), f }; }
-function gardenRideGo(r) {
-  if (_m6.ride || _m6.pl) return false; const [ra, rb] = gardenRideEnds(r), near = Math.hypot(ra[0] - _gw.px, ra[1] - _gw.py) <= Math.hypot(rb[0] - _gw.px, rb[1] - _gw.py), to = near ? rb : ra, c = gardenIslandCells6(), z = _gi6At(c, 'zone', to[0], to[1]); if (z && !_GD_LAND.has('zn-' + z)) { gardenToast(`${c.regions.get(z).name} is not open yet.`, { icon: 'lock' }); return true; }
-  const { mid, T } = _m6RideMid(r, !near, [_gw.px, _gw.py]); _m6.ride = { link: null, from: { x: _gw.px, y: _gw.py }, to: { x: to[0], y: to[1] }, s0: 0, s1: 0, t: 0, T, pose: 'sit', cart: r.kind, id: r.id, back: !near, mid, at: _m6RideAt(mid, T, 0) }; _gw.path = [];
-  if (typeof _gaTell === 'function') _gaTell(/^ferry/.test(r.kind) ? 'ferry' : 'cart', to[0], to[1]); return true;
-}
 /** A friend set off for (x, y): the same ride, seen from here. */
 function gardenRideFriend(A, kind, x, y) { const r = gardenRides().find(q => /^ferry/.test(q.kind) === (kind === 'ferry') && gardenRideEnds(q).some(e => Math.hypot(e[0] - x, e[1] - y) < 1.5)); if (!r) { if (A.ride6 && kind === 'cart') { A.ride6 = null; A.x = x; A.y = y; A.tx = null; A.way = null; } return; } /* (at neither end: that is where they stepped down) */ const [ra, rb] = gardenRideEnds(r), back = Math.hypot(ra[0] - x, ra[1] - y) < 1.5, m = _m6RideMid(r, back, Number.isFinite(A.x) && Math.hypot(A.x - (back ? rb : ra)[0], A.y - (back ? rb : ra)[1]) < 4 ? [A.x, A.y] : null); A.ride6 = { kind: r.kind, id: r.id, back, mid: m.mid, T: m.T, t: 0, at: _m6RideAt(m.mid, m.T, 0) }; A.pl = 0; A.tx = null; A.way = null; A.moving = false; }
 function gardenRideFriends(dt) { if (typeof _gll === 'undefined' || !_gll.actors) return; for (const [w, A] of _gll.actors) { const W = A.link6; if (W) { W.t += dt / W.T; const p = _m6WayAt(W, Math.min(1, W.t)); A.x = p.x; A.y = p.y; if (W.t >= .5) A.pl = W.s1; if (W.t >= 1) { A.link6 = null; A.x = W.to.x; A.y = W.to.y; } } const R = A.ride6; if (!R) continue; R.t += gardenCartStep(R, dt, 'w' + w) / R.T; const p = _m6RideAt(R.mid, R.T, Math.min(1, R.t)); A.x = p.x; A.y = p.y; R.at = p; A.gx = A.gy = undefined; A.tx = null; A.way = null; A.moving = false; if (R.t >= 1) A.ride6 = null; } }

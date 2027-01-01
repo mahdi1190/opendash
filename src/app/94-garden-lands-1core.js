@@ -427,7 +427,7 @@ function gardenShownNow() {
 }
 /** One short note per device, the first time it shows a garden that has moved here. */
 function gardenMoveNote() {
-  const g = _gdG(), key = 'gd-move-note:' + GARDEN_WORLD.v;
+  const g = _gdG(), key = 'gd-move-note:' + GARDEN_WORLD.v + ':' + GARDEN_WORLD.lh.slice(0, 6);   // (each new map says so once)
   if (_gd.moveNoted || typeof document === 'undefined' || !g.seen || !g.seen['world' + GARDEN_WORLD.v + '.from']) return;
   _gd.moveNoted = true;
   try { if (localStorage.getItem(key)) return; } catch (e) { /* private mode: once per page */ }
@@ -437,7 +437,7 @@ function gardenMoveNote() {
   // Over the garden when it is open (an app toast sits under the full-screen garden and is never seen); wait for the garden
   // to open, a few minutes at most; then the app's own toast, once the app can show one.
   const bag = Number((g.seen['world' + GARDEN_WORLD.v + '.counts'] || {}).packed) || 0;
-  const msg = 'Fleetwater Vale has a new map.' + (bag ? ` ${bag === 1 ? 'Your one plant or thing waits' : `Your ${bag} plants and things wait`} in your bag for a new spot.` : ' Your garden has come with you.');
+  const msg = 'Fleetwater Vale has a new map.' + (bag ? ` ${bag === 1 ? 'Your one plant or thing waits' : `Your ${bag} plants and things wait`} in your bag for a new spot, right at the top. Press I to open your bag.` : ' Your garden has come with you.');
   let tries = 0;
   const shown = gardenShownNow;
   const say = () => {

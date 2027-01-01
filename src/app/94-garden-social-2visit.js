@@ -100,12 +100,13 @@ async function _gsvNoteVisit(fid) {
 /** The saved copy is of another map. It says nothing of their version (it may be from the day before they updated): while you wait at the gate, a new copy is
  *  asked for, and if they are in, the garden comes live and this goes by itself. */
 function _gsvOld(root, f, snap) {
-  const who = _gscFirst(f.id), newer = (Number(snap.wv) || 1) > GARDEN_WORLD.v, fid = f.id;
+  const who = _gscFirst(f.id), newer = (Number(snap.wv) || 1) > GARDEN_WORLD.v, older = (Number(snap.wv) || 1) < GARDEN_WORLD.v, fid = f.id;
   if (typeof gardenVisitUnmount === 'function') gardenVisitUnmount();
   root.className = 'gd-page gd-full gsv-page gsv-full'; root.textContent = '';
   root.appendChild(_gsvBtn("Friends' gardens", { icon: 'chevron-left', kind: 'btn-ghost', cls: 'gsv-back', run: () => setView('garden:friends') }));
   if (newer) { root.appendChild(_gsvCalm('refresh-cw', `${who}’s garden is in a newer world`, 'Update Freeflo to visit (Settings > Updates).')); return; }
-  root.appendChild(_gsvCalm('loader-circle', `Waiting for ${who}’s garden…`, `The map has changed and the copy here is from before. A new one comes by itself while ${who} has Freeflo open. If it does not, check that you both have the same version (Settings > Updates).`));
+  if (older) root.appendChild(_gsvCalm('refresh-cw', `${who}’s garden is still on the old map`, `${who} needs to update Freeflo (Settings > Updates). Their garden opens here by itself as soon as they have.`));
+  else root.appendChild(_gsvCalm('loader-circle', `Waiting for ${who}’s garden…`, `The map has changed and the copy here is from before. A new one comes by itself while ${who} has Freeflo open. If it does not, check that you both have the same version (Settings > Updates).`));
   const again = () => {
     if (_gsv.root !== root || _gsv.fid !== fid || !root.isConnected) return;
     if (typeof document === 'undefined' || !document.hidden) {
@@ -528,6 +529,10 @@ function _gsvFillTab(body) {
   body.textContent = '';
   const d = gardenSocialView();
   const friends = _gscFriendList();
+  // friends' gardens first: that is what the page is opened for
+  const gal = _gsvSec("Friends' gardens", 'sprout');
+  gal.appendChild(_gsvGallery({ crop: 'wide' }));
+  body.appendChild(gal);
   // visits to your garden
   const inbox = _gsvSec('Visits to your garden', 'footprints');
   if (!d) inbox.appendChild(_gsvEl('p', 'muted gsv-small', _gsc.err ? 'Could not load just now.' : 'Loading…'));
@@ -555,7 +560,7 @@ function _gsvFillTab(body) {
     }
     inbox.appendChild(ul);
   }
-  body.appendChild(inbox);
+  if (friends.length || (d && d.inbox.length)) body.appendChild(inbox);   // (no friends yet: nothing to tell, the gallery says how to add one)
   // your guestbook
   const book = _gsvSec('Your guestbook', 'feather');
   if (d && d.book.length) {
@@ -576,11 +581,7 @@ function _gsvFillTab(body) {
     const hidden = d.book.filter(a => a.hid).length;
     if (hidden) book.appendChild(_gsvEl('p', 'muted gsv-small', `${hidden} hidden ${hidden === 1 ? 'line' : 'lines'}.`));
   } else book.appendChild(_gsvEl('p', 'muted gsv-small', 'No signatures yet. Friends who visit can leave you a line here.'));
-  body.appendChild(book);
-  // friends' gardens
-  const gal = _gsvSec("Friends' gardens", 'sprout');
-  gal.appendChild(_gsvGallery({ crop: 'wide' }));
-  body.appendChild(gal);
+  if (d && d.book.length) body.appendChild(book);
   // who sees yours
   if (friends.length) body.appendChild(_gsvSharing(friends, d));
   const mm = document.getElementById('main'); if (mm && y != null) mm.scrollTop = y;

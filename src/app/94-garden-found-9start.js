@@ -6,22 +6,42 @@
      foStep()           the next thing worth doing for your place, or null: {id, n, of, title, say, go()}     (from the rows, so it is the same for everybody here)
    The board itself: src/vale3d/57f-found-8sale.js. The strip with the next step stands over the shelf in build mode; What now? shows the same line.
    ============================================================ */
-const _fos9 = { by: new Map(), L: null, at: 0, card: null, step: '', el: null };
-/** Is all of a piece of this size free on the map itself (nobody's rows asked)? */
-function _fosFits(size, x, y) { const S = FO_SIZE[size], cx = x / 2 - .5, cy = y / 2 - .5; for (let ty = Math.floor(cy - S.ry); ty <= Math.ceil(cy + S.ry); ty++) for (let tx = Math.floor(cx - S.rx); tx <= Math.ceil(cx + S.rx); tx++) { const u = Math.abs(tx - cx) / S.rx, v = Math.abs(ty - cy) / S.ry; if (u ** 3.4 + v ** 3.4 <= 1 && foTileWhy(tx, ty)) return false; } return true; }
-/** The public way nearest a piece, looked for along eight lines: [x, y, dx, dy, how far]. */
-function _fosWay(x, y) { const c = _fogBase(); let b = null; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, dx = Math.cos(a), dy = Math.sin(a); for (let r = 6; r < 15 && !(b && r >= b[4]); r += .5) { const u = Math.floor(x + dx * r), v = Math.floor(y + dy * r / .8); if (u < 1 || v < 1 || u >= c.C || v >= c.R) break; if (c.route[v * c.C + u]) { b = [x + dx * r, y + dy * r / .8, dx, dy, r]; break; } } } return b; }
-function _fosTown(t) {
-  const far = (o, x, y) => Math.hypot(o.at[0] - x, (o.at[1] - y) * .8), near = (x, y) => { const d = far(t, x, y); return _ulTowns().some(o => o !== t && far(o, x, y) < d); }, out = []; for (let r = 14; r < 64 && out.length < 2; r += 3) for (let i = 0, n = Math.round(r * .9), o = gardenHash('sale' + t.id) % n; i < n && out.length < 2; i++) {
-    const a = (i + o) / n * 6.2832, x = Math.round((t.at[0] + Math.cos(a) * r) / 2) * 2, y = Math.round((t.at[1] + Math.sin(a) * r / .8) / 2) * 2; if (x < 12 || y < 14 || x > GARDEN_WORLD.cols - 12 || y > GARDEN_WORLD.rows - 14 || foTileWhy(x >> 1, y >> 1) || near(x, y) || out.some(q => Math.hypot(q.at[0] - x, (q.at[1] - y) * .8) < 26) || !_fosFits('cottage', x, y)) continue;
-    const w = _fosWay(x, y); if (!w) continue; let s = null; for (let k = 1; k < 3.2 && !s; k += .4) { const px = w[0] - w[2] * k, py = w[1] - w[3] * k / .8; if (!foCellWhat(px, py)) s = [px, py]; } if (!s) continue; out.push({ id: 'sale-' + t.id + '-' + out.length, x: s[0], y: s[1], turn: _foDirTurn(w[2], w[3]), at: [x, y], town: t.name });
+const _fos9 = { by: new Map(), box: new Map(), job: null, L: null, at: 0, card: null, step: '', el: null };
+/** How much of a piece of this size is free on the map itself (nobody's rows asked): 0 to 1. The card at the board sells from .72 on. */
+function _fosFits(size, x, y) { let n = 0, all = 0; const S = FO_SIZE[size], cx = x / 2 - .5, cy = y / 2 - .5; for (let ty = Math.floor(cy - S.ry); ty <= Math.ceil(cy + S.ry); ty++) for (let tx = Math.floor(cx - S.rx); tx <= Math.ceil(cx + S.rx); tx++) { const u = Math.abs(tx - cx) / S.rx, v = Math.abs(ty - cy) / S.ry; if (u ** 3.4 + v ** 3.4 > 1) continue; all++; if (!foTileWhy(tx, ty)) n++; } return n / all; }
+/** Does something grow there in rows or beds (the map's own fields)? */
+function _fosField(x, y) { const P = window.GardenCity7; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) for (const p of (P && P.plants) || []) { if (!p.poly) continue; const b9 = (_fos9.box.get(p) || _fos9.box.set(p, [Math.min(...p.poly.map(q => q[0])), Math.min(...p.poly.map(q => q[1])), Math.max(...p.poly.map(q => q[0])), Math.max(...p.poly.map(q => q[1]))]).get(p)); if (x + a > b9[0] && x + a < b9[2] && y + b > b9[1] && y + b < b9[3] && foPolyDist(p.poly, x + a, y + b) < 0) return true; } return false; }
+/** Nothing of the MAP stands there (what was put up since, a rope or a board or somebody's wall, is not asked: it is not the same for everybody at every moment). */
+function _fosOpen(x, y) { const L = _m6Data(), z = y * .8; if (_m6Sdf(L.sdf[0], x, y) < .25 || _fogPlot(x >> 1, y >> 1)) return false; for (const b of L.at[0][Math.floor(y) * GARDEN_WORLD.cols + Math.floor(x)] || []) { if (b.fo) continue; const dx = x - b.x, dz = z - b.z; if (b.round ? Math.hypot(dx, dz) < Math.max(b.hx, b.hz) + .3 : Math.abs(dx * b.c - dz * b.s) < b.hx + .3 && Math.abs(dx * b.s + dz * b.c) < b.hz + .3) return false; } return true; }
+/** The way in to a piece: on foot from its middle over open ground to the nearest public way (no wall, house, water, plot or step in the ground on it), at most 20 units off.
+ *  The board's place on it, a step beside the way, and where the way is from there: [x, y, dx, dy, how far], or null. */
+function _fosWay(x, y) {
+  const c = _fogBase(), V = _fogV(), H = V ? (V.found && V.found.base || V.height) : () => 0, C = c.C, k0 = Math.floor(y) * C + Math.floor(x), was = new Map([[k0, -1]]), far = new Map([[k0, 0]]), Q = [[k0]], at = (k) => [k % C + .5, Math.floor(k / C) + .5];
+  for (let d = 0; d < 100; d++) for (const k of Q[d] || []) {   // (rings a fifth of a unit wide: the shortest way first)
+    if (far.get(k) !== d) continue; const [u, v] = at(k);
+    if (c.route[k]) { const P = []; for (let q = k; q >= 0; q = was.get(q)) P.push(at(q)); for (let i = 1; i < P.length; i++) { const e = Math.hypot(P[i][0] - u, (P[i][1] - v) * .8); if (e > 4) break; if (e > 1.3 && !foCellWhat(...P[i]) && !foShared(...P[i])) return [P[i][0], P[i][1], (u - P[i][0]) / e, (v - P[i][1]) * .8 / e, d / 5]; } return null; }
+    const h = H(u, v); for (const [a, b, w] of [[1, 0, 5], [-1, 0, 5], [0, 1, 4], [0, -1, 4]]) { const m = k + b * C + a, e = d + w; if (far.has(m) && far.get(m) <= e || /sea|water|rock|house/.test(foCellWhat(u + a, v + b)) || !_fosOpen(u + a, v + b) || Math.abs(H(u + a, v + b) - h) > .6) continue; far.set(m, e); was.set(m, k); (Q[e] || (Q[e] = [])).push(m); }
+  } return null;
+}
+/** A town's boards, two at most: the whole country that is nearer to it than to any other town is looked over, a ring a step (a generator: the page gives it a few ms at a time).
+ *  Near and free all over is best; a piece that lacks a corner is sold as the card sells it. Never in a field. */
+function* _fosTown(t) {
+  const far = (o, x, y) => Math.hypot(o.at[0] - x, (o.at[1] - y) * .8), others = _ulTowns().filter(o => o !== t), L = [], seen = new Set(), out = [];
+  for (let r = 12; r < 64; r += 2) { for (let i = 0, n = Math.round(r * 3); i < n; i++) {
+    if (!(i % 8)) yield; const a = i / n * 6.2832, x = Math.round((t.at[0] + Math.cos(a) * r) / 2) * 2, y = Math.round((t.at[1] + Math.sin(a) * r / .8) / 2) * 2, k = y * 1024 + x; if (seen.has(k)) continue; seen.add(k); if (x < 12 || y < 14 || x > GARDEN_WORLD.cols - 12 || y > GARDEN_WORLD.rows - 14 || foTileWhy(x >> 1, y >> 1)) continue;
+    const d = far(t, x, y), f = _fosFits('cottage', x, y); if (f < .8 || others.some(o => far(o, x, y) < d) || _fosField(x, y)) continue; L.push([d + (1 - f) * 60, x, y, f]);
+  } }
+  L.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); yield;
+  for (const [, x, y, f] of L) {
+    if (out.length > 1) break; if (out.length && f < 1 || out.some(q => Math.hypot(q.at[0] - x, (q.at[1] - y) * .8) < 26)) continue; const w = _fosWay(x, y); if (!w) continue;
+    yield; out.push({ id: 'sale-' + t.id + '-' + out.length, x: w[0], y: w[1], turn: _foDirTurn(w[2], w[3]), at: [x, y], town: t.name });
   } return out;
 }
 const _fosFree = (s) => { for (let j = -2; j <= 2; j += 2) for (let i = -2; i <= 2; i += 2) if (foLandAt(s.at[0] + i, s.at[1] + j)) return false; return !foLandAt(s.x, s.y); };
-function foSales() { if (_fos9.L && performance.now() - _fos9.at < 700) return _fos9.L; const L = []; for (const q of _fos9.by.values()) for (const s of q) if (_fosFree(s)) L.push(s); _fos9.at = performance.now(); return (_fos9.L = L); }
+function foSales() { if (_fos9.L && performance.now() - _fos9.at < 700) return _fos9.L; const L = [], all = []; for (const t of _ulTowns()) for (const s of _fos9.by.get(t.id) || []) { if (all.some(q => Math.hypot(q.at[0] - s.at[0], (q.at[1] - s.at[1]) * .8) < 20)) continue; /* (two towns never sell the same field; in the towns' own order, so both of you see the same one) */ all.push(s); if (_fosFree(s)) L.push(s); } _fos9.at = performance.now(); return (_fos9.L = L); }
 foOn(() => { _fos9.L = null; });
-/* One town at a time, the nearest first, while you walk: a fraction of a moment each. */
-setInterval(() => { try { if (!_gw.on || !_fogV() || !_fogBase()) return; let b = null, bd = 120; for (const t of _ulTowns()) { if (_fos9.by.has(t.id)) continue; const d = Math.hypot(t.at[0] - _gw.px, (t.at[1] - _gw.py) * .8); if (d < bd) { bd = d; b = t; } } if (b) { _fos9.by.set(b.id, _fosTown(b)); _fos9.L = null; } } catch (e) { if (!_fos9.bad) { _fos9.bad = 1; console.error('[land for sale]', e); } } }, 900);
+/* One town at a time, the nearest first, while you walk: two ms at a time, never longer. */
+setInterval(() => { try { if (!_gw.on || !_fogV() || !_fogBase()) return; let J = _fos9.job; if (!J) { let b = null, bd = 120; for (const t of _ulTowns()) { if (_fos9.by.has(t.id)) continue; const d = Math.hypot(t.at[0] - _gw.px, (t.at[1] - _gw.py) * .8); if (d < bd) { bd = d; b = t; } } if (!b) return; J = _fos9.job = { id: b.id, it: _fosTown(b) }; } const t0 = performance.now(); let q; do q = J.it.next(); while (!q.done && performance.now() - t0 < 2); if (q.done) { _fos9.by.set(J.id, q.value); _fos9.job = _fos9.L = null; } } catch (e) { _fos9.job = null; if (!_fos9.bad) { _fos9.bad = 1; console.error('[land for sale]', e); } } }, 120);
 /** Turn the view so that you look at a place over your own shoulder: it lies above the shelf, not behind it. */
 function _fosFace(V, x, y) { const dx = x - _gw.px, dz = (y - _gw.py) * .8, d = Math.hypot(dx, dz); if (d < 1.5 || !V.camSet) return; V.camSet({ yaw: Math.atan2(-dx, -dz), pitch: .82 }); }
 /* ---------- the card at a board ---------- */
