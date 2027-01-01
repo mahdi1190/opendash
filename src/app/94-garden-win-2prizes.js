@@ -6,7 +6,7 @@
      emote:  a row in GART_EMOTES with how: { won: '<prize>' }, its pose and a small figure for the card in 65r
    hint: one line for somebody who has not won it yet. It says where, never more.
    ============================================================ */
-gardenPrizeSet('fair', 'The whole fair');
+gardenPrizeSet('fair', 'The whole fair'); gardenPrizeSet('home', 'The whole house');
 gardenPrizeAdd(
   { id: 'teapot-hat', name: 'Teapot', item: 'hat:teapot', tier: 'both', game: 'cafe', hint: 'Get through a busy hour at the café, the two of you.' },
   { id: 'mirror-hat', name: 'Mirror ball', item: 'hat:mirrorball', tier: 'own', game: 'dance', hint: 'Dance as if somebody had hung you from the ceiling.' },
@@ -28,5 +28,19 @@ gardenPrizeAdd(
   { id: 'trout-hat', name: 'Trout', item: 'hat:trout', tier: 'both', game: 'fish-two', hint: 'Land a big one between you. Then decide who wears it.' },
   { id: 'hot-popcorn', name: 'Popcorn', item: 'look:hd-popcorn', tier: 'both', game: 'room-corn', hint: 'One holds the pan, one holds the lid.' },
   { id: 'candle-hat', name: 'Bedtime candle', item: 'hat:candle', tier: 'both', game: 'room-lie', hint: 'For a story told all the way to the end.' },
+  { id: 'paper-plane', name: 'Paper aeroplane', item: 'decor:won-plane', tier: 'both', game: 'paper-wings', set: 'home', hint: 'A good fold, a good throw, and somebody to say so.' },
+  { id: 'foot-piano', name: 'A piano for feet', item: 'decor:won-piano', tier: 'both', game: 'mouse-piano', set: 'home', hint: 'Small feet learned it first. Go and hear them, the two of you.' },
+  { id: 'bubble-pipe', name: 'Bubble pipe', item: 'look:hd-bubbles', tier: 'own', game: 'pipe-dream', set: 'home', hint: 'Get the water where it wants to go.' },
+  { id: 'forged-goose', name: 'Portrait of a goose', item: 'look:hd-frame', tier: 'own', game: 'the-forger', set: 'home', hint: 'For a steady brush and no conscience.' },
+  { id: 'firefly-jar', name: 'Jar of fireflies', item: 'look:hd-fireflies', tier: 'own', game: 'firefly-letters', set: 'home', hint: 'They can spell. Somebody has to read it.' },
+  { id: 'foam-hat', name: 'Bath foam', item: 'hat:foam', tier: 'own', game: 'slippery', set: 'home', hint: 'Hold on to something that does not want to be held.' },
+  { id: 'moon-swing', name: 'The moon, to swing in', item: 'decor:won-moon-swing', tier: 'set', set: 'home', hint: 'Six games in six houses each have something for you. Then look up.' },
+  { id: 'bulb-hat', name: 'Bright idea', item: 'hat:bulb', tier: 'own', game: 'quiz', hint: 'Know enough answers in one evening and it shows.' },
+  { id: 'dice-seats', name: 'A pair of dice', item: 'decor:won-dice', tier: 'both', game: 'dice', hint: 'Throw well in good company, then sit on it.' },
+  { id: 'hearth-cat', name: 'Somebody else’s cat', item: 'decor:won-cat', tier: 'both', game: 'room-warm', hint: 'Get a fire going between you and see who turns up.' },
+  { id: 'tin-line', name: 'Two tins and a string', item: 'decor:won-tins', tier: 'both', game: 'room-talk', hint: 'One speaks, one listens, and there is a string in it.' },
+  { id: 'winged-cap', name: 'Winged cap', item: 'hat:wings', tier: 'both', game: 'folk-race', hint: 'Race the villagers with a friend beside you.' },
+  { id: 'harvest-crown', name: 'Harvest crown', item: 'hat:harvest', tier: 'both', game: 'harvest', hint: 'Bring the last of it in together.' },
+  { id: 'tame-star', name: 'A star on a string', item: 'look:hd-tamestar', tier: 'rare', hint: 'Now and then one comes down after a game and wants to be held.' },
   { id: 'golden-duck', name: 'The golden duck', item: 'decor:won-duck', tier: 'rare', hint: 'Turns up after a game, any game, when it feels like it.' },
 );

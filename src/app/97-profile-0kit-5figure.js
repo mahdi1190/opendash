@@ -37,7 +37,7 @@ const _PF_FIG_BOTTOM = Object.freeze({ jeans: 'jeans', trousers: 'trousers', chi
 /** Shoes the people builder draws itself; the others are drawn here instead (its shoe is taken off first). */
 const _PF_FIG_SHOE_OWN = Object.freeze(new Set(['trainer', 'shoe', 'boot', 'sandal']));
 const _PF_FIG_HAT = Object.freeze({ strawhat: 'sunhat', hayhat: 'sunhat', beekeeper: 'sunhat', anglerhat: 'sunhat', pith: 'sunhat', beanie: 'beanie', slouch: 'beanie', bearbeanie: 'beanie', trapper: 'beanie', cap: 'cap', flatcap: 'flatcap', sunhat: 'sunhat',
-  headscarf: 'beanie', santa: 'beanie', teapot: 'beanie', mirrorball: 'beanie', coconut: 'beanie', trout: 'beanie', candle: 'beanie' });
+  headscarf: 'beanie', santa: 'beanie', teapot: 'beanie', mirrorball: 'beanie', coconut: 'beanie', trout: 'beanie', candle: 'beanie', foam: 'beanie', bulb: 'headband', wings: 'beanie', harvest: 'headband' });
 const _PF_FIG_BAG = Object.freeze({ crossbody: 'crossbody', satchel: 'crossbody', messenger: 'crossbody', bumbag: 'crossbody', shoulder: 'shoulder', tote: 'shoulder', backpack: 'backpack' });
 const _PF_SUNGLASSES = Object.freeze(new Set(['sun', 'aviatorsun', 'roundsun', 'mirror', 'sport', 'heart', 'starsun', '3d']));
 

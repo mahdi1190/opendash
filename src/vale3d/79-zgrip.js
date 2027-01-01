@@ -17,6 +17,7 @@ const GRIP = V.GRIP = {
   roundabout: both('wheel', [.12, .56, -.74], [-.12, .56, -.74], { sat: 1 }), 'zip-line': both('seat', [0, -.55, .03], [0, -.66, .03]), 'rope-swing': [R('rope', [0, -1.55, .02]), L('rope', [0, -1.7, .02])],
   // won at a game (65r-win-prizes.js)
   'won-carousel': Object.assign(both('wheel', [-.62, .97, .2], [-.86, .97, .2]), { pair: both('wheel', [.62, .97, -.2], [.86, .97, -.2]) }),
+  'won-plane': Object.assign(both('plane', [-.17, .44, .52], [.17, .44, .52]), { pair: both('plane', [-.17, .42, -.17], [.17, .42, -.17]) }),
   'won-snail': both('snail', [-.15, .7, .6], [.15, .7, .6]), 'won-frogs': [R('key', [.13, .05, 0])], 'won-duck': [R('duck', [0, .42, .07], { k: [.02, .4] })],
   // pulled
   bell: [R('rope', [.01, -.74, .02]), L('rope', [.01, -.86, .02])], 'ships-bell': [R('bell', [.01, -.47, .01])], 'bell-pull': [R('rope', [0, -.7, .05]), L('rope', [0, -.86, .06])], 'pull-chain': [R('chain', [0, -.9, .02])],
