@@ -51,7 +51,8 @@ const faceUnit = (w, h) => Math.max(11.5, Math.min(w * .0102 + 3.2, h * .015 + 4
     So one of everything is painted while the garden still opens behind its cover, too faint to be seen (the way of GardenNativeRooms.rehearse). Whoever adds a new look to the kit adds it here. */
 function faceRehearse(box) {
   if (_faceEver || typeof document === 'undefined') return; _faceEver = 1; const fu = faceUnit(box && box.clientWidth || innerWidth, box && box.clientHeight || innerHeight);
-  (async () => { await _faceRehearse(fu, false); await _faceRehearse(fu, true); })();
+  const covered = () => typeof GardenVale3D === 'object' && GardenVale3D.covered();   // (again and again while the cover is up: in a busy second the browser may show a sheet without having painted it; what is known already costs next to nothing)
+  (async () => { for (let n = 0; n < 6 && (!n || covered()); n++) { await _faceRehearse(fu, false); await _faceRehearse(fu, true); await new Promise(f => setTimeout(f, 900)); } })();
 }
 /** So many pictures of the page, and so long at least: while the garden is built the page may stand for seconds, and what is taken away by the clock was then never painted. */
 const _facePainted = (n, ms) => new Promise(done => { const t0 = performance.now(), f = () => { if (--n <= 0 && performance.now() - t0 >= ms) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
