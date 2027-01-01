@@ -245,7 +245,7 @@ function gardenB2Interact() {
 /* ---------- looking after your pockets while the garden is open (here: it needs wdMod, 94-garden-wonder-0kit.js) ---------- */
 wdMod({
   id: 'b2-pockets', fun: false, visit: true,
-  begin() { _gb2.live = true; _gb2.base = null; _gb2.obj = null; _gb2.panel = 'pockets'; _gb2.at = null; _gb2Watch(); },
+  begin() { _gb2.live = true; _gb2.base = null; _gb2.obj = null; if (!_gh.bag) { _gb2.panel = 'pockets'; _gb2.at = null; } _gb2Watch(); },
   tick() { _gb2Watch(); if (typeof _gb2StoreWalk === 'function') _gb2StoreWalk(); },
   end() { _gb2.live = false; _gb2.base = null; _gb2.panel = 'pockets'; _gb2.at = null; },
 });
