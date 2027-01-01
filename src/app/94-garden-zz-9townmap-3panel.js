@@ -100,7 +100,7 @@ function _gtmWays() {
 }
 const _gtmBig = (t) => t[0].toUpperCase() + t.slice(1);
 /** A friend's own face, or the picture of what kind of place it is. */
-function _gtmFace(p) { try { if (p.friend && p.friend.a) return profileAvatarSvg(profileAvatarNormalize(p.friend.a), { size: 64, uid: 'gtf' + p.id, crop: 'face' }); } catch (e) { /* the plain picture */ } return icon(p.icon); }
+function _gtmFace(p) { try { if (p.friend && p.friend.a) return profileAvatarSvg(profileAvatarNormalize(p.friend.a), { size: 64, uid: 'gtf' + p.id, crop: 'head' }); } catch (e) { /* the plain picture */ } return icon(p.icon); }
 function _gtmPinForm() {
   const el = _gtm.el && _gtm.el.querySelector('.gtm-pin'), p = _gtm.pick; if (!el || !p) return; if (p.pin) { el.innerHTML = `<button type="button" class="vf-btn is-plain" data-do="unpin">Take this pin away</button>`; return; } if (p.friend) { el.innerHTML = ''; return; } if (!_gtm.pinning) { el.innerHTML = `<button type="button" class="vf-btn is-plain" data-do="pin">Put a pin here</button>`; return; }
   const k = _gtm.pinIcon || 'pin'; el.innerHTML = `<form><label>What should it say?<input type="text" maxlength="24" autocomplete="off" value="${p.spot ? '' : _gtmEsc(p.name.slice(0, 24))}"></label><div class="gtm-icons" role="group" aria-label="Picture">${GTM_PIN.map(([i, n, t]) => `<button type="button" data-icon="${i}" aria-label="${n}" title="${n}" aria-pressed="${i === k}" style="--t:${t}">${icon(i)}</button>`).join('')}</div><button type="submit" class="vf-btn">Put the pin in</button><p class="gtm-none">Friends in your garden see it too.</p></form>`; const i = el.querySelector('input'); i.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' });
