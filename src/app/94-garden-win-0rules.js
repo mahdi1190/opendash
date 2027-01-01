@@ -18,7 +18,7 @@ const GWIN = Object.freeze({
   rareAt: 0.3, twice: 12,         // coins instead of a rare thing you have already
 });
 /** How long a thing takes, next to a round of five minutes or so. By the game's id, or by what is before its first dash. */
-const GWIN_SIZE = Object.freeze({ shy: 0.6, hoopla: 0.6, striker: 0.6, fair: 0.6, 'fair-race': 1, dice: 0.8, football: 1.3, boules: 1.3, shift: 1.5, contest: 1.5, table: 1.2, courier: 1, deed: 0.8 });
+const GWIN_SIZE = Object.freeze({ shy: 0.6, hoopla: 0.6, striker: 0.6, fair: 0.6, 'fair-race': 1, dice: 0.8, football: 1.3, boules: 1.3, shift: 1.5, contest: 1.5, table: 1.2, courier: 1, deed: 0.8, harvest: 0.8, build: 0.8, 'fish-two': 0.8, mend: 0.8, 'bug-two': 0.5, fetch: 0.6, milk: 0.6, shake: 0.4, trick: 0.4 });
 const gardenWinSize = (game) => GWIN_SIZE[game] || GWIN_SIZE[String(game).split('-')[0]] || 1;
 /** The coins of a round. n: rounds of this game already paid today; day: coins play has brought today. */
 function gardenWinCoins(game, o) {

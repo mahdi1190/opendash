@@ -79,7 +79,7 @@ function _gllPetFx(A, ev) {
     const R = _gllRoams.find(r => r.u === ev.u && r.species === ev.i); if (!R) return;
     P = R.P;
   }
-  if (!P) return;
+  if (!P) return; if (ev.c === 'pet' && P === A.pp) gardenTrickHeard(A, e);
   if (ev.c === 'petplay' && typeof petGardenGuideStopId === 'function' && petGardenGuideStopId(e)) {
     if (!glFxOk(ev) && typeof petGardenGuideReceivedStop === 'function') petGardenGuideReceivedStop(P, ev);
     return;

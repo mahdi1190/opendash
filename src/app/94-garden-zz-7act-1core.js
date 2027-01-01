@@ -115,6 +115,7 @@ function _gaTreeRows(px, py) {
   } catch (e) { return []; }
   const out = [];
   for (const b of _ga.trunks) {
+    if (gardenSawGone(b)) continue;   // (sawn down, till it has grown again: 94-garden-zz-8saw.js)
     const fx = (b.x0 + b.x1) / 2, fy = b.y1; if (b.sp === 'water' || Math.abs(fx - px) > GA_REACH + 1 || Math.abs(fy - py) > GA_REACH + 1) continue;   // (a block of falling water shares the trunk list: not a tree)
     const kind = gardenKindOf({ tree: b.sp || '' }), K = GARDEN_KINDS[kind]; if (!K || !K.acts) continue;   // a tree's kind is what it is (its species), and each move asks its own trunk's size: never who drew it or where
     for (const o of K.acts) {
@@ -224,6 +225,7 @@ function gartActTakenWords() {
 function gartActNearby() {
   if (typeof _gfg !== 'undefined' && _gfg.play) return [];   // (a game at the fair is on: its own strip says what to press)
   if (typeof _gw === 'undefined' || !_gw.on || _lp.r) return [];   // (in the air over something: 94-garden-zz-7leap.js)
+  if (gardenSawOn()) return [];   // (both hands on the saw: 94-garden-zz-8saw.js)
   if (typeof _tops !== 'undefined' && _tops.on) return gardenTopRows();   // (up on something: 94-garden-zz-7tops.js)
   const now = performance.now();
   if (!_ga.list || now - _ga.listT > 2500) { _ga.list = _gaStaticRows(); _ga.listT = now; }
@@ -236,6 +238,9 @@ function gartActNearby() {
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenPhysActRows === 'function') rows.push(...gardenPhysActRows(px, py));   // a ball, a crate, a barrel: kick it, pick it up (94-garden-phys-2world.js)
   if (typeof gardenRestRows === 'function') gardenRestRows(rows, px, py);   // a seat is wherever you stop beside it (94-garden-zz-7rest.js)
+  rows.push(...gardenHandRows(px, py));   // mending together, a trick for both pets (94-garden-live-7hand.js)
+  rows.push(...foTwoRows());   // the far end of what a friend is laying (94-garden-found-9two.js)
+  rows.push(...gardenSawRows(px, py));   // a stout tree in a wood: saw it down, or take the other end
   if (typeof gardenFriendActRows === 'function') rows.push(...gardenFriendActRows(px, py));   // a friend beside you: high five (94-garden-zz-7reach.js)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
   if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)
@@ -513,16 +518,16 @@ function _gaShakeFall(b) {
   }
 }
 const GA_SHAKE_LUCK = Object.freeze([[0.62, 'An apple thumps down into the grass.'], [0.78, 'A bee comes out, cross, and buzzes off.'], [0.9, 'A little bird\'s nest is up there. You leave it be.'], [1, 'A coin drops out of the leaves! Somebody hid it there.']]);
-coBothOn('shake', (v) => {   // (your friend shook it: the same things fall for you)
+coBothOn('shake', (v, r) => {   // (your friend shook it: the same things fall for you)
   const a = v.split(',').map(q => Number(q) / 100), L = GA_SHAKE_LUCK[a[0]]; if (a.length !== 4 || !a.every(Number.isFinite) || !L || typeof _gw === 'undefined' || Math.hypot(a[1] - _gw.px, a[3] - _gw.py) > 18 || Math.abs(a[2] - a[1]) > 12) return;
-  if (_gaMotion()) _gaShakeFall({ x0: a[1], x1: a[2], y1: a[3] }); setTimeout(() => gardenToast(L[1]), 1300);
+  gardenShakeHeard({ x0: a[1], x1: a[2], y1: a[3] }, r.w); if (_gaMotion()) _gaShakeFall({ x0: a[1], x1: a[2], y1: a[3] }); setTimeout(() => gardenToast(L[1]), 1300);
 });
 function _gaShake(cur) {
   const W = GARDEN_WORLD, b = cur.spot && cur.spot.tree;
   if (window.GardenNativeActions && b && _gaMotion()) for (let i = 0; i < 4; i++) setTimeout(() => { try { GardenNativeActions.effect('harvest', ((b.x0 + b.x1) / 2 + (i - 1.5) * 0.4) * W.cellW, W.sky + (b.y1 - 2.2) * W.cellH, { width: 40 }); } catch (e) { /* fine */ } }, 200 + i * 260);
-  if (b && _gaMotion()) _gaShakeFall(b);
+  if (b && _gaMotion()) _gaShakeFall(b); const two = b && gardenShakeTwo(b);
   const r = coRand('shake|' + Math.floor(_gw.px) + ',' + Math.floor(_gw.py), Math.floor(gardenSeconds() / 5)), luck = GA_SHAKE_LUCK.find(l => r <= l[0]); if (b) coBoth('shake', [GA_SHAKE_LUCK.indexOf(luck), b.x0, b.x1, b.y1].map(q => Math.round(q * 100)).join(','));
-  setTimeout(() => { try { gardenToast(luck[1]); } catch (e) { /* fine */ } if (luck === GA_SHAKE_LUCK[1] && typeof gartEmoteRun === 'function') { try { gartEmoteRun('startled', { quiet: true }); } catch (e) { /* fine */ } } }, 1300);
+  if (!two) setTimeout(() => { try { gardenToast(luck[1]); } catch (e) { /* fine */ } if (luck === GA_SHAKE_LUCK[1] && typeof gartEmoteRun === 'function') { try { gartEmoteRun('startled', { quiet: true }); } catch (e) { /* fine */ } } }, 1300);
 }
 /** The ducks swim in from further out (each from its own side), then dabble, tails up, where the crumbs fell. */
 function _gaDucks(g, H, motion, ms) {
@@ -906,7 +911,7 @@ function gartActRemote(A, id, off) {
 if (typeof gardenLifePetGoal === 'function') {
   const _gaPetGoal0 = gardenLifePetGoal;
   gardenLifePetGoal = function (P, dt) {   // eslint-disable-line no-func-assign
-    const fg = _gaFetchGoal(P); if (fg) return fg;
+    const fg = _gaFetchGoal(P) || gardenStickGoal(P); if (fg) return fg;
     const cur = _ga.cur;
     if (cur && cur.doing && cur.row.rubPet && P && P.me) { if (P.root && P.root._pcH) return null; return { x: _gw.px + GA_RUB_AT[0], y: _gw.py + GA_RUB_AT[1], near: 0.08 }; }   // (on its back: no goal, so the pets' own clip runs its course; _gaRubTick clears lifeGoal first so nothing sits it up)   // (right in front of your hand: _gaRubTick rolls it over)
     if (cur && cur.doing && P && P.me && !cur.row.fetch) {   // (every action: the pet waits beside you on open ground)

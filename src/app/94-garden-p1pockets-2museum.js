@@ -324,10 +324,10 @@ function _p1muNearest(R, S) {
   }
   if (!best || best.kind !== 'slot') return best;
   // several in one column (two shelves, two rows of drawers): they take turns, one a press
-  const col = rows.filter(t => t.kind === 'slot' && t.slot.col === best.slot.col && Math.abs(t.sx - best.sx) < 1);
+  const col = rows.filter(t => t.kind === 'slot' && Math.abs(t.sx - best.sx) < 1 && Math.abs(t.sy - best.sy) < 1);   // (by where you stand: a cabinet with two rows of drawers is one place)
   if (col.length < 2) return best;
   col.sort((a, b) => (a.slot.row || 0) - (b.slot.row || 0) || a.y - b.y);
-  const k = (S.cycle.get(best.slot.col) || 0) % col.length;
+  const k = (S.cycle.get(Math.round(best.sx)) || 0) % col.length;
   return col[k];
 }
 function _p1muHit(R, S, x, y) {
@@ -371,7 +371,7 @@ function _p1muArch(R, S, t, here) {
 /** Giving at an empty place (or the first piece at a wing's arch): the museum's own gift, then its moment here. */
 function _p1muSlotDo(R, S, t, here) {
   const s = t.slot, r = here.rows.get(s.key), name = gardenMuseumName(s.w, s.id);
-  S.cycle.set(s.col, (S.cycle.get(s.col) || 0) + 1);
+  S.cycle.set(Math.round(s.sx), (S.cycle.get(Math.round(s.sx)) || 0) + 1);
   if (r) { _grmSay(_p1muPlaque(s, r, here), 9000); if (typeof p1muKick === 'function') p1muKick(R, S, s); return; }
   const pay = _p1muPayFor(s, here);
   if (!pay) { _grmSay(_p1muEmptyWords(s, here), 6000); return; }

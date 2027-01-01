@@ -97,7 +97,7 @@ function gardenGrowHiveCollect(uid, m, info) {
   g.wd[hk] = { d: (pk && pk.d) || today, n: (pk ? Number(pk.n) || 0 : 0) + 1 };
   g.wd[hv] = { n: (pv ? Number(pv.n) || 0 : 0) + 1, k: honey };
   if (first) g.led[xk] = { d: today, k: 'gw', x: _gwcXp(g, today, GROW_ECON.newHoney), n: 1 };
-  { const dc = gardenDecorById(m, uid); _gdEmit('collect', { kind: 'hive', what: 'hive', x: dc ? dc.x : null, y: dc ? dc.y : null }); if (dc) gardenGrowDo('honey', 1300, { x: dc.x, y: dc.y }); }
+  { const dc = gardenDecorById(m, uid); _gdEmit('collect', { kind: 'hive', what: 'hive', x: dc ? dc.x : null, y: dc ? dc.y : null }); if (dc) { gardenGrowDo('honey', 1300, { x: dc.x, y: dc.y }); gardenGoodsShare({ [item]: 1 }, dc.x, dc.y); } }
   try { if (typeof _gwHeldUp === 'function') _gwHeldUp(_gwbJarFrag(H), 1700); } catch (e) { /* only a flourish */ }
   if (first) _gdMoment({ kind: 'grow', icon: 'droplet', text: `New for your honey shelf: ${H.name.toLowerCase()}. ${H.taste.charAt(0).toUpperCase() + H.taste.slice(1)}.` });
   return _gdDone(`A jar of ${H.name.toLowerCase()}`, 'collecting', mark, { icon: 'droplet' });

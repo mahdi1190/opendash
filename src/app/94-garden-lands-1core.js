@@ -12,14 +12,18 @@
 const _GLD_DAY = 86400000;
 function _gldKey(id) { return 'ld.' + id; }
 function gardenLandOwnsFeature(id) { return gardenHas('feat:' + id) > 0; }
-function _gldPay(label, msg, body, seen, icon) {
-  const g = _gdG(), today = _gdToday(), lk = 'lc.' + today + '.' + _gdUid(''), rows = (seen || []).map(([k]) => ['seen', k]);
+/** both: what it is called in the garden two share; it is then found for both, once, whoever bent down for it (coFind, 94-garden-live-8co.js). In a friend's garden your own day's finds at home stay to be found. */
+function _gldPay(label, msg, body, seen, icon, both) {
+  if (_owAway()) seen = []; const g = _gdG(), today = _gdToday(), lk = both && coLinked() ? both : 'lc.' + today + '.' + _gdUid(''), rows = (seen || []).map(([k]) => ['seen', k]);
   const mark = _gdMark([['led', lk], ...rows]);
   g.led[lk] = Object.assign({ d: today, k: 'lc' }, body);
   for (const [k, v] of seen || []) { if (v === undefined) delete g.seen[k]; else g.seen[k] = v; }
   if (body.i && Object.keys(body.i).some(k => /^(cur|sky|key):/.test(k))) _gdEmit('landshow', {});   // a find that shows: friends in a live garden see it now
+  if (both && coLinked()) { coFind(both, null, body); msg += '. The same for your friend'; }
   return _gdDone(msg, label, mark, { icon: icon || 'sparkles' });
 }
+/** Is this day's find gone from the garden you stand in? had: what your own save says at home. */
+const _gldGone = (k, had) => coFound(k, !!had || !!_gdG().led[k]);
 function _gldInt(seed, a, b) { return a + gardenHash(seed) % (b - a + 1); }
 
 /* ---------- the land you have, as a snapshot says it ---------- */
@@ -288,48 +292,48 @@ function _gldFindCells(ms) {
 function _gldSpotOk(m, x, y) { if (String(gardenAreaAt(x, y, m.level.level)).startsWith('locked:') || gardenIsWater(x, y) || gardenIceAt(x, y) || gardenPropAt(x, y)) return false; const c = m.occ.get(x + ',' + y); return !(c && (c.plant || c.decor)); }
 /** Today's dig spot: {x, y}, or null once it is dug. */
 function gardenLandDigSpot(m) {
-  if (_gdG().seen[_gldKey('dig')] === m.today || m.visit) return null;
+  if (m.visit && !coLinked() || _gldGone('ldg.' + m.today, _gdG().seen[_gldKey('dig')] === m.today)) return null;
   const cells = _gldFindCells(), rnd = gardenRand('ld-dig|' + m.today); if (!cells || !cells.length) return null;
   for (let i = 0; i < 60; i++) { const [x, y] = cells[Math.floor(rnd() * cells.length)]; if (_gldSpotOk(m, x, y)) return { x, y }; }
   return null;
 }
 function gardenLandDig() {
-  { const v = _gdvAsk('take', { uid: 'dig' }); if (v) return v; }
-  const m = gardenModel(), g = _gdG();
-  if (g.seen[_gldKey('dig')] === m.today) return _gdNo('Nothing more here today');
+  if (!coLinked()) { const v = _gdvAsk('take', { uid: 'dig' }); if (v) return v; }
+  const m = gardenModel(), g = _gdG(), both = 'ldg.' + gardenHere().today;
+  if (_gldGone(both, g.seen[_gldKey('dig')] === m.today)) return _gdNo('Nothing more here today');
   const rnd = gardenRand('ld-dig-find|' + m.today), r = rnd(), seen = [[_gldKey('dig'), m.today]];
   // the old key: from level 12, in a week or two of digging, for the walled garden
   if (m.level.level >= 12 && gardenHas('key:old') < 1) {
     const tries = (Number(g.seen['ld.keyn']) || 0) + 1;
-    if (tries >= 4 || gardenHash('ld-key|' + m.today) % 4 === 0) return _gldPay('digging', 'An old iron key! There is a walled garden on the grove side with a rusty gate', { i: { 'key:old': 1 }, x: 15 }, seen, 'gift');
+    if (tries >= 4 || gardenHash('ld-key|' + m.today) % 4 === 0) return _gldPay('digging', 'An old iron key! There is a walled garden on the grove side with a rusty gate', { i: { 'key:old': 1 }, x: 15 }, seen, 'gift', both);
     seen.push(['ld.keyn', tries]);
   }
   const cur = r < 0.3 ? _gldNextCurio('dig|' + m.today) : null;
-  if (cur) return _gldPay('digging', `You dug up ${cur.name.toLowerCase()}. ${cur.blurb}`, { i: { ['cur:' + cur.id]: 1 }, x: 6 }, seen, 'gift');
-  if (r < 0.55) { const i = _gdResolve({ 'seed:*': 1 }, 'dig|' + m.today); return _gldPay('digging', `You dug up ${_gldItemName(Object.keys(i)[0])}`, { i, x: 3 }, seen, 'sprout'); }
-  if (r < 0.65) return _gldPay('digging', 'You dug up a bag of good compost', { i: { fertiliser: 1 }, x: 3 }, seen, 'gift');
+  if (cur) return _gldPay('digging', `You dug up ${cur.name.toLowerCase()}. ${cur.blurb}`, { i: { ['cur:' + cur.id]: 1 }, x: 6 }, seen, 'gift', both);
+  if (r < 0.55) { const i = _gdResolve({ 'seed:*': 1 }, 'dig|' + m.today); return _gldPay('digging', `You dug up ${_gldItemName(Object.keys(i)[0])}`, { i, x: 3 }, seen, 'sprout', both); }
+  if (r < 0.65) return _gldPay('digging', 'You dug up a bag of good compost', { i: { fertiliser: 1 }, x: 3 }, seen, 'gift', both);
   const c = 5 + Math.floor(rnd() * 11);
-  return _gldPay('digging', `You dug up ${c} coins`, { c, x: 3 }, seen, 'coins');
+  return _gldPay('digging', `You dug up ${c} coins`, { c, x: 3 }, seen, 'coins', both);
 }
 /** Today's forage (two at most, only in wild land of your own): [{i, x, y, item, name}]. */
 function gardenLandForageSpots(m) {
-  if (m.visit || m.level.level < 3) return [];
+  if (m.visit ? !coLinked() : m.level.level < 3) return [];
   const F = GARDEN_LAND_FORAGE[m.season], wild = GARDEN_LAND_SECTIONS.filter(s => m.areas.includes(s.id) && GARDEN_LAND_WILD.includes(s.kind) && s.cells && s.cells.length); if (!wild.length || !F) return [];
   const st = _gdG().seen[_gldKey('forage')], taken = st && st.d === m.today ? st.n || [] : [], out = [];
   for (let i = 0; i < 2; i++) {
-    if (taken.includes(i)) continue;
+    if (_gldGone('lfg.' + m.today + '.' + i, !m.visit && taken.includes(i))) continue;
     const rnd = gardenRand('ld-forage|' + m.today + '|' + i), s = wild[Math.floor(rnd() * wild.length)];
     for (let t = 0; t < 8; t++) { const c = s.cells[Math.floor(rnd() * s.cells.length)]; if (!c) continue; const [x, y] = c; if (_gldSpotOk(m, x, y)) { out.push({ i, x, y, item: F.item, name: F.name }); break; } }
   }
   return out;
 }
 function gardenLandForage(i) {
-  { const v = _gdvAsk('take', { uid: 'forage' }); if (v) return v; }
-  const m = gardenModel(), spot = gardenLandForageSpots(m).find(s => s.i === i); if (!spot) return _gdNo('Gone: come back tomorrow');
+  if (!coLinked()) { const v = _gdvAsk('take', { uid: 'forage' }); if (v) return v; }
+  const m = gardenHere(), spot = gardenLandForageSpots(m).find(s => s.i === i); if (!spot) return _gdNo('Gone: come back tomorrow');
   const st = _gdG().seen[_gldKey('forage')], taken = st && st.d === m.today ? st.n || [] : [], items = { [spot.item]: 1 };
   const cur = gardenHash('ld-forage-c|' + m.today + i) % 6 === 0 ? _gldNextCurio('forage|' + m.today + i) : null;
   if (cur) items['cur:' + cur.id] = 1;
-  return _gldPay('foraging', `You found ${spot.name}${cur ? ` and ${cur.name.toLowerCase()}` : ''}`, { i: items, x: 2 }, [[_gldKey('forage'), { d: m.today, n: taken.concat(i) }]], 'leaf');
+  return _gldPay('foraging', `You found ${spot.name}${cur ? ` and ${cur.name.toLowerCase()}` : ''}`, { i: items, x: 2 }, [[_gldKey('forage'), { d: m.today, n: taken.concat(i) }]], 'leaf', 'lfg.' + m.today + '.' + i);
 }
 /** The weekend cart: Saturdays and Sundays from level 6, three seeds and a decoration you might not have reached yet. [{key, name, price, bought}], or null when it is not here. */
 function gardenLandCart(m) {

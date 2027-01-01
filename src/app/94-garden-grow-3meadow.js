@@ -232,30 +232,31 @@ function gardenGrowHandRow(H, A) {
 function gardenGrowHandsPut() { try { const H = typeof gardenB2Held === 'function' ? gardenB2Held() : null, A = typeof _gb2h !== 'undefined' ? _gb2h : null; const row = gardenGrowHandRow(H, A); if (!row) return false; row.run(); return true; } catch (e) { return false; } }
 /** A click on rough grass: the wildflower seed in your bag can be scattered there (the spot's bubble, gardenGrowSpotItems). */
 function _gwmSpotItems(cell, m) {
-  if (!cell || m.visit || gardenGrowWildAt(cell.x + 0.5, cell.y + 0.5, m)) return [];
-  const rows = Object.entries(m.wallet.items || {}).filter(([k, n]) => n >= 1 && k.startsWith('seed:') && gardenGrowSowable(gardenPlant(k.slice(5)))).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  if (!cell || m.visit && !coLinked() || gardenGrowWildAt(cell.x + 0.5, cell.y + 0.5, m)) return [];
+  const rows = Object.entries(gardenWallet().items || {}).filter(([k, n]) => n >= 1 && k.startsWith('seed:') && gardenGrowSowable(gardenPlant(k.slice(5)))).sort((a, b) => b[1] - a[1]).slice(0, 2);
   return rows.map(([k, n]) => { const id = k.slice(5), def = gardenPlant(id); return { svg: typeof gardenIconSvg === 'function' ? gardenIconSvg(id, { kind: 'seed', px: 34 }) : '', n: Math.floor(n), label: `Scatter ${def.name.toLowerCase()} seed here: wildflowers like rough grass`, run: (b) => { const r = gardenGrowSow(id, { at: { x: cell.x + 0.5, y: cell.y + 0.6 } }); if (r && !r.ok && typeof gameDenyOf === 'function') gameDenyOf(r, b); } }; });
 }
 function _gwmActRows(px, py) {
-  const m = gardenHere(); if (!m || m.visit) return [];
-  const P = gardenGrowPatchAt(m, px, py); if (!P || P.st < 3) return [];
+  const m = gardenHere(); if (!m || m.visit && !coLinked()) return [];
+  const P = gardenGrowPatchAt(m, px, py); if (!P || P.st < 3 || coFound('gpy.' + m.today + '.' + P.u, !!_gdG().led['gpy.' + m.today + '.' + P.u])) return [];
   const picked = _gdG().wd['gw.py.' + m.today];
-  if (Array.isArray(picked) && picked.includes(P.u)) return [];
+  if (!m.visit && Array.isArray(picked) && picked.includes(P.u)) return [];
   return [{ key: 'gw:posy:' + P.u, src: 'gw:posy:' + P.u, act: 'gw', words: 'Pick a posy', x: px, y: py, pri: -0.4, run: () => { const r = gardenGrowPosy(P.u); if (r && r.msg) gardenMessage(r.msg.replace(/\.?$/, '.'), { ambient: true, source: 'gw-posy', icon: 'flower' }); return true; } }];
 }
 function gardenGrowPosy(u) {
-  const m = gardenModel(), P = gardenGrowPatches(m).find(q => q.u === u); if (!P || P.st < 3) return _gdNo('Nothing in bloom here to pick');
+  const m = gardenHere(), P = gardenGrowPatches(m).find(q => q.u === u), two = coLinked(); if (!P || P.st < 3) return _gdNo('Nothing in bloom here to pick');
   const g = _gdG(), today = m.today, pk = 'gw.py.' + today, list = Array.isArray(g.wd[pk]) ? g.wd[pk].slice() : [];
-  if (list.includes(u)) return _gdNo('You picked a posy here today. Leave some for the butterflies');
+  if (!m.visit && list.includes(u) || coFound('gpy.' + today + '.' + u, !!g.led['gpy.' + today + '.' + u])) return _gdNo('You picked a posy here today. Leave some for the butterflies');
   const rnd = gardenRand('gw-posy|' + today + '|' + u), kinds = P.k.filter(id => _gwmInSeason(id, m) && gardenPlant(id).cat !== 'herb' && id !== 'meadow-grass'), items = {};
   const from = kinds.length ? kinds : P.k;
   for (let i = 0; i < GROW_MEADOW.posyN; i++) { const id = from[Math.floor(rnd() * from.length)]; items['crop:' + id] = (items['crop:' + id] || 0) + 1; }
-  const lk = 'gw.' + today + '.posy.' + u, mark = _gdMark([['wd', pk], ['led', lk]]);
-  list.push(u); g.wd[pk] = list;
+  const lk = two ? 'gpy.' + today + '.' + u : 'gw.' + today + '.posy.' + u, mark = _gdMark([['wd', pk], ['led', lk]]);
+  if (!m.visit) { list.push(u); g.wd[pk] = list; }
   g.led[lk] = { d: today, k: 'gw', i: items, x: _gwcXp(g, today, GROW_MEADOW.xp.posy), n: 1 };
+  if (two) coFind(lk, null, { i: items, x: 1 });   // (one each: there are flowers enough for two)
   gardenGrowDo('posy', 760);
   const words = Object.entries(items).map(([k, n]) => `${n} ${n === 1 ? String(gardenPlant(k.slice(5)).name).toLowerCase() : _gwmPlural(k.slice(5))}`).join(' and ');
-  return _gdDone(`A posy: ${words}. They make a bouquet at the market stall`, 'picking a posy', mark, { icon: 'flower' });
+  return _gdDone(`A posy: ${words}${two ? ', and the same for your friend' : ''}. They make a bouquet at the market stall`, 'picking a posy', mark, { icon: 'flower' });
 }
 
 /* ---------- mowing: the shears out, walk through a patch ---------- */
