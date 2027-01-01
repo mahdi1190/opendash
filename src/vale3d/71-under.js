@@ -399,6 +399,7 @@ UND.ahead = () => {
   if (!AH || AH.d > 24 || !UND.root) return !!AH; const k = footKey(AH.R, AH.at); /* (its light is a tenth of a second's work and more: only for a stair you come close to, or you pay for every one you pass in the street) */ if (AH.d > 14 && LT.to !== k || LT.of === k || about(AH.R).some(q => { const B = UND.rooms.get(q.id); return !B || !B.done; })) return true;
   if (LT.to !== k || !LT.job) { see(AH.R); LT.job = relight(...AH.at); LT.to = k; UND.lit = UND.lamps.length; } const ms = V.mayTake('under-light', 1.6, 3); if (!ms) return true; const t = performance.now(); while (performance.now() - t < ms) if (LT.job.next().done) { LT.job = null; LT.of = k; break; } V.took(t); return true;
 };
+UND.ahead.near = () => AH ? AH.d : 1e9;
 /** Who is at work on this room: whoever had begun it goes on with it. */
 const COMING = UND.coming = new Map(), makerOf = (q) => { let g = COMING.get(q.id); if (!g) { g = UND.job && UND.job.R === q ? UND.job.g : buildRoom(q); if (UND.job && UND.job.R === q) UND.job = null; COMING.set(q.id, g); } return g; };
 /** The same while you play (put down here from somewhere else, before any of it was dug): a slice a picture, in the dark, while the game goes on. True when it all stands, is lit, and the card knows it. */
