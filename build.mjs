@@ -66,6 +66,7 @@ const FOLDER_WRAP = { 'src/finance/': FINANCE_IIFE };
 // front of all CSS, the Lucide <symbol> sprite goes straight after <body>.
 export const FONT_FILES = [
   { family: 'Inter', file: 'vendor/fonts/InterVariable-latin.woff2', weight: '100 900', style: 'normal' },
+  { family: 'Vale Sign', file: 'vendor/fonts/ValeSign.woff2', weight: '100 900', style: 'normal' },   // (the town's own lettering, drawn by tools/face-font.py)
 ];
 export const ICON_SPRITE = 'vendor/icons/lucide-sprite.svg';
 // The Freeflo favicon (assets/brand/): the SVG, plus the .ico for browsers
