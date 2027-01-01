@@ -226,16 +226,24 @@ function _gpSeekStart() {
   const pet = gpPet();
   if (!pet) { gpStage('Hide and seek', gpNeedPet); return; }
   if (gpPetAway()) { gpStage('Hide and seek', (el) => el.appendChild(gpEl('p', 'muted', `${pet.name} is on a journey. It will be back soon.`))); return; }
-  if (!gpInWorld()) { gpStage('Hide and seek', (el) => el.appendChild(gpEl('p', 'muted', 'This is played in your own garden. Go home first.'))); return; }
-  const m = gardenModel(), spots = _gpHidingSpots(m);
+  if (!gpInWorld() && !(coLinked() && _gw.on)) { gpStage('Hide and seek', (el) => el.appendChild(gpEl('p', 'muted', 'This is played in your own garden. Go home first.'))); return; }
+  const m = gardenHere(), spots = _gpHidingSpots(m);
   if (spots.length < 2) { gpStage('Hide and seek', (el) => el.appendChild(gpEl('p', 'muted', `${pet.name} has nowhere to hide. Grow something tall, or put a decoration out, and try again.`))); return; }
   gardenPopupClose(); if (typeof _dialogClose === 'function' && _dialogClose) _dialogClose();
   const px = _gw.px, py = _gw.py, far = spots.map(o => ({ o, d: Math.hypot(o.top.x - px, o.top.y - py) })).sort((a, b) => a.d - b.d);
   const pick = far[Math.floor(far.length * 0.35 + Math.random() * far.length * 0.65) % far.length].o;
-  document.documentElement.classList.add('gp-seeking');
-  const S = gardenWorldAdd({ id: 'gp-seek', x: pick.top.x, y: pick.top.y - 0.06, z: pick.z - 0.01, hit: 0.9, hitUp: 10, label: `Is that ${pet.name}?`,
+  const r = withNear() ? withStart('seek') : null; if (r) { r.put('at', Math.round(pick.top.x * 100), [Math.round(pick.top.y * 100), Math.round(pick.z * 100), _gfsSlot()].join(',')); r.go(0); }
+  _gpSeekHere(pet, pick, r);
+}
+/* With a friend: whoever begins says where it hid, and both look for the same one. The first to find it ends it for both, and both are paid. */
+withOn('seek', { auto: false, name: () => 'hide and seek', ask: (r, who) => who + '’s pet has gone to hide. Look for it together?', late: (r, who) => who + ' is looking for a hidden pet. Help them?', open: (r) => { const go = () => { const q = r.got('at'); if (!q || _gpSeek.on) return !!q; const [y, z, w] = q.v.split(',').map(Number), A = _gll.actors.get(w), P = A && A.pp; _gpSeekHere({ name: P && P.name || 'The pet', look: P && P.look || {} }, { top: { x: q.n / 100, y: y / 100, lift: 0 }, z: z / 100 }, r); return true; }; if (!go()) { const off = r.on(() => { if (go()) off(); }); } } });
+/** The one everybody is looking for is not at your heel as well (the 3D garden asks). */
+const gardenSeekHides = (P) => _gpSeek.on && P.me && !_gpSeek.theirs;
+function _gpSeekHere(pet, pick, r) {
+  document.documentElement.classList.add('gp-seeking'); if (_gpSeek.off) _gpSeek.off(); _gpSeek.r = r; _gpSeek.theirs = !gpPet() || pet.look !== gpPet().look; _gpSeek.off = r ? r.on((what, a) => { if (what === 'over' && _gpSeek.on) { const q = a && r.who().find(z => z.w === a.n); _gpSeekEnd(true, false, q && !q.me ? q.name : ''); } }) : null;
+  const S = gardenWorldAdd({ id: 'gp-seek', petLook: pet.look, x: pick.top.x, y: pick.top.y - 0.06, z: pick.z - 0.01, hit: 0.9, hitUp: 10, label: `Is that ${pet.name}?`,
     svg: petSvgGroup(pet.look, { h: 34, pose: 'sit', mood: { eyes: 'happy', mouth: 'open' }, cls: 'pt-fun-full' }),
-    onClick: () => _gpSeekEnd(true) });
+    onClick: () => { const q = _gpSeek.r; if (q && q.in && !q.res) q.end(_gfsSlot()); else _gpSeekEnd(true); } });
   Object.assign(_gpSeek, { on: true, S, pick, t0: _gdNow(), lastHeat: '', rustleAt: 6, sec: 0, name: pet.name });
   const box = _ghBox();
   _gpSeekChip(box, `${pet.name} has gone to hide. Walk about and look.`, 'cold');
@@ -255,21 +263,21 @@ function _gpRustle(o) {
 }
 /** Leaving the garden, or going to a friend's, in the middle of a game: it comes out by itself, and html.gp-seeking never stays on. */
 function gardenPlaySeekStop() { if (_gpSeek.on) _gpSeekEnd(false, true); else document.documentElement.classList.remove('gp-seeking'); }
-function _gpSeekEnd(found, quiet) {
+function _gpSeekEnd(found, quiet, by) {
   if (!_gpSeek.on) return;
   _gpSeek.on = false;
   const S = _gpSeek.S, x = S.x, y = S.y, secs = Math.round(_gpSeek.sec), box = _ghBox(), P = gpPetMe();
-  S.remove();
+  S.remove(); const R = _gpSeek.r, theirs = _gpSeek.theirs, others = R ? R.others().filter(q => q.here && (q.st === 'in' || q.st === 'done')).map(q => q.w) : []; _gpSeek.r = null; if (_gpSeek.off) { _gpSeek.off(); _gpSeek.off = null; } if (R && R.in) { if (found) R.done(secs); else R.leave(); }
   document.documentElement.classList.remove('gp-seeking');
   if (box) { const c = box.querySelector(':scope > .gp-seekchip'); if (c) c.remove(); }
-  if (P) { P.x = x; P.y = y + 0.2; P.tx = null; P.ty = null; try { P.sit({ eyes: 'happy', mouth: 'open' }); if (found) P.clip('jump', 800, () => { P.sit(); P.busy = 1; if (P.hearts) P.hearts(); }); } catch (e) { /* fine */ } }
+  if (P && !theirs) { P.x = x; P.y = y + 0.2; P.tx = null; P.ty = null; try { P.sit({ eyes: 'happy', mouth: 'open' }); if (found) P.clip('jump', 800, () => { P.sit(); P.busy = 1; if (P.hearts) P.hearts(); }); } catch (e) { /* fine */ } }
   if (!found) { if (!quiet) gpNote(`${_gpSeek.name} comes out, very pleased with itself.`); return; }
   const best = gpBest('seek', secs, true), n = Number(gpGet('seek.' + _gdToday(), 0)) + 1;
   gpSet('seek.' + _gdToday(), n);
-  const r = gpPay('seek', { tickets: n <= 3 ? 3 : 0, xp: n <= 3 ? 2 : 0 });
+  const r = gpPay('seek', { tickets: n <= 3 ? 3 : 0, xp: n <= 3 ? 2 : 0 }); gardenWin({ game: 'seek', round: R ? 'seek' + R.tag : _gdUid('sk'), good: Math.max(.35, Math.min(1, 1.15 - secs / 120)), won: !by, with: others });
   try { petBondGive('play'); } catch (e) { /* fine */ }
   gpTone([523, 659, 784]);
-  gpNote(`Found ${_gpSeek.name} in ${secs} seconds${best ? ', your best yet' : ''}! ${gpPaidLine(r)}`);
+  gpNote(`${by ? by + ' found' : 'Found'} ${_gpSeek.name} in ${secs} seconds${best ? ', your best yet' : ''}! ${gpPaidLine(r)}`);
 }
 gardenPlayAdd({ id: 'seek', name: 'Hide and seek', icon: 'search', group: 'pet', blurb: 'It hides behind something in your garden. Go and find it.', status: () => { const b = gpGet('best.seek'); return b ? `Best: ${b} seconds` : ''; }, open: _gpSeekStart });
 

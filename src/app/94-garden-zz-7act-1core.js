@@ -909,7 +909,7 @@ function gartActRemote(A, id, off) {
 if (typeof gardenLifePetGoal === 'function') {
   const _gaPetGoal0 = gardenLifePetGoal;
   gardenLifePetGoal = function (P, dt) {   // eslint-disable-line no-func-assign
-    const fg = _gaFetchGoal(P); if (fg) return fg;
+    const fg = _gaFetchGoal(P) || gardenStickGoal(P); if (fg) return fg;
     const cur = _ga.cur;
     if (cur && cur.doing && cur.row.rubPet && P && P.me) { if (P.root && P.root._pcH) return null; return { x: _gw.px + GA_RUB_AT[0], y: _gw.py + GA_RUB_AT[1], near: 0.08 }; }   // (on its back: no goal, so the pets' own clip runs its course; _gaRubTick clears lifeGoal first so nothing sits it up)   // (right in front of your hand: _gaRubTick rolls it over)
     if (cur && cur.doing && P && P.me && !cur.row.fetch) {   // (every action: the pet waits beside you on open ground)
