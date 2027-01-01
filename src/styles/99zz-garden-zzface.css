@@ -56,7 +56,7 @@
 .vf-say.is-yours { --e: var(--f-green); } .vf-say.is-up::after { top: auto; bottom: calc(100% - 1px); clip-path: polygon(42% 0, 100% 100%, 0 100%); }
 .vf-answers { display: grid; gap: calc(var(--fu) * .55); justify-items: start; } .vf-answers .vf-btn { text-align: left; justify-content: flex-start; max-width: min(calc(var(--fu) * 27), 88vw); font: 500 calc(var(--fu) * 1.12)/1.3 var(--f-text); }
 @media (prefers-reduced-motion: reduce) { .vf-btn { transition: none; } }
-/* ---------- the picture of a thing: it stands on the lower edge; its shape in shadow until it is there ---------- */
+/* ---------- the picture of a thing: it stands on the lower edge; only its shadow until it is there ---------- */
 .vf-pic { display: grid; place-items: end center; width: 100%; aspect-ratio: 1; pointer-events: none; } .vf-pic > * { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; } .vf-pic svg { overflow: visible; }
-.vf-pic.is-dark > svg { filter: brightness(0); opacity: .2; } .vf-pic.is-flat { padding: 8%; box-sizing: border-box; }
+.vf-pic.is-flat { padding: 8%; box-sizing: border-box; }
 .vf-fly { position: fixed; z-index: 9999; margin: 0; pointer-events: none; aspect-ratio: auto; } .vf-fly.vf-coin { box-shadow: inset 0 0 0 2px var(--f-brass-lo), inset 0 0 0 4px rgba(255, 236, 170, .75), 0 3px 6px rgba(8, 18, 32, .4); }
