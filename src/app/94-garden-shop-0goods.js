@@ -7,7 +7,7 @@
      shopWear(id)           a garment: 'rail.n' of VFT_RAIL or '<part>-<option>' of the wardrobe -> { name, e (the parts), kind, ck (its colour's part), col, part, opt }     shopWearCol(id, col)   hang it in another colour
      shopWearPrice(part, o) what a garment with a level costs; the plain ones are free, what must be earned (a prize, a badge, a set, a thing you make) is never sold
    PRICES. A day's work brings at most 120 coins, an evening of games together about the same. A bite costs 6 to 30, a garment 50 to 350. Nothing bought here can be sold again for more, nor made into something that can:
-   dishes are never sold, raw things cost half as much again as they fetch, and cut flowers are not for sale at all (a bouquet pays far more than its stems).
+   dishes are never sold, raw things cost two and a half times what the market gives (your own stall can get 1.6 times that, twice on a fish day: 94-garden-grow-f8stall.js), and cut flowers are not for sale at all (a bouquet pays far more than its stems).
    ============================================================ */
 const SHOP_GOODS = Object.freeze({
   bakery: { eat: ['bread', 'fruit-pie', 'fish-pie', 'honey-cake', 'pancakes'], raw: ['flour'] }, cafe: { eat: ['honey-cake', 'pancakes', 'omelette', 'flower-tea', 'herb-tea'] }, tea: { eat: ['flower-tea', 'herb-tea', 'honey-cake', 'custard'] },
@@ -22,11 +22,11 @@ function shopToday(kind, use, m) {
   const L = kind === 'fish' ? GARDEN_FISH_ONLY.filter(f => /^(common|uncommon)$/.test(f.rarity) && f.seasons.includes(m.season)).map(f => gardenFishKey(f.id, 0)) : GARDEN_PLANTS.filter(p => /^(veg|fruit)$/.test(p.cat) && p.yield && !(p.unlock && p.unlock.find)).map(p => 'crop:' + p.id);
   const h = new Map(L.map(k => [k, gardenHash(m.today + '|' + use + '|' + k) >>> 0])); return L.sort((a, b) => h.get(a) - h.get(b) || (a < b ? -1 : 1)).slice(0, 6).sort();
 }
-const _SHG_RAW = Object.freeze({ egg: 5, flour: 4 }), _SHG_IN = Object.freeze({ egg: 5, flour: 4, honey: 9, fruit: 5, veg: 4, herb: 3, flower: 3, fish: 12 });
+const _SHG_RAW = Object.freeze({ egg: 13, flour: 4 }), _SHG_IN = Object.freeze({ egg: 6, flour: 4, honey: 12, fruit: 5, veg: 4, herb: 3, flower: 3, fish: 12 });
 function shopGoodsPrice(item, m) {
   const i = item.indexOf(':'), k = i < 0 ? item : item.slice(0, i), id = item.slice(i + 1);
   if (i > 0 && k === 'dish') { if (typeof FAIR_TOFFEE !== 'undefined' && FAIR_TOFFEE.item === item) return Math.max(6, FAIR_TOFFEE.price); const d = gpDish(id), n = d ? Object.entries(d.need) : []; return n.length ? n.reduce((a, [t, c]) => a + (_SHG_IN[t] || 5) * c, 3) : 0; }
-  if (_SHG_RAW[item]) return _SHG_RAW[item]; if (item === 'honey' || k === 'crop' || k === 'fish') { const s = shopFetches(item, m); return s > 0 ? Math.ceil(s * 1.5) + 1 : 0; } return 0;
+  if (_SHG_RAW[item]) return _SHG_RAW[item]; if (item === 'honey' || k === 'crop' || k === 'fish') { const s = shopFetches(item, m); return s > 0 ? Math.ceil(s * 2.5) + 1 : 0; } return 0;
 }
 function shopGoodsBuy(item, n) {
   const m = gardenModel(), each = shopGoodsPrice(item, m); if (!each) return _gdNo('Not for sale'); n = Math.max(1, Math.min(20, Math.floor(n) || 1)); const cost = each * n, w = gardenWallet(); if (w.coins < cost) return _gdNo(`That costs ${cost} coins: you have ${w.coins}`);
