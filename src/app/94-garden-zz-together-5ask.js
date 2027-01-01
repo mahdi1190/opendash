@@ -14,7 +14,7 @@ function _askTick() {
   for (const t of _ask.T) {
     if (!t.r && !coLinked()) continue; let q = null; try { q = t.now(); } catch (e) { console.error('[ask] ' + t.kind, e); }
     if (t.r && (!q || q.id !== t.id || t.r.dead || t.r.res)) { if (!t.r.dead && !t.r.res) t.r.leave(); t.r = null; }
-    if (!q) { t.id = ''; for (const r of [..._with.mine]) if (r.kind === t.kind && r.in && !r.dead) { r.askT = r.askT || performance.now(); if (performance.now() - r.askT > 15000) r.leave(); } continue; }   // (came by the line, and it was over before they were in)
+    if (!q) { t.id = ''; for (const r of [..._with.mine]) if (r.kind === t.kind && r.in && !r.dead) { r.askT = r.askT || performance.now(); const age = performance.now() - r.askT, me = r.seats.get(r.mew); if (age > 1500 && !r.askO && me && me.st === 'i') { r.askO = true; try { _with.K.get(t.kind).open(r); } catch (e) { console.error('[ask] ' + t.kind, e); } } /* (the same thing again, straight after the last: they have a seat on the line and are not in the thing itself) */ if (age > 15000) r.leave(); } continue; }   // (came by the line, and it was over before they were in)
     if (q.id !== t.id) { t.id = q.id; t.off = false; }
     if (!t.r && coLinked() && (withFind(t.kind, q.w) || q.room && !t.off && withNear())) t.r = withStart(t.kind, q.w);
     const r = t.r; if (!r) continue; if (q.go && r.ph === 'a') r.go(0); const no = r.who().some(p => !p.me && p.st === 'no');
