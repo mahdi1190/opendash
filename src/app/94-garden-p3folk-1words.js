@@ -103,6 +103,7 @@ const P3_BDAY_SAY = Object.freeze({
   card: (n) => n > 1 ? `The card has ${n} names on it now. Yours is the neatest. Pip drew a fish.` : 'You sign the card. It is the first name on it. It looks lonely. It won’t for long.',
   cardAgain: 'You have signed it already. Your name is still there. It has not gone anywhere.',
   bunting: 'Hold that end! Higher. Higher. There! Look at that.',
+  buntingTwo: 'One at each end, and up it goes across the door. It flaps when anyone goes by.',
   buntingUp: 'The bunting is up across the door. It flaps when anyone goes by.',
   buntingSelf: 'Somebody put the bunting up across the door at two. Nobody saw who. Everybody knows.',
   party: ['Happy birthday to you, happy birthday to you...', 'Make a wish! Not out loud. That’s the rule. Pip, that was out loud.'],

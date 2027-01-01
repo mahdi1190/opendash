@@ -77,7 +77,7 @@ const playAdd = (id, row) => { _play.offer.push(Object.assign({ id }, row)); };
 function _plMenu(T) { _vnh.pick = { menu: _play.offer.filter(o => !o.on || o.on(T)).slice(0, 9).map(o => ({ words: typeof o.words === 'function' ? o.words(T) : o.words, run: () => o.run(T) })), title: 'What is on in ' + T.name, out: [T.bx, T.by], at: performance.now() }; gardenSfx('open'); vnHud(); }
 /** Pick how to play g here (the engine's own strip). */
 function playPick(T, g) { const i = 'out-' + g + ':' + T.i, had = vnRound(i); if (had && had.ph !== 'end') { vnJoin(i); return; } _vnh.pick = { i, g, out: [T.bx, T.by], at: performance.now() }; vnHud(); }
-const playCompany = () => { if (typeof _gll === 'undefined') return false; for (const A of _gll.actors.values()) if (!A.me && !A.away && Number.isFinite(A.x) && _plD(A.x, A.y, _gw.px, _gw.py) < PLAY.call) return true; return false; };
+const playCompany = () => { if (typeof _gll === 'undefined') return false; for (const A of _gll.actors.values()) if (!A.me && !A.away ) return true; return false; };   /* (wherever they are: the line asks them, and Join brings them) */
 function gardenBoardRows(px, py) {
   const out = []; if (_vnh.pick || vnBusy() || _lp.r) return out; for (const T of playTowns()) { const d = _plD(px, py, T.bx, T.by); if (d > PLAY.board) continue; const R = [..._vn.on.values()].find(q => VENUE_GAMES[q.g].out && _plTownOf(q) === T && q.ph !== 'end' && vnMe(q) < 0), open = R && vnRoom(R), id = 'play-board:' + T.i, s = { x: T.bx, y: T.by };
     if (open) out.push({ act: id + 'j', key: id + 'j', id: id + 'j', src: id + 'j', kind: 'room', x: T.bx, y: T.by, stand: s, pri: 9, words: `Join ${vnName(R, Math.max(0, R.seats.findIndex(q => q.w >= 0)))}: ${VENUE_GAMES[R.g].name}`, run: () => vnJoin(R.i) }); out.push({ act: id, key: id, id, src: id, kind: 'room', x: T.bx, y: T.by, stand: s, pri: 8, words: 'See what is on', run: () => _plMenu(T) }); } return out;
@@ -90,7 +90,7 @@ const playRows = (f) => { (_play.rows || (_play.rows = [])).push(f); };
 /* a friend has begun something: say so once, with a way to join */
 vnOn((R, what) => {
   if (!VENUE_GAMES[R.g].out || what !== 'seat' && what !== 'open' || R.ph !== 'open' || vnMe(R) >= 0 || _play.said === R.i + R.r) return; const T = _plTownOf(R), s = R.seats.findIndex(q => q.w >= 0); if (!T || s < 0) return; _play.said = R.i + R.r;
-  try { gardenToast(`${vnName(R, s)} would like a game: ${VENUE_GAMES[R.g].name}, in ${T.name}.`, { icon: VENUE_GAMES[R.g].icon, timeout: 14000, action: { label: 'Join', run: () => playJoin(R.i) } }); } catch (e) { /* the board says it too */ }
+  askElse('play', R.g + '_' + T.i, () => { if (vnMe(R) < 0 && R.ph === 'open') gardenToast(`${vnName(R, s)} would like a game: ${VENUE_GAMES[R.g].name}, in ${T.name}.`, { icon: VENUE_GAMES[R.g].icon, timeout: 14000, action: { label: 'Join', run: () => playJoin(R.i) } }); });
 });
 function playJoin(i) { const R = vnRound(i); if (!R) return; const T = _plTownOf(R); vnJoin(i); if (T && _plD(_gw.px, _gw.py, T.x, T.y) > PLAY.far) playPut(T.x, T.y); }
 /** Stand me there, on open ground, with the picture dipping dark. */

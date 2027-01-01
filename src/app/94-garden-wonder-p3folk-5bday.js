@@ -118,7 +118,7 @@ p3On('talk', (row, F, m, lines, actions) => {
     if (!W['p3bh2.' + id + '.' + y]) { lines.unshift(B.hello); W['p3bh2.' + id + '.' + y] = 1; _p3Save(); }
     if (!W['p3bp.' + id + '.' + y]) actions.push({ label: 'Give a present', run: (T) => _p3bPresent(id, T, m) });
     actions.push({ label: 'Sign the card', run: (T) => _p3bSign(id, T, m) });
-    if (!m.visit && _p3bHour() >= 12 && !_p3bBuntUp(id, m)) actions.push({ label: 'Help with the bunting', run: (T) => _p3bBunting(id, T, m) });
+    if ((!m.visit || coLinked()) && _p3bHour() >= 12 && !_p3bBuntUp(id, m)) actions.push({ label: 'Help with the bunting', run: (T) => _p3bBunting(id, T, m) });
   }
 });
 p3On('wants', (id, m) => !!(P3_BDAY[id] && P3_BDAY[id].d === p3MonthDay(m.today)));
@@ -183,26 +183,42 @@ p3On('host', (ev, put) => {
   setTimeout(() => p3Toast(`${who} signed ${p3Name(id)}’s birthday card.`, 'feather'), 0);
   return put(typeof _gdMark === 'function' ? _gdMark([]) : null, { noUndo: true });
 }, 'sign');
-/** Help with the bunting: you walk to one side of their door and hold it up while they hold the other end; up it goes. */
+/** Help with the bunting: you walk to one side of their door and hold it up. A friend who comes takes the other end, and the two of you put it up; with nobody
+ *  there the villager holds it. Either of you may begin (coBoth 'bunt': <who>.hold|two|up, heard by the garden's own page). */
 function _p3bBunting(id, T, m) {
   const door = _p3bDoor(id, m), P = door && _p3bPosts(door); if (!P) { T.say('There’s no room for bunting here. Never mind. It’s the thought.', []); return; }
   T.say(P3_BDAY_SAY.bunting, []);
   setTimeout(() => {
     try { wdTalkClose(true); } catch (e) { /* closed */ }
+    const r = withNear() ? withStart('bunt', id) : null; let done = false; if (r) r.on((what) => { if (what === 'over' && r.res && r.res.n === 1) _p3bBuntPaid(id, true); });
     gardenWalkToPoint({ x: P[0].x - 0.2, y: P[0].y + 0.3 }, () => {
-      try { if (gardenFolkFree(id, 'week')) gardenFolkDrive(id, { to: { x: P[1].x + 0.2, y: P[1].y + 0.3 }, gait: 'w', by: 'week', face: { x: P[0].x, y: P[0].y }, then: () => gardenFolkPose(id, 'reach', { x: P[0].x, y: P[0].y }) }); } catch (e) { /* they hold it from where they are */ }
-      try { if (typeof gartEmoteRun === 'function') gartEmoteRun('cheer', { quiet: true }); } catch (e) { /* standing */ }
-      setTimeout(() => {
-        const W = _p3W(), y = _p3bYear(m); W['p3bu.' + id + '.' + y] = 1; _p3Save();
-        const up = p3Friend(id, 1, 'bbunt.' + id);
-        const first = p3Grant('bunting', { 'decor:p3-birthday-bunting': 1 });
-        p3Ambient(P3_BDAY_SAY.buntingUp + (first ? ' (There is a string of bunting for your own garden in your bag, for helping.)' : '') + (up && up.length ? ' ' + up[0] : ''), 8000);
-        _p3bSprites(_p3M() || m);
-        setTimeout(() => { try { if (gardenFolkDriven(id) && gardenFolkDriven(id).by === 'week') gardenFolkRelease(id, 'week'); } catch (e) { /* back to their door */ } }, 2000);
-      }, 3000);
+      _p3bHold(id, 'hold'); try { if (typeof gartEmoteRun === 'function') gartEmoteRun('cheer', { quiet: true }); } catch (e) { /* standing */ }
+      const t0 = performance.now(); let two = 0;
+      const look = setInterval(() => {
+        const now = performance.now(), secs = (now - t0) / 1000, both = !!(r && r.got('end')); if (both && !two) { two = now; _p3bHold(id, 'two'); try { gartEmoteRun('cheer', { quiet: true }); } catch (e) { /* standing */ } }
+        if (done || (both ? now - two < 1600 : secs < 3 || r && (askHolds('bunt', id, secs) || secs < 24 && r.others().some(q => q.here && q.st === 'in')))) return; done = true; clearInterval(look);
+        _p3bHold(id, 'up'); if (r && both) { r.end(1); return; } if (r) r.end(0); _p3bBuntPaid(id, false);
+      }, 200);
     }, { radius: 0.6 });
   }, 900);
 }
+/** The bunting is up: what it gives, to each who held an end, on their own page. */
+function _p3bBuntPaid(id, two) {
+  const up = p3Friend(id, 1, 'bbunt.' + id), first = p3Grant('bunting', { 'decor:p3-birthday-bunting': 1 }); if (two) p3Xp('bunt', 2);
+  p3Ambient((two ? P3_BDAY_SAY.buntingTwo : P3_BDAY_SAY.buntingUp) + (first ? ' (There is a string of bunting for your own garden in your bag, for helping.)' : '') + (up && up.length ? ' ' + up[0] : ''), 8000);
+}
+/** The villager's part in it, and that it is up: on the garden's own page, whoever of you has hold of it. */
+function _p3bHold(id, what) {
+  const m = _p3M(); if (!m) return; if (m.visit) { coBoth('bunt', id + '.' + what); if (what === 'up') { _p3b.bunt = id; _p3bSprites(m); } return; }
+  const door = _p3bDoor(id, m), P = door && _p3bPosts(door); if (!P) return; const A = P[0], B = P[1], mid = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+  try {
+    if (what === 'hold' && gardenFolkFree(id, 'week')) { gardenFolkDrive(id, { to: { x: B.x + 0.2, y: B.y + 0.3 }, gait: 'w', by: 'week', face: { x: A.x, y: A.y }, then: () => gardenFolkPose(id, 'reach', { x: A.x, y: A.y }) }); setTimeout(() => _p3bHold(id, 'free'), 45000); }
+    if (what === 'two' && (gardenFolkDriven(id) || {}).by === 'week') gardenFolkDrive(id, { to: { x: mid.x, y: mid.y + 1.5 }, gait: 'w', by: 'week', face: mid, then: () => gardenFolkPose(id, 'clap', mid) });
+    if (what === 'free' && (gardenFolkDriven(id) || {}).by === 'week') gardenFolkRelease(id, 'week');
+  } catch (e) { /* they hold it from where they are */ }
+  if (what === 'up') { _p3W()['p3bu.' + id + '.' + _p3bYear(m)] = 1; _p3Save(); _p3bSprites(_p3M() || m); setTimeout(() => _p3bHold(id, 'free'), 2600); }
+}
+coBothOn('bunt', (v) => { const [id, what] = String(v).split('.'); if (!_p3.m || _p3.m.visit || !P3_BDAY[id] || P3_BDAY[id].d !== p3MonthDay(_p3Today()) || !/^(hold|two|up)$/.test(what)) return; _p3bHold(id, what); });
 p3On('guest', (ev) => { if (ev && P3_BDAY[ev.i] && !_hcLed()) { _p3b.bunt = ev.i; try { _p3bSprites(_p3M()); } catch (e) { /* next tick */ } } }, 'bunt');
 /* ---------- the party at dusk, and yours ---------- */
 function _p3bPartyTick(m) {

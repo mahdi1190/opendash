@@ -123,7 +123,7 @@ function crFollowEnd(how, heard) {
 coOn('crf', { ok: (t, q) => (t === 's' || t === 'f') && (q.o === 'del' || q.n >= 0 && q.n <= 1000) });
 coBothOn('crf', (v, row) => {
   const [key, what, how] = String(v).split('.'), Q = CR_FOLLOW[key], T = _cr.task; if (!Q || !usDark()) return; if (what === 'end') { if (T && T.along && T.key === key) crFollowEnd(how, true); return; } if (T || usSceneBusy()) return;
-  const A = typeof _gll !== 'undefined' && row ? _gll.actors.get(row.w) : null, n = A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend'; gardenToast(n + ' is following somebody through the lanes. Two are harder to notice than one.', { icon: 'footprints', timeout: 20000, action: { label: 'Go along', run: () => { if (!coGet('crf.s')) { gardenToast('It is over already.', { icon: 'footprints' }); return; } crFollow(key, true); } } });
+  const A = typeof _gll !== 'undefined' && row ? _gll.actors.get(row.w) : null, n = A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend'; askElse('crf', key, () => { if (_cr.task || !coGet('crf.s')) return; gardenToast(n + ' is following somebody through the lanes. Two are harder to notice than one.', { icon: 'footprints', timeout: 20000, action: { label: 'Go along', run: () => { if (!coGet('crf.s')) { gardenToast('It is over already.', { icon: 'footprints' }); return; } crFollow(key, true); } } }); });
 });
 /** The other one's word, if they are at this too: { n, v: [parts] }. */
 function _crfHeard(t, key) { const r = coGet('crf.' + t), v = r && String(r.v).split('|'); return v && v[0] === key ? { n: r.n, v } : null; }

@@ -57,9 +57,9 @@ function _p3wWhere(V) {
 /* ---------- the row ---------- */
 p3On('rows', (px, py) => {
   const m = _p3.m; if (!m) return [];
-  if (m.visit) { const out = []; for (const [id, g] of _p3w.guest) { if (performance.now() - g.t > 60000) { _p3w.guest.delete(id); continue; } const V = typeof _vfg !== 'undefined' ? _vfg.V.get(id) : null; if (!V || g.joined || Math.hypot(V.x - px, (V.y - py) * 1.3) > 3) continue; out.push({ key: 'p3w-along:' + id, act: 'p3', src: 'p3wa:' + id, run: () => { g.joined = true; g.t = performance.now(); p3Fx('walk', { i: id }); p3Toast(`You walk along with ${p3Lower(id)}.`, 'footprints'); }, words: 'Walk along', x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.95 }); }
+  if (m.visit) { const out = []; for (const [id, g] of _p3w.guest) { if (performance.now() - g.t > 60000) { _p3w.guest.delete(id); continue; } const V = typeof _vfg !== 'undefined' ? _vfg.V.get(id) : null; if (!V || g.joined || Math.hypot(V.x - px, (V.y - py) * 1.3) > 3) continue; out.push({ key: 'p3w-along:' + id, act: 'p3', src: 'p3wa:' + id, run: () => p3WalkAlong(id), words: 'Walk along', x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.95 }); }
     if (!out.length && !p3Busy() && typeof _vfg !== 'undefined' && !(performance.now() - (_p3w.askT || -1e9) < 6000)) for (const [id, V] of _vfg.V) { if (_p3w.guest.has(id) || !V.S || V.a !== 'walk' && !V.moving || !VALE_FOLK_ROW.has(id) || Math.hypot(V.x - px, (V.y - py) * 1.3) > 2.5) continue; out.push({ key: 'p3w:' + id, act: 'p3', src: 'p3w:' + id, run: () => { _p3w.askT = performance.now(); p3Fx('walk', { i: id, n: 1 }); }, words: 'Walk with ' + p3Lower(id), x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.92 }); } return out; }   // (you begin one: the garden's own page sets them on their way)
-  { const W = _p3w.W, V = W && !W.me ? p3V(W.id) : null; if (V && Math.hypot(V.x - px, (V.y - py) * 1.3) < 3) return [{ key: 'p3w-along:' + W.id, act: 'p3', src: 'p3wa:' + W.id, run: () => { W.me = true; p3Toast(`You walk along with ${p3Lower(W.id)}.`, 'footprints'); }, words: 'Walk along', x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.95 }]; }
+  { const W = _p3w.W, V = W && !W.me ? p3V(W.id) : null; if (V && Math.hypot(V.x - px, (V.y - py) * 1.3) < 3) return [{ key: 'p3w-along:' + W.id, act: 'p3', src: 'p3wa:' + W.id, run: () => p3WalkAlong(W.id), words: 'Walk along', x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.95 }]; }
   if (_p3w.W || typeof _vfr === 'undefined' || !_vfr.on || p3Busy()) return [];
   const out = [];
   for (const V of _vfr.list || []) {
@@ -70,6 +70,11 @@ p3On('rows', (px, py) => {
   }
   return out;
 });
+/** I walk along with them, on whichever page: a walk that is on. */
+function p3WalkAlong(id) {
+  const guest = !!(_p3.m && _p3.m.visit), g = guest ? _p3w.guest.get(id) : _p3w.W && _p3w.W.id === id ? _p3w.W : null; if (!g) return false; if (guest ? g.joined : g.me) return true;
+  if (guest) { g.joined = true; g.t = performance.now(); p3Fx('walk', { i: id }); } else g.me = true; p3Toast(`You walk along with ${p3Lower(id)}.`, 'footprints'); return true;
+}
 function _p3wStart(id, w) {
   const V = p3V(id), m = _p3M(); if (!V || !V.path || !m || _p3w.W) return false;
   const pts = V.path.map(p => ({ x: p.x, y: p.y })), A = _p3wAlong(V, pts, m), where = _p3wWhere(V);
@@ -145,7 +150,7 @@ function _p3wPaid(id, n) {
 p3On('heard', (A, ev) => { if (!A || !ev) return; const W = _p3w.W; if (W && ev.i === W.id) { W.friends.add(A.w); return; } if (ev.n !== 1 || !VALE_FOLK_ROW.has(ev.i)) return; const V = p3V(ev.i), ok = !W && V && V.S && !V.inside && !V.drive && !V.hold && !V.visit && V.path && V.path.length > 1 && !V.arrived && _p3wPathLen(V.path, V.x, V.y) >= 6 && Math.hypot(A.x - V.x, A.y - V.y) < 8; if (!ok || !_p3wStart(ev.i, A.w)) coBoth('walk', ev.i + '.no'); }, 'walk');
 coBothOn('walk', (v, row) => {   // (the garden's page says how a walk goes: who began it, what is shown, and that you are there)
   const a = String(v).split('.'), id = a[0]; if (!VALE_FOLK_ROW.has(id) || !(_p3.m && _p3.m.visit)) return; const g = _p3w.guest.get(id) || { t: 0, joined: false }, mine = Number(a[2]) === vnSlot() && a[2] !== 'x'; g.t = performance.now();
-  if (a[1] === 'start') { g.joined = mine; _p3w.guest.set(id, g); const A = _gll.actors.get(row && row.w || 0); p3Toast(mine ? `You walk with ${p3Lower(id)}.` : `${A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend'} is off for a walk with ${p3Lower(id)}. Catch them up, and walk along.`, 'footprints'); return; }
+  if (a[1] === 'start') { g.joined = mine; _p3w.guest.set(id, g); const A = _gll.actors.get(row && row.w || 0); if (mine) p3Toast(`You walk with ${p3Lower(id)}.`, 'footprints'); else askElse('walk', id, () => { if (_p3w.guest.get(id) === g && !g.joined) p3Toast(`${A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend'} is off for a walk with ${p3Lower(id)}. Catch them up, and walk along.`, 'footprints'); }); return; }
   if (a[1] === 'no') { if (performance.now() - (_p3w.askT || -1e9) < 6000) p3Toast(`${p3Name(id)} is nearly there already. Another time.`, 'footprints'); return; }
   if (a[1] === 'show') { const S = P3_WALK_SHOW[a[2]]; if (S && g.joined) { p3Ambient(`${p3Name(id)}: “${S.t}”`, 6500); _p3wShown(id, a[2]); } return; }
   _p3w.guest.delete(id); if (!g.joined) return; if (a[1] === 'lost') { p3Ambient(`${p3Name(id)}: “${P3_WALK_SAY.lost}”`, 6500); return; }

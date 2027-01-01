@@ -134,7 +134,7 @@ function _vgHostFrame(dt) {
   if (R.phase === 'gather') {
     // the course is found meanwhile (the path service, sliced); folk run to the start; at most the game's own gather time
     const allIn = R.folk.every(id => (R.inAt && R.inAt[id]) || !gardenFolkDriven(id) || (gardenFolkDriven(id).failed));
-    if (_vgWaiting(R)) { if (R.wantFriend && secs > 40) { _vgFail(R, 'Nobody joined in this time. Ask again when they are nearer.'); return; } } else if ((R.ready && (allIn || secs > R.G.gather + 4)) || secs > R.G.gather + 8) {   // (a few seconds more for anyone still running there)
+    if (_vgWaiting(R) || R.ready && !R.I.late && askHolds('vg', R.game, secs)) { if (R.wantFriend && secs > 40) { _vgFail(R, 'Nobody joined in this time. Ask again when they are nearer.'); return; } } else if ((R.ready && (allIn || secs > R.G.gather + 4)) || secs > R.G.gather + 8) {   // (a few seconds more for anyone still running there)
       if (!R.ready) { _vgFail(R, VF3_SAY.noWhere); return; }
       // anyone who could not get there is left out (they go back to their day)
       for (const id of R.folk.slice()) if (!(R.inAt && R.inAt[id])) { const D = gardenFolkDriven(id); const V = _vf3V(id); if (!D || !V || Math.hypot(V.x - R.at.x, V.y - R.at.y) > 6) { R.folk.splice(R.folk.indexOf(id), 1); gardenFolkRelease(id, 'game'); } }
@@ -621,7 +621,7 @@ function gardenGameGuestEvent(ev) {
     const G = _vgm.G = { i: ev.i, game: ev.p, G: VALE_GAMES[ev.p], I: _vgm.impl.get(ev.p), at: { x: ev.x + 0.5, y: ev.y + 0.5 }, folk: String(ev.v || '').split('_').filter(id => VALE_FOLK_ROW.has(id)), phase: Number(ev.ql) || 0, people: [], joined: false, over: false, lastT: performance.now(), pt: performance.now(), l: Array.isArray(ev.l) ? ev.l : [], sprites: [] };
     try { if (G.I.gStart) G.I.gStart(G, ev); } catch (err) { console.error('[vale games]', err); }
     _vgKeys(); _vgChipPaint(true);
-    if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) < 14) { try { gardenToast(`${G.G.name}: walk up to the start and click it to join in.`, { icon: G.G.icon }); } catch (e2) { /* fine */ } }
+    if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) < 14) askElse('vg', G.game, () => { if (_vgm.G === G && !G.joined) gardenToast(`${G.G.name}: walk up to the start and click it to join in.`, { icon: G.G.icon }); });
     return;
   }
   // (you left, and the one who runs it did not hear: said again, or the round would wait for you)
