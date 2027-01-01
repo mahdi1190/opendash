@@ -118,10 +118,12 @@ if (typeof gartActNearby === 'function') {
     const go = rides.filter(r => !r.note), say = rides.filter(r => r.note); _gne.say = say.length && !go.length ? say[0].words : ''; const real = first.filter(r => !_gtoMove(r) && !r.note);
     const door = under && off && !go.length && !real.length ? _gneDoor() : null;
     // (a door you stand at, a person before you: those are nearer than a car some steps off)
-    const close = go.length && real[0] && _gneTo(real[0]).d < 1.1 && _gneTo(real[0]).f > .5 && _gneGateFar(go[0]) ? 1 : 0;
+    const close = go.length && real[0] && _gneTo(real[0]).d < 1.1 && _gneTo(real[0]).f > .5 && _gneGateFar(go[0]) && !_gneWaits(go[0]) ? 1 : 0;
     return (close ? [real[0]] : []).concat(go, close ? first.filter(r => r !== real[0]) : first, door ? [door] : [], say, spare);
   };
 }
+/** Your friend is aboard: then it comes before a seat or a thing half a step nearer. */
+function _gneWaits(r) { const R = _ride.rides.get(r.key.slice(r.key.indexOf(':') + 1)); return !!R && _gneMate(R); }
 function _gneGateFar(r) { const R = _ride.rides.get(r.key.slice(4)), g = R && _gneGate(R); return !g || g.d > 1.6; }
 
 /* ---------- the line ---------- */
