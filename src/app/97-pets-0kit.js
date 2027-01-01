@@ -308,7 +308,9 @@ const PET_ACC = Object.freeze({
   hat: _ptO([['none', 'None'], ['beanie', 'Beanie'], ['party', 'Party hat'], ['tophat', 'Top hat', { level: 8 }], ['wizard', 'Wizard hat', { level: 12 }], ['crown', 'Crown', { level: 25 }],
     ['witch', 'Witch hat', { season: 'halloween' }], ['santa', 'Santa hat', { season: 'december' }], ['pumpkin', 'Pumpkin', { season: 'halloween' }], ['flowers', 'Flower crown', { season: 'spring' }],
     ['anglerhat', 'Angler’s hat', { ribbon: 'angler' }], ['explorer', 'Explorer’s hat', { ribbon: 'bug-catcher' }],   // 2.22: garden ribbons
-    ['beret', 'Beret', { treats: 8 }], ['chef', 'Chef’s hat', { treats: 14 }], ['cowboy', 'Cowboy hat', { coins: 90 }], ['leaf', 'Leaf hat', { treats: 6 }], ['halo', 'Halo', { bondAny: 8 }]]),   // 2.23: paid for, or by friendship
+    ['beret', 'Beret', { treats: 8 }], ['chef', 'Chef’s hat', { treats: 14 }], ['cowboy', 'Cowboy hat', { coins: 90 }], ['leaf', 'Leaf hat', { treats: 6 }], ['halo', 'Halo', { bondAny: 8 }],
+    ['egg', 'Fried egg', { won: 'pet-egg' }], ['propeller', 'Propeller cap', { won: 'pet-propeller' }]]),   // won at a game in the garden (94-garden-win-2prizes.js)
+      // 2.23: paid for, or by friendship
   glasses: _ptO([['none', 'None'], ['round', 'Round glasses'], ['sun', 'Sunglasses'], ['heart', 'Heart shades', { level: 16 }], ['monocle', 'Monocle', { level: 30 }]]),
 });
 const PET_ACC_COLS = Object.freeze(Object.fromEntries([
@@ -440,6 +442,7 @@ function petLockOf(field, id, ctx, species) {
     if (rt.type === 'level' || rt.type === 'streak') { if (!ctx.game) return ''; if (rt.type === 'level' && (Number(ctx.levelMax) || 1) >= rt.of) return ''; if (rt.type === 'streak' && (Number(ctx.bestStreak) || 0) >= rt.of) return ''; }
     return rt.line;
   }
+  if (o.won) return typeof gardenPrizeHas === 'function' && gardenPrizeHas(o.won) ? '' : 'Won at a game in the garden';
   // 2.23: an accessory paid for with treats or coins, or won by friendship
   if (o.treats || o.coins || o.bondAny) {
     if (ctx.bought && ctx.bought[field + ':' + id]) return '';

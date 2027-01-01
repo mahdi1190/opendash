@@ -27,6 +27,8 @@ const _BODY_SFX = {
   mwah: (c, o, t, R, k, p) => { _gsTone(c, o, t, { f: 900, f2: 1750, a: 0.004, d: 0.05, peak: 0.06 * k, pan: p }); _gsHiss(c, o, t + 0.04, { f: 3200, q: 1.2, a: 0.002, d: 0.03, peak: 0.05 * k, pan: p }); },
   stroke: (c, o, t, R, k, p) => { _gsHiss(c, o, t, { f: _gsJ(R, 900, 0.2), f2: 480, q: 0.6, a: 0.08, d: 0.3, peak: 0.085 * k, pan: p }); for (let i = 0; i < 3; i++) _gsTone(c, o, t + 0.12 + R() * 0.25, { f: _gsJ(R, 1500, 0.35), f2: 2300, d: 0.022, peak: 0.018 * k, pan: p }); },
   carve: (c, o, t, R, k, p) => _gsHiss(c, o, t, { type: 'highpass', f: 3000, a: 0.06, d: 0.3, peak: 0.032 * k, pan: p }),
+  /* (a note of a tune: s is '<note>,<eighths>') */
+  whistle: (c, o, t, R, k, p, s) => { const [n, l] = String(s).split(',').map(Number), f = 784 * 2 ** ((n || 0) / 12), d = 0.17 * (l || 1); _gsTone(c, o, t, { type: 'sine', f: f * 0.965, fm: f * 0.992, f2: f, a: 0.035, d, peak: 0.075 * k, pan: p }); _gsTone(c, o, t + 0.02, { type: 'sine', f: f * 2.002, f2: f * 2, a: 0.04, d: d * 0.7, peak: 0.006 * k, pan: p }); _gsHiss(c, o, t, { type: 'bandpass', f, q: 7, a: 0.03, d: d * 0.8, peak: 0.022 * k, pan: p }); },
   munch: (c, o, t, R, k, p) => { for (let i = 0; i < 2; i++) _gsHiss(c, o, t + i * 0.07, { f: _gsJ(R, 1700, 0.25), q: 1.6, a: 0.004, d: 0.035, peak: 0.07 * k, pan: p }); },
 };
 Object.assign(_BODY_SFX, {   // (loose things meeting something: 94-garden-phys-2world.js)

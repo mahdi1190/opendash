@@ -86,7 +86,7 @@ USE['won-tins'] = { secs: 6, pose: 'listen', stand: [-1.36, 0], face: HP, pair: 
 
 /* ---------- carried ---------- */
 /** (see 65r: something small that goes on by itself while it is carried) */
-const alive = (mesh, parent, fn) => { mesh.frustumCulled = false; mesh.onBeforeRender = () => { fn(mesh, performance.now() / 1000); mesh.updateMatrix(); mesh.matrixWorld.multiplyMatrices(parent.matrixWorld, mesh.matrix); }; parent.add(mesh); };
+const alive = (mesh, parent, fn) => { mesh.frustumCulled = false; mesh.onBeforeRender = () => { fn(mesh, performance.now() / 1000); mesh.updateMatrix(); mesh.matrixWorld.multiplyMatrices(parent.matrixWorld, mesh.matrix); }; fn(mesh, 0); parent.add(mesh); };
 const kit = (name, fn) => { const k = new Kit(name); fn(k); return V.mesh(k, mats.actor); };
 /** A pipe, of the kind that is good for you. */
 L3.bubbles = (k) => { k.tube([[0, -.06, -.1], [0, -.02, .0], [0, .04, .12], [0, .03, .24]], [.012, .014, .018, .024], '#3a2a22', { seg: 9 }); k.turn([[0, 0], [.05, .0], [.075, .05], [.078, .11], [.07, .17], [.056, .17], [.058, .11], [.04, .08], [0, .08]], '#8f4f2a', { y: .0, z: .28, seg: 18 }); k.turn([[.072, 0], [.082, .008], [.072, .018]], BRASS, { y: .15, z: .28, seg: 18 }); for (const [x, y, z, r] of [[0, .17, .28, .035], [.03, .18, .3, .024], [-.028, .18, .262, .026], [.008, .2, .25, .02]]) k.ball(r, '#e4f2f4', { x, y, z, seg: 10, rows: 7, glow: .25 }); };

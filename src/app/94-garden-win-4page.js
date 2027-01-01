@@ -17,7 +17,7 @@ function _gwpPic(r, has) {
 }
 function _gwpFill(el) {
   el.textContent = ''; const all = [...GWIN_PRIZES.values()], has = new Map(all.map(r => [r.id, gardenPrizeHas(r.id)])), won = all.filter(r => has.get(r.id)).length, root = gpEl('div', 'gwin-page'), SHOW = { all: ['Everything', () => true], won: ['Yours', r => has.get(r.id)], both: ['Only won together', r => r.tier === 'both'], rare: ['Rare finds', r => r.tier === 'rare' || r.tier === 'set'] };
-  root.append(gpEl('p', 'gp-lead', won ? `${won} of ${all.length} are yours. Every game has something to give, and something more for the two of you.` : 'Every game has something to give, and something more for the two of you. These are waiting.'));
+  root.append(gpEl('p', 'gp-lead', won ? `${won} of ${all.length} are yours. Every game has something to give, and something more for the two of you. Some things can be won in more than one place.` : 'Every game has something to give, and something more for the two of you. These are waiting.'));
   root.append(_gdxChips(Object.entries(SHOW).map(([k, [n, f]]) => [k, `${n} ${all.filter(f).length}`]), _gwpg.show, (k) => { _gwpg.show = k; gardenSfx('tab'); _gwpFill(el); }));
   const g = gpEl('div', 'gwin-grid'), L = all.filter(SHOW[_gwpg.show][1]).sort((a, b) => (has.get(b.id) ? 1 : 0) - (has.get(a.id) ? 1 : 0));
   for (const r of L) {
