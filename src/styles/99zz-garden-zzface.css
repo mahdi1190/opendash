@@ -1,0 +1,58 @@
+/* THE GARDEN'S FACE (1 Jan 2027): one kit for every window, sign, button and word over the world. How to use it: C:/tmp/v4/together/FACE.md in short, src/app/94-garden-0face.js for the code.
+   Made from the town itself: the navy enamel of its street plates with their cream line and brass screws, the verdigris of the fountain, paper tags on a string.
+   Two sides, two colours, everywhere: NAVY is theirs (the shop, the town, whoever speaks), VERDIGRIS is yours (your bag, your answers). BRASS is what you can press, and money. */
+:root {
+  --f-navy: #17314f; --f-navy-lo: #0f2239; --f-navy-hi: #27496f;
+  --f-green: #1f5c53; --f-green-lo: #143f39; --f-green-hi: #3a8273;
+  --f-cream: #f4e9cf; --f-cream-2: #c6cfd2;        /* words on navy and on verdigris, and the quieter ones */
+  --f-paper: #f6eed9; --f-ink: #14263c; --f-ink-2: #4b5a69;   /* a tag or a slip of paper, and the words on it */
+  --f-brass: #ecb93f; --f-brass-hi: #ffdb7d; --f-brass-lo: #a2721a;
+  --f-red: #b23c2c; --f-red-hi: #ffab97;           /* no; the second one for words on a dark ground */
+  --f-sign: "Vale Sign", "Inter", system-ui, sans-serif;      /* names, signs, prices, buttons */
+  --f-text: "Inter", system-ui, sans-serif;                   /* everything one reads */
+  --fu: clamp(14px, min(.94vw + 4px, 1.5vh + 4px), 46px);     /* THE measure: 16 at 1280 x 800, 20 at 1920 x 1080, 40 at 4K. All sizes of the kit are in it */
+  --f-ease: cubic-bezier(.2, .85, .25, 1);
+}
+/* ---------- the enamel plate: a name, a window's head, the ground of a whole side ---------- */
+.vf-enamel {
+  --e: var(--f-navy); --e-lo: var(--f-navy-lo); --e-hi: var(--f-navy-hi);
+  position: relative; color: var(--f-cream); border-radius: calc(var(--fu) * .5);
+  background: linear-gradient(178deg, var(--e-hi) 0, var(--e) calc(var(--fu) * 2.2), var(--e) 70%, var(--e-lo) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -2px 0 rgba(0, 0, 0, .3), 0 calc(var(--fu) * .3) calc(var(--fu) * 1.1) rgba(8, 18, 32, .42);
+}
+.vf-enamel::before { content: ''; position: absolute; inset: calc(var(--fu) * .32); border: max(1.5px, calc(var(--fu) * .1)) solid var(--f-cream); border-radius: calc(var(--fu) * .3); opacity: .82; pointer-events: none; }
+.vf-enamel.is-yours { --e: var(--f-green); --e-lo: var(--f-green-lo); --e-hi: var(--f-green-hi); }
+.vf-plate { display: inline-flex; align-items: center; gap: calc(var(--fu) * .6); min-height: calc(var(--fu) * 3.5); padding: calc(var(--fu) * .7) calc(var(--fu) * 1.9) calc(var(--fu) * .62); font: 400 calc(var(--fu) * 1.72)/1.05 var(--f-sign); letter-spacing: .012em; white-space: nowrap; }
+.vf-plate::after { content: ''; position: absolute; inset: 0 calc(var(--fu) * .78); pointer-events: none;   /* two brass screws */
+  background: radial-gradient(closest-side, var(--f-brass-hi) 0 30%, var(--f-brass) 62%, var(--f-brass-lo) 88%, transparent 96%) left center / calc(var(--fu) * .56) calc(var(--fu) * .56) no-repeat, radial-gradient(closest-side, var(--f-brass-hi) 0 30%, var(--f-brass) 62%, var(--f-brass-lo) 88%, transparent 96%) right center / calc(var(--fu) * .56) calc(var(--fu) * .56) no-repeat; }
+.vf-plate.is-small { min-height: calc(var(--fu) * 2.5); font-size: calc(var(--fu) * 1.22); padding-block: calc(var(--fu) * .5) calc(var(--fu) * .42); }
+/* ---------- the button: one size. Brass is what you came for, .is-plain the other thing, .is-yours an answer of your own ---------- */
+.vf-btn {
+  --b: var(--f-brass); --b-hi: var(--f-brass-hi); --b-lo: var(--f-brass-lo); --b-ink: var(--f-ink);
+  appearance: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--fu) * .5); box-sizing: border-box; min-height: calc(var(--fu) * 2.75); min-width: calc(var(--fu) * 2.75); margin: 0;
+  padding: calc(var(--fu) * .3) calc(var(--fu) * 1.15) calc(var(--fu) * .22); border: 0; border-radius: calc(var(--fu) * .5); cursor: pointer; user-select: none; text-align: center;
+  font: 400 calc(var(--fu) * 1.16)/1.1 var(--f-sign); letter-spacing: .01em; color: var(--b-ink);
+  background: linear-gradient(180deg, var(--b-hi), var(--b) 46%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 calc(var(--fu) * .2) 0 var(--b-lo), 0 calc(var(--fu) * .34) calc(var(--fu) * .5) rgba(8, 18, 32, .4); transition: transform .08s, box-shadow .08s, filter .12s;
+}
+.vf-btn.is-plain { --b: var(--f-cream); --b-hi: #fffaf0; --b-lo: #a79b7c; }
+.vf-btn.is-yours { --b: var(--f-green); --b-hi: var(--f-green-hi); --b-lo: #0c2a26; --b-ink: var(--f-cream); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 max(1.5px, calc(var(--fu) * .09)) rgba(244, 233, 207, .7), 0 calc(var(--fu) * .2) 0 var(--b-lo), 0 calc(var(--fu) * .34) calc(var(--fu) * .5) rgba(8, 18, 32, .4); }
+.vf-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.vf-btn:active:not(:disabled), .vf-btn.is-down { transform: translateY(calc(var(--fu) * .17)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 calc(var(--fu) * .03) 0 var(--b-lo); }
+.vf-btn:disabled { cursor: default; color: var(--f-cream-2); background: var(--f-navy-lo); box-shadow: inset 0 0 0 1px rgba(244, 233, 207, .28); }
+:is(.vf-btn, .vf-hit):focus-visible { outline: max(2px, calc(var(--fu) * .17)) solid var(--f-cream); outline-offset: max(2px, calc(var(--fu) * .14)); }
+.vf-key { flex: none; display: inline-grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 .38em; box-sizing: border-box; border-radius: .38em; font: 600 calc(var(--fu) * .8)/1 var(--f-text); color: inherit; box-shadow: inset 0 0 0 max(1px, calc(var(--fu) * .08)) currentColor; opacity: .85; }
+/* ---------- the tag: paper on a string; a price, a name, a number ---------- */
+.vf-tag { position: relative; display: inline-flex; align-items: center; gap: .28em; box-sizing: border-box; min-height: 1.75em; padding: .16em .62em .08em 1.25em; font: 400 calc(var(--fu) * 1.06)/1.1 var(--f-sign); color: var(--f-ink); white-space: nowrap; filter: drop-shadow(0 calc(var(--fu) * .1) calc(var(--fu) * .12) rgba(8, 18, 32, .45)); }
+.vf-tag::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at .68em 50%, rgba(20, 38, 60, .8) 0 .15em, #c3ae80 .2em .28em, var(--f-paper) .34em); clip-path: polygon(.55em 0, 100% 0, 100% 100%, .55em 100%, 0 68%, 0 32%); }
+.vf-tag.is-deal { color: #fff; } .vf-tag.is-deal::before { background: radial-gradient(circle at .68em 50%, rgba(20, 10, 10, .8) 0 .15em, #7d2418 .2em .28em, var(--f-red) .34em); }
+.vf-tag.is-dear { color: var(--f-red); }
+.vf-tag { isolation: isolate; }
+.vf-coin { flex: none; width: 1em; height: 1em; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff3c4 0 12%, var(--f-brass-hi) 30%, var(--f-brass) 58%, var(--f-brass-lo) 100%); box-shadow: inset 0 0 0 .09em var(--f-brass-lo), inset 0 0 0 .17em rgba(255, 236, 170, .75); transform: translateY(-.04em); }
+.vf-purse { display: inline-flex; align-items: center; gap: .32em; font: 400 calc(var(--fu) * 1.72)/1 var(--f-sign); font-variant-numeric: tabular-nums; }
+/* ---------- words: by the head of who speaks (navy), by you (verdigris). Put the point with --x (0 to 100%) ---------- */
+.vf-say { --e: var(--f-navy); position: relative; display: block; box-sizing: border-box; width: max-content; max-width: min(calc(var(--fu) * 27), 88vw); padding: calc(var(--fu) * .85) calc(var(--fu) * 1.25); border-radius: calc(var(--fu) * .9); background: var(--e); color: var(--f-cream); font: 500 calc(var(--fu) * 1.22)/1.42 var(--f-text); text-wrap: pretty; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 calc(var(--fu) * .25) calc(var(--fu) * .9) rgba(8, 18, 32, .42); }
+.vf-say::after { content: ''; position: absolute; top: calc(100% - 1px); left: clamp(calc(var(--fu) * 1.4), var(--x, 50%), calc(100% - var(--fu) * 1.4)); width: calc(var(--fu) * 1.5); height: calc(var(--fu) * .95); margin-left: calc(var(--fu) * -.75); background: var(--e); clip-path: polygon(0 0, 100% 0, 42% 100%); }
+.vf-say b { display: block; margin-bottom: .1em; font: 400 calc(var(--fu) * 1.22)/1.15 var(--f-sign); color: var(--f-brass-hi); }
+.vf-say.is-yours { --e: var(--f-green); } .vf-say.is-up::after { top: auto; bottom: calc(100% - 1px); clip-path: polygon(42% 0, 100% 100%, 0 100%); }
+.vf-answers { display: grid; gap: calc(var(--fu) * .55); justify-items: start; } .vf-answers .vf-btn { text-align: left; justify-content: flex-start; max-width: min(calc(var(--fu) * 27), 88vw); font: 500 calc(var(--fu) * 1.12)/1.3 var(--f-text); }
+@media (prefers-reduced-motion: reduce) { .vf-btn { transition: none; } }
