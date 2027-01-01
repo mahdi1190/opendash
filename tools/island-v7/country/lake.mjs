@@ -14,7 +14,7 @@ export const PATHS = [
   
   { id: 'pine-stair', tier: 'trail', w: 1.4, line: [[314, 52], [313, 49.4], [310.4, 47.6]], steps: 1 },
   // the common between the hill village and the lake line: in from the village road, from the stop and from the cliff walk
-  { id: 'common-west', tier: 'trail', w: 1.6, line: [[230.2, 133.6], [232.8, 133.6]] }, { id: 'common-east', tier: 'trail', w: 1.6, line: [[264.2, 130.2], [260.6, 131.4]] }, { id: 'common-south', tier: 'trail', w: 1.5, line: [[253.4, 141.7], [253.4, 139.8]] },
+  { id: 'common-west', tier: 'trail', w: 1.6, line: [[230.2, 132.9], [233.6, 132.9]] }, { id: 'common-east', tier: 'trail', w: 1.6, line: [[266.3, 133.4], [263.6, 134.5], [260.4, 134.5]] }, { id: 'common-south', tier: 'trail', w: 1.5, line: [[253.4, 141.7], [253.4, 139.8]] },
   { id: 'picnic-turn', tier: 'trail', w: 1.4, line: [[262.4, 111], [260, 112], [258.4, 113.6]] }];
 
 const bay = (id, name, poly) => ({ id, name, poly, floor: 'gravel', border: 0 });
@@ -65,7 +65,7 @@ export const TREES = [
   // the long lunch, under limes
   ...row('tree-lime', [255.6, 113.6], [255.6, 117.4], 2, .95), ['tree-lime', 259.6, 117.6, .85],
   // Halfway Common: limes along its back, a pair where each road comes in, and never one on the grass
-  ...row('tree-lime', [248.4, 143.6], [260.4, 143.6], 4, 1.05), ['tree-oak', 231.9, 139.6, 1.1], ['tree-lime', 231.9, 127.6, .9], ['tree-oak', 262.2, 127.4, .9], ['tree-birch', 262.4, 134.6, .85], ['tree-birch', 262.6, 136, 1],
+  ...row('tree-lime', [248.4, 143.6], [260.4, 143.6], 4, 1.05), ['tree-oak', 231.9, 139.6, 1.1], ['tree-lime', 231.9, 127.6, .9], ['tree-oak', 262.2, 127.4, .9], ['tree-birch', 262.3, 137.2, .85], ['tree-birch', 262.6, 138.6, 1],
   // the wide meadow over the river: one group of oaks, and room
   ['tree-oak', 345.6, 125.6, 1.45], ['tree-oak', 349.2, 127.4, 1.1], ['tree-oak', 347, 129.4, .85], ['tree-thorn', 341.4, 130, .9]];
 
@@ -91,7 +91,7 @@ export const THINGS = [
   // the angler, who has not had a bite since the spring of some year or other
   ['old-angler', 353.5, 69.3, 45], ['fish-crates', 349.4, 63.2, 30], ['log-pile', 350.6, 62.4, 30],
   // Halfway Common: the games at the village end, two benches for the view over the edge, one bench to watch from
-  ['maypole', 234.9, 133.6, 0, 'common-maypole'], ['quoits', 234.6, 136.2, 90], ['bench-double', 234.6, 131.2, 90], ['long-bench', 243, 129.3, 180], ['long-bench', 253, 129.1, 180],
+  ['maypole', 234.9, 135, 0, 'common-maypole'], ['quoits', 236.4, 136.9, 90], ['bench-double', 234.2, 130.9, 90], ['long-bench', 243, 129.3, 180], ['long-bench', 253, 129.1, 180],
   // the long lunch
   ['picnic-blanket', 257.4, 114.4, 20], ['tavern-table', 257.6, 116.4, 0], ['hammock', 255.6, 115.5, 90]];
 
