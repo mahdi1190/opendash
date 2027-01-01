@@ -69,7 +69,7 @@ const TWO_PLAY = {
     bot(T) { let v = ''; if (T.part === 'b') for (let t = 4.6; t < T.t; t += 4.6) v += _tw36(t); else this.asks(T).forEach((q, r) => { const t = 6 + r * 7; if (t < T.t) v += (T.rnd('right' + r) < .85 ? q.n : (q.n + 1) % 4) + _tw36(t); }); return v; },
   },
   play: {
-    name: 'Four hands', a: 'You have the lower half.', b: 'You have the upper half.', secs: 34, lead: 3,
+    name: 'Four hands', a: 'You have the lower half.', b: 'You have the upper half.', secs: 34, lead: 3, steady: 1,
     begin(T) {
       const STEP = .43, i0 = Math.ceil((T.t0 + 3.2) / STEP / 3) * 3, mk = (b) => { const L = []; for (let k = 0; k < 66; k++) { const beat = k % 3; if (b ? beat === 0 && T.rnd('u' + k) < .35 || beat && T.rnd('u' + k) < .45 : beat ? T.rnd('l' + k) < .62 : T.rnd('l' + k) < .1) continue; const N = _ctuTune(T.R, (i0 + k) % 24), m = b ? N[N.length - 1][0] : N[0][0] + (beat ? 0 : 12); L.push({ t: (i0 + k) * STEP - T.t0, m }); } const ord = [...new Set(L.map(q => q.m))].sort((p, q) => p - q); for (const q of L) q.lane = Math.min(3, Math.floor(ord.indexOf(q.m) / Math.max(1, ord.length) * 4)); return L.slice(0, 60); };
       T.N = { a: mk(false), b: mk(true) }; this.secs = 66 * STEP + 5;
@@ -146,7 +146,7 @@ const _twName = (W) => { if (W.f) return cityFirst(cityResident(W.f.id)); const 
 /** Two in chairs near each other: the lower number is the first of them, and the game is the room's. */
 function _twSat(S) { const u = _ctuOf(S, S.use), M = _grm.me, me = _ctuSlot(); if (!u || !/^(sit|drink)$/.test(u.k)) return null; let b = null; for (const Q of _grm.m.values()) { const q = !Q.off && _ctuOf(S, Q.use); if (q && /^(sit|drink)$/.test(q.k) && Math.hypot(q.x - u.x, (q.y - u.y) * 1.3) < 330 && (!b || Q.w < b.w)) b = Q; } void M; return b ? { of: 'sit', k: 'sit', part: me < b.w ? 'a' : 'b', W: { Q: b } } : null; }
 /** With whom you share a thing just now: { of, k, part, W } or null. */
-function _twPair(S) { if (!S || !S.use) return null; const sat = _twSat(S); if (sat) return sat; const two = _twAll(S).find(q => q.id === S.use), u = _twFirst(S, two ? two.of : S.use); if (!u || !TWO_PLAY[u.k]) return null; if (two) { const W = _twAtFirst(S, u); return W ? { of: u.id, k: u.k, part: 'b', W } : null; } const t2 = _twAll(S).find(q => q.of === u.id); if (!t2) return null; for (const Q of _grm.m.values()) if (!Q.off && Q.use === t2.id) return { of: u.id, k: u.k, part: 'a', W: { Q } }; return null; }
+function _twPair(S) { if (!S || !S.use) return null; const sat = _twSat(S); if (sat) return sat; const g = /^g([12])-/.exec(S.use); if (g) { const u = _ctuOf(S, S.use), o = (g[1] === '1' ? 'g2-' : 'g1-') + S.use.slice(3); if (u) for (const Q of _grm.m.values()) if (!Q.off && Q.use === o) return { of: 'g1-' + S.use.slice(3), k: u.k.replace(/2$/, ''), part: g[1] === '1' ? 'a' : 'b', W: { Q } }; return null; } const two = _twAll(S).find(q => q.id === S.use), u = _twFirst(S, two ? two.of : S.use); if (!u || !TWO_PLAY[u.k]) return null; if (two) { const W = _twAtFirst(S, u); return W ? { of: u.id, k: u.k, part: 'b', W } : null; } const t2 = _twAll(S).find(q => q.of === u.id); if (!t2) return null; for (const Q of _grm.m.values()) if (!Q.off && Q.use === t2.id) return { of: u.id, k: u.k, part: 'a', W: { Q } }; return null; }
 
 /* ---------- one of these being played ---------- */
 function _twRead(R, S) {
@@ -157,25 +157,29 @@ function _twRead(R, S) {
 }
 /** Either of you begins it: it starts for both at the same second of the clock. */
 function _twBegin(T) { if (T.live && !T.over) return; const was = coGet(T.K), n = Math.floor(_twNow()) % 1e8 || 1; if (was && was.n === n) return; coSet(T.K, n, { ttl: 240 }); _twTone([392, 523], { gap: .1 }); }
+/** A press on the card itself. */
+function _twTap(k) { if (k === 'up') { if (_grm.S && _grm.S.use) _ctuEnd(_grm.R, _grm.S); } else _twPress(k); }
+/* Enter comes as the signal 'e' (94-garden-0use.js): with somebody it is the move itself, as Space is; you leave with Esc, by walking on, or on the card */
 function _twPress(k) {
-  const S = _grm.S, T = S && _twRead(_grm.R, S); if (!T) return false; const G = TWO_PLAY[T.k]; if (!T.live || T.over) { if (k === ' ' || k === 'Enter') { _twBegin(T); return true; } return /^[1-6]$/.test(k); } if (k === 'Enter') k = ' '; if (k !== ' ' && !/^[1-6]$/.test(k)) return false;
+  if (k === 'e' || k === 'Enter') k = ' ';
+  const S = _grm.S, T = S && _twRead(_grm.R, S); if (!T) return false; const G = TWO_PLAY[T.k]; if (!T.live || T.over) { if (k === ' ') { _twBegin(T); return true; } return /^[1-9]$/.test(k); } if (k !== ' ' && !/^[1-9]$/.test(k)) return false;
   if (G.lead && T.t < G.lead) return true; const v = G.key(T, k); if (v != null && v !== T.mine && v.length <= 80) { coSet(T.K + '.' + T.part, coGet(T.K).n, { v, ttl: 240 }); _tw.sig = ''; } return true;
 }
 /** The end of one: the same words and the same reward for both. */
 function _twEnd(T, score) {
-  T.over = true; T.score = score; _tw.sig = ''; const L = TWO_END[T.k] || ['', '', ''], i = score >= 85 ? 2 : score >= 50 ? 1 : 0; T.word = L[i]; _twTone(i === 2 ? [523, 659, 784, 1047] : i ? [523, 659, 784] : [392, 440], { gap: .11, len: .3 }); if (_tw.paid === T.id) return; _tw.paid = T.id;
+  T.over = true; T.score = score; _tw.sig = ''; const L = TWO_END[T.k] || ['', '', ''], i = score >= 85 ? 2 : score >= 50 ? 1 : 0; T.word = L[i]; T.won = TWO_PLAY[T.k].win ? TWO_PLAY[T.k].win(T) : 0; _twTone(i === 2 ? [523, 659, 784, 1047] : i ? [523, 659, 784] : [392, 440], { gap: .11, len: .3 }); if (_tw.paid === T.id) return; _tw.paid = T.id;
   // (coins and things of its own, each page for its own player: 94-garden-win-0rules.js)
-  if (typeof gardenWin === 'function') try { gardenWin({ game: 'room-' + T.k, round: T.bot ? undefined : T.K + '.' + (coGet(T.K) || { n: 0 }).n, good: score / 100, with: T.bot ? undefined : [T.W.Q.w] }); } catch (e) { console.error('[two]', e); }
+  if (typeof gardenWin === 'function') try { gardenWin({ game: 'room-' + T.k, round: T.bot ? undefined : T.K + '.' + (coGet(T.K) || { n: 0 }).n, good: score / 100, won: T.won > 0 || undefined, with: T.bot ? undefined : [T.W.Q.w] }); } catch (e) { console.error('[two]', e); }
 }
 function _twHud(R, S) {
   const box = typeof _gw !== 'undefined' && _gw.on && _gw.box || null, T = box && !_wd.talk && _twRead(R, S); let el = _tw.el; if (!T) { if (el) { el.remove(); _tw.el = null; _tw.sig = ''; } return; } const G = TWO_PLAY[T.k];
-  if (!el || !el.isConnected) { if (el) el.remove(); el = _tw.el = document.createElement('div'); el.className = 'tw'; el.setAttribute('role', 'group'); el.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; ev.preventDefault(); ev.stopPropagation(); if (!b.disabled) _twPress(b.dataset.k); }); el.addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.target.closest('[data-k]'); if (b && !ev.detail && !b.disabled) _twPress(b.dataset.k); }); box.appendChild(el); _tw.sig = ''; }
+  if (!el || !el.isConnected) { if (el) el.remove(); el = _tw.el = document.createElement('div'); el.className = 'tw'; el.setAttribute('role', 'group'); el.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; ev.preventDefault(); ev.stopPropagation(); if (!b.disabled) _twTap(b.dataset.k); }); el.addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.target.closest('[data-k]'); if (b && !ev.detail && !b.disabled) _twTap(b.dataset.k); }); box.appendChild(el); _tw.sig = ''; }
   if (T.live && !T.seen) { T.seen = true; if (G.done(T) != null) T.live = false; }   // (one that was over before you came)
   if (T.live && !T.over) { const q = G.done(T); if (q != null) { if (T.doneAt == null) T.doneAt = performance.now(); if (performance.now() - T.doneAt > 900) _twEnd(T, G.done(T)); } }   // (a moment, so that the other one's last move has come)
-  const wait = T.live && !T.over && G.lead && T.t < G.lead ? Math.ceil(G.lead - T.t) : 0, sig = [T.id, T.who, T.over, T.score, wait, T.k === 'play' || G.press || T.k === 'warm' ? '' : T.a + '/' + T.b].join('|');
+  const wait = T.live && !T.over && G.lead && T.t < G.lead ? Math.ceil(G.lead - T.t) : 0, sig = [T.id, T.who, T.over, T.score, wait, G.steady || G.press || T.k === 'warm' ? '' : T.a + '/' + T.b].join('|');
   if (sig !== _tw.sig) {
-    const had = document.activeElement && el.contains(document.activeElement); _tw.sig = sig; el.setAttribute('aria-label', G.name); const head = `<div class="tw-head"><b>${esc(G.name)}</b><span>with ${esc(T.who)}</span></div>`, up = _twB('e', 'Leave it', { cap: 'E', cls: 'is-up' }); let h;
-    if (!T.live) h = _twP(G[T.part]) + _twRow([_twB(' ', 'Begin', { main: 1 }), up]); else if (T.over) h = (T.k === 'lie' ? G.view(T) : '') + _twP(T.word) + (G.quiet ? '' : _twP(`${T.score} of 100, the two of you.`, 'is-score')) + _twRow([_twB(' ', 'Once more', { main: 1 }), up]); else h = (wait ? `<div class="tw-count">${wait}</div>` : '') + G.view(T); el.innerHTML = head + h; if (had) { const b = el.querySelector('.is-main'); if (b) b.focus({ preventScroll: true }); }
+    const had = document.activeElement && el.contains(document.activeElement); _tw.sig = sig; el.setAttribute('aria-label', G.name); const head = `<div class="tw-head"><b>${esc(G.name)}</b><span>with ${esc(T.who)}</span></div>`, up = _twB('up', 'Leave it', { cap: 'Esc', cls: 'is-up' }); let h;
+    if (!T.live) h = _twP(G[T.part]) + _twRow([_twB(' ', 'Begin', { main: 1 }), up]); else if (T.over) h = (T.k === 'lie' ? G.view(T) : '') + (T.word ? _twP(T.word) : '') + (G.win ? _twP(T.won > 0 ? 'You won.' : T.won < 0 ? T.who + ' won.' : 'Nobody won, and nobody lost.', 'is-score') : G.quiet ? '' : _twP(`${T.score} of 100, the two of you.`, 'is-score')) + _twRow([_twB(' ', 'Once more', { main: 1 }), up]); else h = (wait ? `<div class="tw-count">${wait}</div>` : '') + G.view(T); el.innerHTML = head + h; if (had) { const b = el.querySelector('.is-main'); if (b) b.focus({ preventScroll: true }); }
   }
   if (T.live && !T.over && G.tick) G.tick(T, el);
 }
@@ -189,6 +193,6 @@ Promise.resolve().then(function cityTwos() {
   if (typeof CITY_PLAY === 'undefined') return; const P0 = CITY_PLAY, spots0 = P0.spots, key0 = P0.key, frame0 = P0.frame, begin0 = P0.begin;
   P0.begin = function (R, S) { begin0.call(this, R, S); const leave0 = S.leave; S.leave = () => { if (leave0) leave0(); _tw.T = null; if (_tw.el) { _tw.el.remove(); _tw.el = null; _tw.sig = ''; } }; };
   P0.spots = function (R, S) { const out = spots0.call(this, R, S); if (S.use || !S.P) return out; for (const t of _twAll(S)) { if (!_ctuFree(R, S, t)) continue; const W = _twAtFirst(S, _twFirst(S, t.of)); if (W) out.push({ id: 'use:' + t.id, x: t.x, y: Math.max(t.y, 500), w: 56, h: 100, lead: 14, tip: _CTU[t.k].does + ', with ' + _twName(W), art: '' }); } return out; };
-  P0.key = function (R, S, k) { if (S.use && k !== 'e' && _twPress(k)) return true; return key0 ? key0.call(this, R, S, k) : false; };
+  P0.key = function (R, S, k) { if (S.use && _twPress(k)) return true; return key0 ? key0.call(this, R, S, k) : false; };
   P0.frame = function (R, S, dt) { frame0.call(this, R, S, dt); try { _twHud(R, S); } catch (e) { if (!_tw.bad) { _tw.bad = 1; console.error('[two]', e); } } };
 });

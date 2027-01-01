@@ -35,7 +35,7 @@ Promise.resolve().then(function houseForTwo() {
   { const f = _hsRoomRefresh; _hsRoomRefresh = function (R, S, first) { const r = f(R, S, first); S.P = _hsPlaces(S); if (S.use && !_ctuOf(S, S.use)) _ctuEnd(R, S); return r; }; }
   P0.begin = function (R, S) { S.use = ''; S.folk = []; S.P = { uses: [], twos: [], stands: {} }; begin0.call(this, R, S); const leave0 = S.leave; S.leave = () => { _ctuEnd(R, S, true); _tw.T = null; if (_tw.el) { _tw.el.remove(); _tw.el = null; _tw.sig = ''; } if (leave0) leave0(); }; };
   P0.lock = function (R, S) { if (!S.use) return false; const K = _grm.keys; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].some(k => K.has(k)) && performance.now() - S.useAt > 250) { _ctuEnd(R, S); return false; } return true; };
-  P0.key = function (R, S, k) { if (S.use) { if (k !== 'e' && _twPress(k)) return true; if (k === 'e' || k === 'Enter' || k === ' ') { _ctuEnd(R, S); return true; } return false; } return key0.call(this, R, S, k); };
+  P0.key = function (R, S, k) { if (S.use) { if (_twPress(k)) return true; if (k === 'e' || k === 'Enter' || k === ' ') { _ctuEnd(R, S); return true; } return false; } return key0.call(this, R, S, k); };
   P0.esc = function (R, S) { if (S.use) { _ctuEnd(R, S); return true; } return esc0.call(this, R, S); };
   P0.tap = function (R, S, p) { if (S.use) _ctuEnd(R, S); return tap0.call(this, R, S, p); };
   P0.frame = function (R, S, dt) {
