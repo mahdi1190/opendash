@@ -68,12 +68,12 @@ function gpbChoose(el, game, o, go) {
   row.appendChild(uiButton({ label: o.alone || 'On my own', kind: o.no ? 'primary' : 'ghost', run: () => go(false) })); el.appendChild(row);
 }
 /* ---------- a game with a beginning and an end ----------
-   o: { words, both, alone, run(r, el) }   run is called once it begins, r null on your own. In the game: r.seed, r.time(), r.say(how it stands), r.live(w); at the end gpbDone.
+   o: { words, both, alone, away: it is played out in the garden, not in this window, run(r, el) }   run is called once it begins, r null on your own. In the game: r.seed, r.time(), r.say(how it stands), r.live(w); at the end gpbDone.
    Nobody waits for anybody: it begins by itself when the second is there, or when you press Begin now. */
 function gpbMatch(el, game, o) {
   const r0 = withFind('match', game), near = withNear(), alone = () => { el.textContent = ''; o.run(null, el); };
   const room = (r) => {
-    let off = null, gone = 0; const on = () => { if (r.ph === 'p') { if (off) off(); off = null; clearInterval(tm); el.textContent = ''; o.run(r, el); _gpbStay(el, r); return; } line.textContent = r.words() || 'You can begin.'; };
+    let off = null, gone = 0; const on = () => { if (r.ph === 'p') { if (off) off(); off = null; clearInterval(tm); el.textContent = ''; if (!o.away) _gpbStay(el, r); o.run(r, el); return; } line.textContent = r.words() || 'You can begin.'; };
     el.textContent = ''; const line = gpEl('p', 'gp-lead', ''), row = gpEl('div', 'gp-row'); line.setAttribute('role', 'status'); row.append(uiButton({ label: 'Begin now', icon: 'play', run: () => r.go() })); el.append(line, row);
     off = r.on((what, q, both) => { if (!el.isConnected) return; if (what === 'next' && both && !gone) { gone = 1; if (off) off(); clearInterval(tm); room(q); return; } on(); }); const tm = setInterval(() => { if (!el.isConnected) { clearInterval(tm); if (r.ph === 'a') r.leave(); } }, 700); on();
   };

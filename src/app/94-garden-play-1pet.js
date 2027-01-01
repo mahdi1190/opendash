@@ -208,7 +208,7 @@ function _gpJourneyOpen() {
 gardenPlayAdd({ id: 'journey', name: 'Little journeys', icon: 'luggage', group: 'pet', blurb: 'Pack a lunch. Your pet goes away for hours, and writes.',
   status: () => { const j = gpJourney(), p = gpPet(); if (j) return _gdNow() >= j.back ? 'Home, with a postcard' : `${p ? p.name : 'Your pet'} is away`; return `${_gpCards().length} of ${GP_PLACES.length * 3} postcards`; },
   fresh: () => !!gpGet('new') || (!!gpJourney() && _gdNow() >= gpJourney().back),
-  hud: () => { _gpSyncAway(); gpJourneyHome(); if (!_gpSeek.on || gpVisiting() || !_gwSprites.has(_gpSeek.S)) gardenPlaySeekStop(); },
+  hud: () => { _gpSyncAway(); gpJourneyHome(); if (!_gpSeek.on || gpVisiting() && !_gpSeek.r || !_gwSprites.has(_gpSeek.S)) gardenPlaySeekStop(); },
   open: _gpJourneyOpen });
 
 /* ---------- hide and seek ---------- */
@@ -222,7 +222,26 @@ function _gpSeekChip(box, text, cls) {
   if (!c) { c = gpEl('div', 'gp-seekchip'); c.innerHTML = `<span class="gp-seekline" role="status"></span>`; c.appendChild(uiButton({ label: 'Give up', size: 'sm', kind: 'ghost', run: () => _gpSeekEnd(false) })); box.appendChild(c); }
   c.querySelector('.gp-seekline').textContent = text; c.dataset.heat = cls || '';
 }
+/** With a friend here: one of your pets hides, and both of you look. Whoever finds it, it is found for both. */
 function _gpSeekStart() {
+  if (!withNear() && !withFind('match', 'seek')) { _gpSeekAlone(); return; }
+  gpStage('Hide and seek', (el, close) => gpbMatch(el, 'seek', { away: true, words: '% is here. One of your pets hides somewhere in this garden, and the two of you go and look for it.', both: 'Look for it with %', alone: 'On my own', run: (r) => { close(); setTimeout(() => (r ? _gpSeekBoth(r) : _gpSeekAlone()), 40); } }), { size: 'md' });
+}
+/** Whose pet hides, and where, is settled once, by whoever has the lowest number in the round; the others hear it. Rows: spot  n whose pet, v '<x>,<y>,<z>' in thousandths. */
+function _gpSeekBoth(r) {
+  const has = (w) => (w === gpbMe() ? !!gpPet() && !gpPetAway() : !!(_gll.actors.get(w) || {}).pet), t0 = performance.now(); let done = false;
+  const look = () => {
+    const q = r.got('spot'); if (!q || done) return; done = true; clearInterval(tm); const [x, y, z] = q.v.split(',').map(n => Number(n) / 1000), me = q.n === gpbMe(), A = _gll.actors.get(q.n), pet = me ? gpPet() : A && A.pet; if (!pet || !Number.isFinite(x + y + z)) { r.leave(); return; }
+    _gpSeekHide({ top: { x, y }, z }, { who: q.n, look: me ? pet.look : pet, name: me ? pet.name : pet.name || `${gpbName(q.n)}’s pet`, r });
+  };
+  const tm = setInterval(() => {
+    if (done || !r.in || r.dead) { clearInterval(tm); return; } const L = r.who().filter(q => q.here && (q.me || q.st === 'in')).map(q => q.w), late = performance.now() - t0; if (r.got('spot')) { look(); return; } if (L[0] !== gpbMe() && late < 4000 || r.time() < 0) return;
+    const P = L.filter(has), spots = _gpHidingSpots(gardenHere()); if (!P.length || spots.length < 2) { clearInterval(tm); gpNote(P.length ? 'There is nowhere to hide here. Grow something tall, or put a decoration out, and try again.' : 'Neither of you has a pet at home just now.'); r.leave(); return; }
+    const far = spots.map(o => ({ o, d: Math.hypot(o.top.x - _gw.px, o.top.y - _gw.py) })).sort((a, b) => a.d - b.d), o = far[Math.floor(far.length * .35 + coRand('seek' + r.seed, 1) * far.length * .65) % far.length].o; r.put('spot', P[Math.floor(coRand('seek' + r.seed, 2) * P.length) % P.length], [o.top.x, o.top.y, o.z].map(n => Math.round(n * 1000)).join(',')); look();
+  }, 200);
+  r.on((what, q) => { if (what === 'set' && q === 'spot') look(); if (what === 'over' && _gpSeek.on && _gpSeek.r === r) _gpSeekEnd(true, false, r.res ? r.res.n : gpbMe()); });
+}
+function _gpSeekAlone() {
   const pet = gpPet();
   if (!pet) { gpStage('Hide and seek', gpNeedPet); return; }
   if (gpPetAway()) { gpStage('Hide and seek', (el) => el.appendChild(gpEl('p', 'muted', `${pet.name} is on a journey. It will be back soon.`))); return; }
@@ -232,13 +251,19 @@ function _gpSeekStart() {
   gardenPopupClose(); if (typeof _dialogClose === 'function' && _dialogClose) _dialogClose();
   const px = _gw.px, py = _gw.py, far = spots.map(o => ({ o, d: Math.hypot(o.top.x - px, o.top.y - py) })).sort((a, b) => a.d - b.d);
   const pick = far[Math.floor(far.length * 0.35 + Math.random() * far.length * 0.65) % far.length].o;
-  document.documentElement.classList.add('gp-seeking');
+  _gpSeekHide(pick, { who: gpbMe(), look: pet.look, name: pet.name, r: null });
+}
+/** Is this companion the one that is hiding (or away on a journey)? It is not to be seen walking about meanwhile. */
+function gpPetHid(P) { return _gpSeek.on && (_gpSeek.who === gpbMe() ? !!P.me : (_gll.actors.get(_gpSeek.who) || {}).pp === P) || _ptwGone(P); }
+function gpSeekLook() { return _gpSeek.look || (gpPet() || {}).look; }
+function _gpSeekHide(pick, o) {
+  if (_gpSeek.on) _gpSeekEnd(false, true); const pet = o; if (o.who === gpbMe()) document.documentElement.classList.add('gp-seeking'); _gpSeek.look = o.look;
   const S = gardenWorldAdd({ id: 'gp-seek', x: pick.top.x, y: pick.top.y - 0.06, z: pick.z - 0.01, hit: 0.9, hitUp: 10, label: `Is that ${pet.name}?`,
     svg: petSvgGroup(pet.look, { h: 34, pose: 'sit', mood: { eyes: 'happy', mouth: 'open' }, cls: 'pt-fun-full' }),
-    onClick: () => _gpSeekEnd(true) });
-  Object.assign(_gpSeek, { on: true, S, pick, t0: _gdNow(), lastHeat: '', rustleAt: 6, sec: 0, name: pet.name });
+    onClick: () => { if (o.r) o.r.end(gpbMe()); else _gpSeekEnd(true); } });
+  Object.assign(_gpSeek, { on: true, S, pick, t0: _gdNow(), lastHeat: '', rustleAt: 6, sec: 0, name: pet.name, who: o.who, r: o.r });
   const box = _ghBox();
-  _gpSeekChip(box, `${pet.name} has gone to hide. Walk about and look.`, 'cold');
+  _gpSeekChip(box, `${pet.name} has gone to hide. ${o.r && o.r.others().length ? 'Spread out and look, both of you.' : 'Walk about and look.'}`, 'cold');
   S.update = (dt) => {
     if (!_gpSeek.on) return;
     _gpSeek.sec += dt;
@@ -255,10 +280,11 @@ function _gpRustle(o) {
 }
 /** Leaving the garden, or going to a friend's, in the middle of a game: it comes out by itself, and html.gp-seeking never stays on. */
 function gardenPlaySeekStop() { if (_gpSeek.on) _gpSeekEnd(false, true); else document.documentElement.classList.remove('gp-seeking'); }
-function _gpSeekEnd(found, quiet) {
+/** by: who found it, when more than one of you looked. */
+function _gpSeekEnd(found, quiet, by) {
   if (!_gpSeek.on) return;
   _gpSeek.on = false;
-  const S = _gpSeek.S, x = S.x, y = S.y, secs = Math.round(_gpSeek.sec), box = _ghBox(), P = gpPetMe();
+  const S = _gpSeek.S, x = S.x, y = S.y, secs = Math.round(_gpSeek.sec), box = _ghBox(), P = _gpSeek.who === gpbMe() ? gpPetMe() : null, r = _gpSeek.r, L = r ? r.others().filter(q => q.st === 'in').map(q => q.w) : []; _gpSeek.r = null; if (r) r.leave();
   S.remove();
   document.documentElement.classList.remove('gp-seeking');
   if (box) { const c = box.querySelector(':scope > .gp-seekchip'); if (c) c.remove(); }
@@ -266,12 +292,12 @@ function _gpSeekEnd(found, quiet) {
   if (!found) { if (!quiet) gpNote(`${_gpSeek.name} comes out, very pleased with itself.`); return; }
   const best = gpBest('seek', secs, true), n = Number(gpGet('seek.' + _gdToday(), 0)) + 1;
   gpSet('seek.' + _gdToday(), n);
-  const r = gpPay('seek', { tickets: n <= 3 ? 3 : 0, xp: n <= 3 ? 2 : 0 });
+  gpWin('seek', { good: Math.max(.3, Math.min(1, 1.2 - secs / 150)), won: L.length > 0 && by === gpbMe(), with: L, round: L.length ? r.tag : '' });
   try { petBondGive('play'); } catch (e) { /* fine */ }
   gpTone([523, 659, 784]);
-  gpNote(`Found ${_gpSeek.name} in ${secs} seconds${best ? ', your best yet' : ''}! ${gpPaidLine(r)}`);
+  gpNote(`${L.length && by !== gpbMe() ? gpbName(by) + ' found' : L.length ? 'You found' : 'Found'} ${_gpSeek.name} in ${secs} seconds${best ? ', your best yet' : ''}!`);
 }
-gardenPlayAdd({ id: 'seek', name: 'Hide and seek', icon: 'search', group: 'pet', blurb: 'It hides behind something in your garden. Go and find it.', status: () => { const b = gpGet('best.seek'); return b ? `Best: ${b} seconds` : ''; }, open: _gpSeekStart });
+gardenPlayAdd({ id: 'seek', name: 'Hide and seek', icon: 'search', group: 'pet', match: true, asks: 'wants to play hide and seek with the pets', blurb: 'It hides behind something in the garden. Go and find it, alone or with a friend.', status: () => { const b = gpGet('best.seek'); return b ? `Best: ${b} seconds` : ''; }, open: _gpSeekStart });
 
 /* ---------- its knack: once a day, what its kind would find ---------- */
 const GP_KNACK = Object.freeze({ dig: { verb: 'Ask it to dig', did: 'dug something up', give: 'seed' }, sniff: { verb: 'Ask it to sniff about', did: 'sniffed something out', give: 'crop' }, hunt: { verb: 'Ask it to hunt', did: 'caught something', give: 'bug' }, fish: { verb: 'Ask it to fish', did: 'came back dripping', give: 'fish' }, shine: { verb: 'Ask it to look for shiny things', did: 'found something shiny', give: 'ticket' } });
