@@ -56,7 +56,7 @@ coOn('win', { ok: (k, q, w) => { const r = q.o === 'set' && q.n >= 0 && q.n <= 1
 /* ---------- seen ---------- */
 const _gwnNames = (out) => { const L = []; for (const w of out.with) { const A = _gll.actors.get(w); if (A && A.n) L.push(String(A.n).split(/\s+/)[0]); } return L.length ? L.slice(0, 3).join(' and ') : 'a friend'; };
 /** What a prize is for, in a few words: where you find it now. */
-function gardenPrizeUse(r) { return r.item.startsWith('decor:') ? 'In your bag, to set out' : r.item.startsWith('look:') ? 'To carry: Garden menu, Looks' : r.item.startsWith('emote:') ? 'To do: among your moves' : 'To wear: in your wardrobe'; }
+function gardenPrizeUse(r) { return r.item.startsWith('decor:') ? 'In your bag, to set out' : r.item.startsWith('look:') ? 'To carry: in your bag' : r.item.startsWith('emote:') ? 'To do: among your moves' : 'To wear: in your wardrobe'; }
 const gardenPrizeVerb = (r) => (r.item.startsWith('decor:') ? 'Set it out' : r.item.startsWith('look:') ? 'Carry it' : r.item.startsWith('emote:') ? 'Do it' : 'Put it on');
 /** Use it now: set it out, take it in your hand, put it on. */
 function gardenPrizeTry(r) { const i = r.item.indexOf(':'), k = r.item.slice(0, i), id = r.item.slice(i + 1); if (k === 'decor') return gardenHas(r.item) > 0 && gardenB2Hold(r.item); if (k === 'look') return gardenLookWear(gardenLookDef(id).kind, gardenLookWorn('held') === id ? '' : id).ok; if (k === 'emote') { _peUsed(id); gartEmoteRun(id); return true; } gardenCraftWearToggle({ make: { wear: [k, id] } }); return true; }
