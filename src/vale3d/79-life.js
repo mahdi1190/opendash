@@ -24,7 +24,7 @@ function* sides(q, m, f, had) {
     for (const [p, h, w, e] of [[q, 1.08, 1.2, 0], [m, 1.08, .8, 0], [q, 1.1, .7, 1], [q, 1.1, .7, -1], [q, .7, .5, 0], [m, 1.1, .3, 1], [m, 1.1, .3, -1], [f, 1.08, .6, 0]]) if (p && !way(p.x + ax * e, p.y + h, p.z + az * e, cx, cy, cz, .3)) { sc += w; if (sc >= bs) break; }   /* (and right beside each face: a post a hand's breadth off stands across it) */
     // and nothing large close to the lens at the sides of the picture (a hut's wall filled a third of it): the near part of each side's view
     if (sc < bs) for (const u of [0, -.35, .35, -.8, .8, -1.5, 1.5]) { const k = Math.abs(u) < .5 ? .84 : .62; if (!way(cx, cy, cz, cx + (mid.x + Math.cos(yaw) * u - cx) * k, cy + (mid.h - cy) * k, cz + (mid.z - Math.sin(yaw) * u - cz) * k, 0)) { sc += Math.abs(u) < .5 ? .6 : .5; if (sc >= bs) break; } }
-    if (sc < bs) { bs = sc; best = Object.assign({ yaw, pitch, dist }, mid); if (sc < .1) return best; }
+    if (sc < bs) { bs = sc; best = Object.assign({ yaw, pitch, dist, fov: clamp(2 * Math.atan(.2867 * most / dist) * 180 / Math.PI, 32, 58) }, mid); if (sc < .1) return best; }
   } return had || best && bs < .7 ? best : yield* sides(q, m, f, { best, bs });
 }
 VB.sides = sides;
