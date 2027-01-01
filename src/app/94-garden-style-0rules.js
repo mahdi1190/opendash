@@ -75,6 +75,10 @@ const GARDEN_HELD = Object.freeze([
   _gsHeld('hd-toffee', 'Toffee apple, one bite gone', {}, 'Won at the hoops', { won: 'toffee-apple', open: () => false, art: 'toffee', c: '#b3261f', c2: '#e0c79a' }),
   _gsHeld('hd-duckrod', 'The duck you hooked', {}, 'Won at the duck stall', { won: 'hooked-duck', open: () => false, art: 'duckrod', c: '#f2c43c', c2: '#c99a5a' }),
   _gsHeld('hd-popcorn', 'Popcorn that is not finished', {}, 'Won at the popcorn, two of you', { won: 'hot-popcorn', open: () => false, art: 'popcorn', c: '#c0352b', c2: '#fbf3da' }),
+  _gsHeld('hd-bubbles', 'A pipe that is good for you', {}, 'Won at the pipes', { won: 'bubble-pipe', open: () => false, art: 'bubbles', c: '#8f4f2a', c2: '#cfe8f0' }),
+  _gsHeld('hd-frame', 'Portrait of a goose, attributed', {}, 'Won at the forger’s', { won: 'forged-goose', open: () => false, art: 'frame', c: '#e2b13c', c2: '#3a4a3f' }),
+  _gsHeld('hd-fireflies', 'A jar of fireflies, lid optional', {}, 'Won at the firefly letters', { won: 'firefly-jar', open: () => false, art: 'fireflies', c: '#f4ff9a', c2: '#9fc0b8' }),
+  _gsHeld('hd-tamestar', 'A star on a string', {}, 'A rare find', { won: 'tame-star', open: () => false, art: 'tamestar', c: '#ffdf7e', c2: '#a07045' }),
 ]);
 const _GS_LOOK = new Map(GARDEN_ROD_SKINS.concat(GARDEN_NET_SKINS, GARDEN_HELD).map(r => [r.id, r]));
 const _GS_PREF = Object.freeze({ rod: 'lkRod', net: 'lkNet', held: 'lkHeld' });
