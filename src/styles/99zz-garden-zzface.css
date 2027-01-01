@@ -60,3 +60,6 @@
 .vf-pic { display: grid; place-items: end center; width: 100%; aspect-ratio: 1; pointer-events: none; } .vf-pic > * { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; } .vf-pic svg { overflow: visible; }
 .vf-pic.is-flat { padding: 8%; box-sizing: border-box; }
 .vf-fly { position: fixed; z-index: 9999; margin: 0; pointer-events: none; aspect-ratio: auto; } .vf-fly.vf-coin { box-shadow: inset 0 0 0 2px var(--f-brass-lo), inset 0 0 0 4px rgba(255, 236, 170, .75), 0 3px 6px rgba(8, 18, 32, .4); }
+/* the rehearsal behind the cover (faceRehearse): all of it without a cut shape, then with one in every piece */
+.vf-uncut *, .vf-uncut *::before, .vf-uncut *::after { clip-path: none !important; } .vf-uncut *::after { border-style: solid !important; } .vf-uncut, .vf-uncut *, .vf-cut, .vf-cut * { animation: none !important; transition: none !important; }
+.vf-cutter { position: absolute !important; top: 0; bottom: 0; width: 8px; background: #fff; clip-path: polygon(0 0, 100% 2%, 60% 100%, 0 97%); }

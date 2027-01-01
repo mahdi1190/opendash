@@ -33,7 +33,7 @@ function gardenShopClose(quiet) {
   if (S.pal) S.pal.clear(); _vsTell(null); if (!quiet) gardenSfx('close'); try { if (_gw.box && _gw.box.isConnected) _gw.box.focus({ preventScroll: true }); } catch (err) { /* no stage */ } if (S.o.onClose) S.o.onClose(); if (typeof gardenRepaintSoon === 'function') gardenRepaintSoon();
 }
 /** The one measure, from the garden's own window (beside the dashboard's bar it is narrower than the screen), and how much of it is left between the two sides: the lens stands back accordingly. */
-function _vsSize(S) { const w = S.box.clientWidth, h = S.box.clientHeight; if (!w || !h || S.w === w && S.h === h) return; S.w = w; S.h = h; const fu = Math.max(11.5, Math.min(w * .0102 + 3.2, h * .015 + 4, 46)); S.el.style.setProperty('--fu', fu.toFixed(2) + 'px'); const V = _vsV(); if (V && V.table) V.table.room = Math.max(.2, 1 - fu * (innerWidth <= 1060 ? 44.6 : 51.6) / w);   /* (the grid of 99zz-garden-zzshop.css, reckoned: asking for it would lay out the whole page once more) */ S.at = null; }
+function _vsSize(S) { const w = S.box.clientWidth, h = S.box.clientHeight; if (!w || !h || S.w === w && S.h === h) return; S.w = w; S.h = h; const fu = faceUnit(w, h); S.el.style.setProperty('--fu', fu.toFixed(2) + 'px'); const V = _vsV(); if (V && V.table) V.table.room = Math.max(.2, 1 - fu * (innerWidth <= 1060 ? 44.6 : 51.6) / w);   /* (the grid of 99zz-garden-zzshop.css, reckoned: asking for it would lay out the whole page once more) */ S.at = null; }
 /* ---------- shelves and pockets ---------- */
 /** Groups of things, each a board with room kept for it; what stands on it is made when it comes near. */
 function _vsGroups(S, side, host, groups, make) {
