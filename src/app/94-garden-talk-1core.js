@@ -144,6 +144,15 @@ function tkPetSpot(P) {
   const S = _tk.S; if (!S || !S.full || _tkIn()) { _tk.pet = 0; return null; } let q = null; try { const b = window.Vale3D.talkBody(S.id).root.position; q = { x: b.x, y: b.z / .8 }; } catch (e) { return null; } const x = _gw.px, y = _gw.py, dx = x - q.x, dy = (y - q.y) * .8, l = Math.hypot(dx, dy); if (l < .3 || l > 5) return null;
   const ux = dx / l, uy = dy / l, w = tkTwo(), f = w >= 0 ? _gll.actors.get(w) : null, c = window.Vale3D.stage.camera.position, at = (s) => ({ x: x + ux * .35 - uy * s * .95, y: y + (uy * .35 + ux * s * .95) / .8 }), far = (s) => { const p = at(s); return (gardenWorldFree(p.x, p.y, .14) ? 0 : -50) + Math.min(6, Math.hypot(p.x - c.x, p.y * .8 - c.z)) + (f ? 3 * Math.min(1.4, Math.hypot(p.x - f.x, (p.y - f.y) * .8)) : 0) + (_tk.pet === s ? 1.2 : 0); }; const s = far(1) >= far(-1) ? 1 : -1; if (far(s) < -20) return null; _tk.pet = s; return at(s);
 }
+/** Whatever else follows you (the goose with the parcel) waits behind you while you talk: clear of the lens, of every face and of what lies between. Worked out once a talk, when the lens has come in; until then it stands where it is ({x, y}: g). null: no talk. */
+function tkWaitSpot(g) {
+  const S = _tk.S; if (!S || !S.full || _tkIn()) return null; if (S.wait9) return S.wait9; const now = performance.now(); if (!S.waitAt) S.waitAt = now + 1300; if (now < S.waitAt) return { x: g.x, y: g.y };
+  try {
+    const V = window.Vale3D, w = tkTwo(), c = V.stage.camera.position, H = [S.id, 'me', w >= 0 && 'w' + w].map(k => k && V.talkBody(k)).filter(Boolean).map(a => a.root.position), q = H[0], m = H[1], a0 = Math.atan2(m.x - q.x, m.z - q.z); let best = null;
+    for (const r of [1.5, 2.1]) for (const t of [0, .7, -.7, 1.3, -1.3, 1.9, -1.9]) { const x = m.x + Math.sin(a0 + t) * r, z = m.z + Math.cos(a0 + t) * r; if (!gardenWorldFree(x, z / .8, .2)) continue; let s = -Math.abs(t) * .4 - (r > 2 ? .5 : 0) - Math.max(0, 2 - Math.hypot(x - c.x, z - c.z)) * 4; for (const h of H) { const X = h.x - c.x, Z = h.z - c.z, u = Math.max(0, Math.min(1, ((x - c.x) * X + (z - c.z) * Z) / (X * X + Z * Z || 1))), d = Math.hypot(c.x + X * u - x, c.z + Z * u - z); if (d < .75) s -= (.75 - d) * 5; if (Math.hypot(h.x - x, h.z - z) < .9) s -= 2; } if (!best || s > best.s) best = { s, x, y: z / .8 }; }
+    S.wait9 = best || { x: g.x, y: g.y };
+  } catch (e) { S.wait9 = { x: g.x, y: g.y }; } return S.wait9;
+}
 /** Twice a second: a talk of a friend's you have walked up to, one you have walked away from, somebody calling out to you. */
 function _tkTick() {
   if (typeof _gw === 'undefined' || !_gw.on || document.hidden || !TK_WHO.size || typeof cityWhere !== 'function' || typeof _cty === 'undefined' || !_cty.rows) return; const S = _tk.S, now = performance.now(), me = _tkMe();
