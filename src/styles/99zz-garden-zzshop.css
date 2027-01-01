@@ -14,7 +14,7 @@
 .vs-rail:hover { color: var(--f-cream); background: rgba(244, 233, 207, .1); } .vs-rail[aria-selected="true"] { background: var(--f-cream); color: var(--f-ink); }
 .vs-goods { scrollbar-width: auto; scrollbar-color: auto; --row: calc(var(--fu) * 9.3); --pic: calc(var(--fu) * 6.1); --cols: 3; flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; padding: calc(var(--fu) * .4) 0 calc(var(--fu) * .8); }
 .vs-goods::-webkit-scrollbar { width: calc(var(--fu) * .5); } .vs-goods::-webkit-scrollbar-button { display: none; } .vs-goods::-webkit-scrollbar-track { background: rgba(3, 9, 18, .34); border-radius: 1em; margin-block: calc(var(--fu) * .6); } .vs-goods::-webkit-scrollbar-thumb { background: linear-gradient(90deg, var(--f-brass-hi), var(--f-brass)); border-radius: 1em; }
-.vs-goods.is-free .vs-hang { top: calc(var(--pic) - var(--fu) * 1.5); } .vs-goods.is-free { --row: calc(var(--fu) * 8.6); --pic: calc(var(--fu) * 7); }
+.vs-goods.is-free .vs-hang { top: calc(var(--pic) - var(--fu) * 1.5); } .vs-goods.is-free .vs-label { margin-bottom: calc(var(--fu) * 1.1); } .vs-goods.is-free { --row: calc(var(--fu) * 8.6); --pic: calc(var(--fu) * 7); }
 .vs-goods.is-few { --row: calc(var(--fu) * 13); --pic: calc(var(--fu) * 9.4); --cols: 2; }
 .vs-label { margin: calc(var(--fu) * .5) 0 calc(var(--fu) * .1); padding: 0 calc(var(--fu) * .7); font: 400 calc(var(--fu) * 1.14)/1.3 var(--f-sign); color: var(--f-brass-hi); } .vs-label.is-later { color: var(--f-cream-2); }
 /* one board after the other, as many as it takes; each thing stands on it and its price hangs from it */
