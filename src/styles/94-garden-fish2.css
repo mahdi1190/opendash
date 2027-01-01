@@ -52,3 +52,9 @@ html[data-motion="reduced"] .gca-streak, html[data-motion="reduced"] .gca-splash
 .gca-ready-l { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); }
 .gca-ready-l li { display: flex; align-items: center; gap: 6px; }
 .gca-ready-l li.is-no { color: var(--fg-muted); }
+/* the same ring at the big saw: how deep the cut is stands under its word (94-garden-zz-8saw.js) */
+.gd-netring.is-saw b { border-color: #8fce5a; background: color-mix(in srgb, #8fce5a 18%, transparent); }
+.gd-netring.is-saw.is-near b { background: color-mix(in srgb, #8fce5a 60%, transparent); }
+.gd-netring.is-saw.is-miss b { border-color: #e8503a; }
+.gd-netring u { display: block; width: 64px; height: 4px; margin: 2px 0 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--fg) 18%, transparent); text-decoration: none; }
+.gd-netring s { display: block; height: 100%; width: 0; background: #6fae3f; text-decoration: none; }

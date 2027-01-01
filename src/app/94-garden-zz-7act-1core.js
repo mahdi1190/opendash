@@ -115,6 +115,7 @@ function _gaTreeRows(px, py) {
   } catch (e) { return []; }
   const out = [];
   for (const b of _ga.trunks) {
+    if (gardenSawGone(b)) continue;   // (sawn down, till it has grown again: 94-garden-zz-8saw.js)
     const fx = (b.x0 + b.x1) / 2, fy = b.y1; if (b.sp === 'water' || Math.abs(fx - px) > GA_REACH + 1 || Math.abs(fy - py) > GA_REACH + 1) continue;   // (a block of falling water shares the trunk list: not a tree)
     const kind = gardenKindOf({ tree: b.sp || '' }), K = GARDEN_KINDS[kind]; if (!K || !K.acts) continue;   // a tree's kind is what it is (its species), and each move asks its own trunk's size: never who drew it or where
     for (const o of K.acts) {
@@ -224,6 +225,7 @@ function gartActTakenWords() {
 function gartActNearby() {
   if (typeof _gfg !== 'undefined' && _gfg.play) return [];   // (a game at the fair is on: its own strip says what to press)
   if (typeof _gw === 'undefined' || !_gw.on || _lp.r) return [];   // (in the air over something: 94-garden-zz-7leap.js)
+  if (gardenSawOn()) return [];   // (both hands on the saw: 94-garden-zz-8saw.js)
   if (typeof _tops !== 'undefined' && _tops.on) return gardenTopRows();   // (up on something: 94-garden-zz-7tops.js)
   const now = performance.now();
   if (!_ga.list || now - _ga.listT > 2500) { _ga.list = _gaStaticRows(); _ga.listT = now; }
@@ -236,6 +238,7 @@ function gartActNearby() {
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenPhysActRows === 'function') rows.push(...gardenPhysActRows(px, py));   // a ball, a crate, a barrel: kick it, pick it up (94-garden-phys-2world.js)
   if (typeof gardenRestRows === 'function') gardenRestRows(rows, px, py);   // a seat is wherever you stop beside it (94-garden-zz-7rest.js)
+  rows.push(...gardenSawRows(px, py));   // a stout tree in a wood: saw it down, or take the other end
   if (typeof gardenFriendActRows === 'function') rows.push(...gardenFriendActRows(px, py));   // a friend beside you: high five (94-garden-zz-7reach.js)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
   if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)

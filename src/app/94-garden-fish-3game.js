@@ -159,6 +159,7 @@ function _gwRodPoints(fx) {
 function _gwFishFrame(dt) {
   if (typeof _gfsFrame === 'function') _gfsFrame(dt);
   if (typeof gardenFishNetFrame === 'function') gardenFishNetFrame();   // (a friend with the landing net, or you with theirs: 94-garden-fish-9net.js)
+  gardenSawFrame();   // (the two-man saw: 94-garden-zz-8saw.js)
   const F = _gw.fishing;
   if (!F || F.state === 'idle') { if (_gw.fx) _gwFishClearFx(); return; }
   const fx = _gwFx(); if (!fx) return;
@@ -478,6 +479,7 @@ function _gwFishFinish() {
   if (r.story) sub = `${sub}. ${r.story}`;   // the one that got away, a job for the old angler, a piece of a map
   // always said in words too, where nothing covers it: what you caught, and a line about it
   _gwCatchCard({ svg: gardenCatchSvg('fish', d.id, 64, { uid: 'cc', v: r.v }), newV: !!(r.spec && r.spec.newVariant), name: `You ${d.cat === 'fish' ? 'caught' : 'fished up'} ${_gscA(name.toLowerCase())}!`, sub: d.blurb ? `${sub}. ${d.blurb}` : sub, q: r.q, isNew: r.isNew, record: r.record, rare, open: r.v ? 'best' : 'fish', ms: r.v ? 7000 : 5200, item: !r.contest && d.cat === 'fish' ? gardenFishKey(d.id, r.q || 0) : '' });
+  if (mate) gardenFishTwoWin(F.res.mate, r);
   if (typeof gardenFloat === 'function' && !r.contest) gardenFloat(d.cat === 'fish' ? `+${(_GC_XP[d.rarity] || 1)} XP` : '', Math.floor(_gw.px), Math.floor(_gw.py) - 1, 1, 1, 'is-xp');
   _gdpRefreshChromeSoon();
 }

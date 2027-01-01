@@ -14,8 +14,15 @@
      gardenCatchShare(A, ev) a fish landed by two goes into your bag and book as well (the second line uses it too: 94-garden-fish-8catch.js)
    ============================================================ */
 const GNET = Object.freeze({ offer: 3.4, stay: 6.5, from: .5, beat: 1150, good: .15, again: 420 });
-const _gnet = { of: null, saidAt: 0, up: 0, t0: 0, last: 0, in: 0, inAt: 0, el: null, missed: 0, rodAt: 0, rodOn: false, n: 0 };
+const _gnet = { of: null, saidAt: 0, up: 0, t0: 0, last: 0, in: 0, inAt: 0, el: null, missed: 0, rodAt: 0, rodOn: false, n: 0, ask: null, askAt: 0, askTo: 0 };
 coOn('fnu', {}); coOn('fnh', {}); coOn('fnn', {});
+/* Further off: one line, once in ten minutes, when you begin to fish. Join brings them to your side with the net in hand. */
+withOn('net', { auto: false, name: () => 'a day by the water', ask: (r, who) => who + ' is fishing. Come and hold the net?', open: (r) => { const A = _gnetActor(r.by); r.leave(); if (A && A.w !== _gfsSlot()) gardenFishNetTake(A); } });
+function _gnetAsk(now) {
+  const r = _gnet.ask; if (r && (now > _gnet.askTo || r.others().some(q => q.st === 'in'))) { r.leave(); _gnet.ask = null; } if (_gnet.ask || now < _gnet.askAt || !withNear() || _gw.boat) return;
+  _gnet.askAt = now + 600000; if ([..._gll.actors.keys()].every(w => { const A = _gnetActor(w); return A && _gnetFar(A) < 9; })) return;   // (who stands by has it on offer already)
+  _gnet.ask = withStart('net'); _gnet.askTo = now + 27000;
+}
 function _gnetActor(w) { const A = typeof _gll !== 'undefined' && _gll.actors ? _gll.actors.get(w) : null; return A && !A.me && !A.stale && !A.away && Number.isFinite(A.x) && gardenFriendHere(A) ? A : null; }
 function _gnetFar(A) { return Math.hypot(A.x - _gw.px, (A.y - _gw.py) * .8); }
 /** You are the one with the net: for whom, or null. */
@@ -36,8 +43,9 @@ function gardenFishNetLeave() {
 /* ---------- the rod's side ---------- */
 function _gnetRod(now) {
   const F = _gw.fishing, mine = _gfsSlot(), busy = _gwFishBusy() && F.state !== 'help';
-  if (!busy) { if (_gnet.rodOn) { _gnet.rodOn = false; coSet('fnu.' + mine, 0, { ttl: 40 }); } return; }
+  if (!busy) { if (_gnet.ask) { _gnet.ask.leave(); _gnet.ask = null; } if (_gnet.rodOn) { _gnet.rodOn = false; coSet('fnu.' + mine, 0, { ttl: 40 }); } return; }
   const R = _gw.reel; if (!_gnet.rodOn || now - _gnet.rodAt > 15000) { _gnet.rodOn = true; _gnet.rodAt = now; coSet('fnu.' + mine, R && R.netUp || 0, { ttl: 40 }); }
+  if (!F.plan.contest) _gnetAsk(now);
   if (F.state !== 'reel' || !R || R.helper || F.plan.contest) return;
   const w = coNum('fnh.' + mine) - 1, A = w >= 0 && w !== mine ? _gnetActor(w) : null; if (!A) return;
   const who = A.n || 'Your friend';
@@ -93,6 +101,8 @@ function gardenCatchShare(A, ev) {
     const name = (r.v ? gardenSpecName('fish', def.id, r.v) : def.name).toLowerCase(); _gwCatchCard({ svg: gardenCatchSvg('fish', def.id, 64, { uid: 'cc', v: r.v }), newV: !!(r.spec && r.spec.newVariant), name: `You two caught ${_gscA(name)}!`, sub: `${r.cm} cm${r.q ? ' · ' + gardenQuality(r.q).label : ''}. One for you, one for ${A.n || 'your friend'}.`, q: r.q, isNew: r.isNew, record: r.record, rare: ['rare', 'epic', 'legendary'].includes(def.rarity), open: 'fish', ms: 5200, item: gardenFishKey(def.id, r.q || 0) });
   }, 350); return true;
 }
+/** What a fish landed by two brings, said by the page with the rod, once: the finer and the rarer the more. */
+function gardenFishTwoWin(w, r) { gardenWin({ game: 'fish-two', round: _gdUid('ft'), good: Math.min(1, .3 + ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(r.def.rarity) * .13 + (r.q || 0) * .12), won: true, with: [w], tell: true }); }
 /** On the rod's screen: the friend who helped holds theirs up too. */
 function gardenFishNetShown(w, r) {
   const A = _gnetActor(w), spec = A && gardenMomentSpec('fish', r.def.id, { cm: r.cm, q: r.q, v: r.v }); if (!spec) return '';
