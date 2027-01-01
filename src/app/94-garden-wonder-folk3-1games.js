@@ -301,11 +301,10 @@ function _vgReward(game, folk, res, me, visit) {
   }
   const d = W['vgd.' + game] && W['vgd.' + game].d === today ? W['vgd.' + game] : { d: today, n: 0 }; d.n++; W['vgd.' + game] = d;
   W['vgp.' + game] = (Number(W['vgp.' + game]) || 0) + 1;
-  let xp = 0, mat = '';
-  try { if (d.n <= 3 && _grGive('gm.' + game + '.' + d.n, { x: 1 })) xp += 1; } catch (e) { /* not ready */ }
+  let mat = '';
   if (won) {
     W['vr.' + game] = (Number(W['vr.' + game]) || 0) + 1;
-    try { if (_grGive('gmw.' + game, { x: 2, [G.mat]: 1 })) { xp += 2; mat = G.matWords; } } catch (e) { /* not ready */ }
+    try { if (_grGive('gmw.' + game, { [G.mat]: 1 })) mat = G.matWords; } catch (e) { /* not ready */ }
   }
   // your best (a race's time, the time to find everyone, the most skips, the time to dig all three)
   const best = I && I.best ? I.best(mine, won) : null;
@@ -315,9 +314,10 @@ function _vgReward(game, folk, res, me, visit) {
   const n = game === 'stones' ? Number(W['vb.stones']) || 0 : Number(W['vr.' + game]) || 0, prizes = [];
   for (const [step, decor] of valePrizeStep(game, n)) { try { if (typeof gpGrant === 'function' && gpGrant('gm-' + game + '-' + step, { ['decor:' + decor]: 1 })) prizes.push(decor); } catch (e) { /* not ready */ } }
   _wdSave(); try { _gdSave(); } catch (e) { /* the wd save carries it */ }
+  // coins and prizes: the one call every game ends with (94-garden-win-1core.js), each on their own page, the round's name the same on both
+  { const Q = _vgm.R || _vgm.G, n = res.length; if (Q && Q.game === game) gardenWin({ game: 'folk-' + game, round: 'vg.' + Q.i, good: G.coop ? 0.85 : won || n < 2 ? 1 : Math.max(0.5, 1 - 0.5 * (mine.place - 1) / (n - 1)), won: !G.coop && won, with: res.filter(r => r.w != null && r.w !== me).map(r => r.w) }); }
   // one line that says what you got (plain words; nothing about streaks or counts to come)
   const bits = [];
-  if (xp) bits.push('+' + xp + ' XP');
   if (mat) bits.push(mat);
   if (warm) bits.push(folk.length === 1 ? _vgFolkCap(folk[0]) + ' is a little fonder of you' : 'the folk are a little fonder of you');
   if (pb) bits.push('your best yet: ' + valeBestWords(game, best));
