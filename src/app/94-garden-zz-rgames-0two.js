@@ -19,30 +19,33 @@ withOn('rg', {
 });
 /** The others in it, or who have been in it. */
 const _rgtOthers = (T) => (T.two ? T.two.others() : []), _rgtBusy = (q) => q.here && (q.st === 'in' || q.st === 'coming');
-function _rgtFree(T) { const r = T.two; T.two = null; T.next = null; if (T.twoOff) T.twoOff(); T.twoOff = null; if (r) r.leave(); if (T.strip) { T.strip.remove(); T.strip = null; } }
+function _rgtFree(T) { const r = T.two; T.two = null; T.duo = null; T.next = null; if (T.twoOff) T.twoOff(); T.twoOff = null; if (r) r.leave(); if (T.strip) { T.strip.remove(); T.strip = null; } }
 /** This bench is in that round now. */
 function _rgtTake(T, r) {
-  if (T.two !== r) { _rgtFree(T); T.two = r; T.ghosts = new Map(); T.twoOff = r.on((what, a, b, c) => _rgtHear(T, r, what, a, b, c)); } if (!r.in) withJoin(r, true);
+  if (T.two !== r) { _rgtFree(T); T.two = r; T.kind = r.kind; T.ghosts = new Map(); T.grip = T.word = ''; T.duo = r.kind === 'rb' ? _rgbDuo(T, r) : null; T.twoOff = r.on((what, a, b, c) => _rgtHear(T, r, what, a, b, c)); } if (!r.in) withJoin(r, true);
   if (r.ph === 'p') _rgtCount(T); else _rgtAskCard(T);
 }
-function _rgtAsk(T) { const r = withStart('rg', T.row.id, { place: withPlace() }); if (r) _rgtTake(T, r); }
+function _rgtAsk(T, kind) { const r = withStart(kind || T.kind || 'rg', T.row.id, { place: withPlace() }); if (r) _rgtTake(T, r); }
 function _rgtHear(T, r, what, a, b, c) {
   if (_rgs.on !== T || T.two !== r) return;
   if (what === 'go') { if (T.state === 'card' || T.state === 'end' || T.state === 'count') _rgtCount(T); }
-  else if (what === 'live') _rgtLive(T, a, b);
+  else if (what === 'live') { _rgtLive(T, a, b); const q = _rgtRead(b); if (q.word) _rgbHear(T, 'say', q.word, a); }
+  else if (what === 'set') { if (!c) _rgbHear(T, 'set', a, b); }
   else if (what === 'tell' && b === 'pop') { const q = T.ghosts.get(a), s = String(c).slice(0, 26).replace(/_/g, ' ').trim(); if (q && s && T.state !== 'end') T.pops.push({ s, x: q.x, y: q.y - 34, t: 0, life: 1.2, size: 26, c: withColour(a) }); }
+  else if (what === 'tell') _rgbHear(T, 'tell', a, b, c);
   else if (what === 'next') { if (b) _rgtTake(T, a); else { T.next = a; _rgtEnd(T); } }
   else if (what === 'parted') { const n = _rgtOthers(T)[0]; T.pops.push({ s: n ? `${n.name} is away. Your round goes on.` : 'Your round goes on.', x: 800, y: 300, t: 0, life: 2.4, size: 34, c: '#fff2cf' }); }
+  if (what === 'over') _rgbOver(T, a);
   if (what === 'who' || what === 'over' || what === 'parted' || what === 'back') { if (T.state === 'card') { const p = T.el.querySelector('.rgs-wait'); if (p) p.textContent = r.words(); } _rgtStrip(T); _rgtEnd(T); }
 }
 /* ---------- the cards ---------- */
 /** The start card's buttons: the one for both first when a friend is here. key: when it changes the card is made again. */
 function _rgtStart(T) {
-  const f = withNear(), on = f && withFind('rg', T.row.id), by = on && on.others().find(_rgtBusy), key = f + '|' + (on ? on.tag + on.ph : ''); T.cardKey = key; if (!f) return { html: '<button type="button" class="rgs-go">Begin</button>', note: '', go: null };
-  return { note: on && by ? `<p class="rgs-wait">${esc(by.name)} ${on.ph === 'p' ? 'is at it now: the same round is there for you' : 'is waiting for you'}.</p>` : '', html: `<div class="rgs-row"><button type="button" class="rgs-go">${esc(on && by ? 'Join ' + by.name : 'Against ' + f)}</button><button type="button" class="rgs-no" data-a="alone">Alone</button></div>`, go: () => (on && by ? _rgtTake(T, on) : _rgtAsk(T)) };
+  const f = withNear(), on = f && _rgtFind(T.row.id), by = on && on.others().find(_rgtBusy), key = f + '|' + (on ? on.tag + on.ph : ''), row = (L) => `<div class="rgs-row">${L.map(([a, t], i) => `<button type="button" class="${i ? 'rgs-no' : 'rgs-go'}" data-a="${a}">${esc(t)}</button>`).join('')}</div>`; T.cardKey = key; if (!f) return { html: '<button type="button" class="rgs-go">Begin</button>', note: '', go: null };
+  return { note: on && by ? `<p class="rgs-wait">${esc(by.name)} ${on.ph === 'p' ? 'is at it now: the same round is there for you' : 'is waiting for you'}.</p>` : '', html: row(on && by ? [['go', 'Join ' + by.name], ['alone', 'Alone']] : T.row.both ? [['go', 'With ' + f], ['rg', 'Against ' + f], ['alone', 'Alone']] : [['go', 'Against ' + f], ['alone', 'Alone']]), go: () => (on && by ? _rgtTake(T, on) : _rgtAsk(T, T.row.both ? 'rb' : 'rg')) };
 }
 function _rgtAskCard(T) {
-  const r = T.two; T.state = 'card'; T.cardKey = ''; RGK.quiet(); const c = _rgsCard(T, 'is-start', `<small>The same round for both, at the same moment</small><h2>${esc(T.row.name)}</h2><p>${esc(T.row.how)}</p><p class="rgs-wait" role="status">${esc(r.words())}</p><div class="rgs-row"><button type="button" class="rgs-go">Begin now</button><button type="button" class="rgs-no" data-a="alone">Alone</button></div>`);
+  const r = T.two; T.state = 'card'; T.cardKey = ''; RGK.quiet(); const c = _rgsCard(T, 'is-start', `<small>${_rgbOn(T) ? 'One bench, and both pairs of hands on it' : 'The same round for both, at the same moment'}</small><h2>${esc(T.row.name)}</h2><p>${esc(T.row.how)}</p><p class="rgs-wait" role="status">${esc(r.words())}</p><div class="rgs-row"><button type="button" class="rgs-go">Begin now</button><button type="button" class="rgs-no" data-a="alone">Alone</button></div>`);
   T.go = () => r.go(); c.querySelector('.rgs-go').onclick = () => r.go(); c.querySelector('[data-a="alone"]').onclick = () => _rgsAlone(T);
 }
 /** It has begun, or begins in a moment: three, two, one, over the bench as it will be. Whoever comes late has two seconds of their own. */
@@ -53,6 +56,7 @@ function _rgtCounting(T, g) {
 }
 /** What the end card says of both, kept up to date while the other is still at it. */
 function _rgtPanel(T) {
+  if (_rgbOn(T)) return _rgbPanel(T);
   const r = T.two, L = r.who().filter(q => q.me || q.st === 'done' || q.st === 'left' || q.st === 'in' || q.st === 'coming'), sc = (q) => (q.st === 'done' ? q.n : q.st === 'in' ? _rgtRead(q.live).n : -1), row = (q) => { const n = q.me ? T.over.score : sc(q), d = q.me || q.st === 'done'; return `<span class="${d ? '' : 'is-at'}" style="--c:${q.colour}"><i>${esc(q.name)}</i><b>${n < 0 ? '–' : n}</b>${d ? _rgStarsHtml(rgStars(T.row, n)) : `<small>${q.st === 'left' ? 'went off' : !q.here ? 'away' : q.st === 'coming' ? 'on the way' : 'still at it'}</small>`}</span>`; };
   const done = L.filter(q => q.me || q.st === 'done').map(q => ({ q, n: q.me ? T.over.score : q.n })).sort((a, b) => b.n - a.n), busy = L.filter(q => !q.me && _rgtBusy(q)), top = done.filter(d => d.n === done[0].n); let say = '';
   if (busy.length) say = `${busy[0].name} is still at it.`; else if (done.length > 1) say = top.length > 1 ? 'Level. Nobody will believe either of you.' : top[0].q.me ? `You win by ${top[0].n - done[1].n}.` : `${top[0].q.name} wins by ${top[0].n - done[1].n}.`;
@@ -67,25 +71,25 @@ function _rgtAgain(T) {
 }
 /* ---------- how it stands, to and fro ---------- */
 /** x, y, what (1 pressed, 2 over the bench, 4 paused), the score so far (-1: not known) */
-function _rgtSay(T, now) { const r = T.two; if (!r || !r.in || !(T.state === 'play' || T.state === 'pause' || T.state === 'count') || now - (T.saidAt || 0) < 140) return; T.saidAt = now; const p = T.ptr, c = (v, a, b) => Math.round(Math.max(a, Math.min(b, v))); r.say([c(p.x, -900, 2500), c(p.y, -500, 1400), (p.down ? 1 : 0) + (p.over || p.pad ? 2 : 0) + (T.state === 'pause' ? 4 : 0), _rgtSo(T)].join(',')); }
-function _rgtRead(v) { const a = String(v || '').split(',').map(Number); return a.length >= 4 && a.every(Number.isFinite) ? { x: Math.max(-900, Math.min(2500, a[0])), y: Math.max(-500, Math.min(1400, a[1])), down: !!(a[2] & 1), over: !!(a[2] & 2), rest: !!(a[2] & 4), n: Math.max(-1, Math.min(999, Math.round(a[3]))) } : { x: 0, y: 0, down: false, over: false, rest: false, n: -1 }; }
-function _rgtLive(T, w, v) { const q = _rgtRead(v); let G = T.ghosts.get(w); if (!G) T.ghosts.set(w, G = { x: q.x, y: q.y }); Object.assign(G, { tx: q.x, ty: q.y, down: q.down, over: q.over, rest: q.rest, n: q.n, at: performance.now() }); }
+function _rgtSay(T, now) { const r = T.two; if (!r || !r.in || !(T.state === 'play' || T.state === 'pause' || T.state === 'count') || now - (T.saidAt || 0) < 140) return; T.saidAt = now; const p = T.ptr, c = (v, a, b) => Math.round(Math.max(a, Math.min(b, v))); r.say([c(p.x, -900, 2500), c(p.y, -500, 1400), (p.down ? 1 : 0) + (p.over || p.pad ? 2 : 0) + (T.state === 'pause' ? 4 : 0), _rgtSo(T)].join(',') + (T.duo ? ';' + T.grip + ';' + (T.duo.lead ? T.word : '') : '')); }
+function _rgtRead(v) { const P = String(v || '').split(';'), a = P[0].split(',').map(Number); return a.length >= 4 && a.every(Number.isFinite) ? { x: Math.max(-900, Math.min(2500, a[0])), y: Math.max(-500, Math.min(1400, a[1])), down: !!(a[2] & 1), over: !!(a[2] & 2), rest: !!(a[2] & 4), n: Math.max(-1, Math.min(999, Math.round(a[3]))), grip: P[1] || '', word: P[2] || '' } : { x: 0, y: 0, down: false, over: false, rest: false, n: -1 }; }
+function _rgtLive(T, w, v) { const q = _rgtRead(v); let G = T.ghosts.get(w); if (!G) T.ghosts.set(w, G = { x: q.x, y: q.y }); Object.assign(G, { tx: q.x, ty: q.y, down: q.down, over: q.over, rest: q.rest, n: q.n, grip: q.grip, at: performance.now() }); }
 /** What was called out to me here, called out small over there. */
-function _rgtPop(T, s) { const r = T.two, now = performance.now(); if (!r || !r.in || T.state !== 'play' || now - (T.popAt || 0) < 450) return; const q = String(s).trim().replace(/\s+/g, '_').replace(/[^A-Za-z0-9_.:;-]/g, '').slice(0, 26); if (/[A-Za-z0-9]/.test(q)) { T.popAt = now; r.tell('pop', q); } }
+function _rgtPop(T, s) { const r = T.two, now = performance.now(); if (!r || !r.in || T.duo || T.state !== 'play' || now - (T.popAt || 0) < 450) return; const q = String(s).trim().replace(/\s+/g, '_').replace(/[^A-Za-z0-9_.:;-]/g, '').slice(0, 26); if (/[A-Za-z0-9]/.test(q)) { T.popAt = now; r.tell('pop', q); } }
 /** The others' hands over my bench. */
 function _rgtDraw(T, g, dt) {
   if (!T.two || T.state !== 'play' && T.state !== 'count') return; const now = performance.now(), L = _rgtOthers(T);
-  for (const [w, q] of T.ghosts) { const o = L.find(p => p.w === w); if (!o || o.st !== 'in' || !o.here || now - q.at > 3500 || q.rest || !q.over) continue; const k = 1 - Math.exp(-dt * 11); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; const a = .62; g.save(); g.globalAlpha = a; g.fillStyle = o.colour; g.beginPath(); g.arc(q.x, q.y, q.down ? 17 : 11, 0, RGK.TAU); g.fill(); RGK.hand(g, q.x, q.y, q.down, .8); g.globalAlpha = .9; RGK.text(g, o.name, q.x + 20, q.y + 134, { size: 23, c: o.colour, edge: 'rgba(30,16,8,.85)', edgeW: 6 }); g.restore(); }
+  for (const [w, q] of T.ghosts) { const o = L.find(p => p.w === w); if (!o || o.st !== 'in' || !o.here || now - q.at > 3500 || q.rest || !q.over) continue; const k = 1 - Math.exp(-dt * 11); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; const a = T.duo ? .95 : .62; g.save(); g.globalAlpha = a; g.fillStyle = o.colour; g.beginPath(); g.arc(q.x, q.y, q.down ? 17 : 11, 0, RGK.TAU); g.fill(); RGK.hand(g, q.x, q.y, q.down, .8); g.globalAlpha = .9; RGK.text(g, o.name, q.x + 20, q.y + 134, { size: 23, c: o.colour, edge: 'rgba(30,16,8,.85)', edgeW: 6 }); g.restore(); }
 }
 /** The strip in the corner: who is how far. */
 function _rgtStrip(T) {
   if (!T.two || T.state !== 'play' && T.state !== 'pause' && T.state !== 'count') { if (T.strip) T.strip.hidden = true; return; } if (!T.strip) { T.strip = gpEl('div', 'rgs-strip'); T.strip.setAttribute('aria-hidden', 'true'); T.el.append(T.strip); } T.strip.hidden = false; const max = T.row.max || 100;
-  const L = T.two.who().filter(q => q.me || q.st !== 'no' && q.st !== 'left'), h = L.map(q => { const G = T.ghosts.get(q.w), n = q.me ? _rgtSo(T) : q.st === 'done' ? q.n : G ? G.n : -1, s = q.me ? '' : q.st === 'done' ? 'done' : !q.here ? 'away' : q.st === 'coming' ? 'on the way' : G && G.rest ? 'paused' : ''; return `<div style="--c:${q.colour};--p:${Math.max(0, Math.min(1, n / max)).toFixed(3)}"><b>${esc(q.name)}</b><i></i><em>${n < 0 ? '' : n}</em>${s ? `<small>${s}</small>` : ''}</div>`; }).join(''); if (T.stripHtml !== h) { T.stripHtml = h; T.strip.innerHTML = h; }
+  const L = T.two.who().filter(q => (T.duo ? !q.me : q.me) || !q.me && q.st !== 'no' && q.st !== 'left'), h = (T.duo ? `<div style="--c:#ffe28a;--p:${Math.max(0, Math.min(1, _rgtSo(T) / max)).toFixed(3)}"><b>Together</b><i></i><em>${Math.max(0, _rgtSo(T))}</em></div>` : '') + L.map(q => { const G = T.ghosts.get(q.w), n = q.me ? _rgtSo(T) : q.st === 'done' ? q.n : G ? G.n : -1, s = q.me ? '' : q.st === 'done' ? 'done' : !q.here ? 'away' : q.st === 'coming' ? 'on the way' : G && G.rest ? 'paused' : ''; if (T.duo) return `<div class="is-name" style="--c:${q.colour}"><b>${esc(q.name)}</b><small>${s || 'at the bench'}</small></div>`; return `<div style="--c:${q.colour};--p:${Math.max(0, Math.min(1, n / max)).toFixed(3)}"><b>${esc(q.name)}</b><i></i><em>${n < 0 ? '' : n}</em>${s ? `<small>${s}</small>` : ''}</div>`; }).join(''); if (T.stripHtml !== h) { T.stripHtml = h; T.strip.innerHTML = h; }
 }
 /** Once a picture. */
 function _rgtFrame(T, g, now, dt) {
   if (T.state === 'count') _rgtCounting(T, g); if (T.two) { _rgtSay(T, now); _rgtDraw(T, g, dt); } if (now - (T.twoAt || 0) < 220) return; T.twoAt = now; if (T.two) { _rgtStrip(T); _rgtEnd(T); }
-  if (T.state === 'card' && !T.two && T.cardKey != null) { const f = withNear(), on = f && withFind('rg', T.row.id); if (T.cardKey !== f + '|' + (on ? on.tag + on.ph : '')) _rgsStart(T); } else if (T.state === 'end' && !T.two) { const b = T.el.querySelector('[data-a="again"]'), q = b && _rgtAgain(T); if (b && b.textContent !== q.label) { b.textContent = q.label; const al = T.el.querySelector('[data-a="alone"]'); if (al) al.hidden = !q.two; } const on = !T.next && withFind('rg', T.row.id); if (on && on.others().some(_rgtBusy)) T.next = on; }
+  if (T.state === 'card' && !T.two && T.cardKey != null) { const f = withNear(), on = f && _rgtFind(T.row.id); if (T.cardKey !== f + '|' + (on ? on.tag + on.ph : '')) _rgsStart(T); } else if (T.state === 'end' && !T.two) { const b = T.el.querySelector('[data-a="again"]'), q = b && _rgtAgain(T); if (b && b.textContent !== q.label) { b.textContent = q.label; const al = T.el.querySelector('[data-a="alone"]'); if (al) al.hidden = !q.two; } const on = !T.next && _rgtFind(T.row.id); if (on && on.others().some(_rgtBusy)) T.next = on; }
 }
 /** The slots of the others who really played this round: through with it, or at it with something done. */
-function _rgtWith(T) { return T.two ? _rgtOthers(T).filter(q => q.st === 'done' || q.st === 'in' && q.here && _rgtRead(q.live).n > -1).map(q => q.w) : []; }
+function _rgtWith(T) { return T.two ? _rgtOthers(T).filter(q => q.st === 'done' || q.st === 'in' && q.here && (T.duo || _rgtRead(q.live).n > -1)).map(q => q.w) : []; }
