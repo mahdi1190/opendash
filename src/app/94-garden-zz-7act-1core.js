@@ -177,7 +177,7 @@ function _gaWaterRows(px, py) {
  *  standing or sitting on its stand point has it: one person to a place, whatever the thing or its kind. */
 const GA_TAKEN_R = 0.34;   // cells: a friend's feet this near a place's stand point are on it
 function gartActTaken(r) {
-  const row = r && GARDEN_ACTS[r.act]; if (r && r.pair) return false;   // (a thing for two is offered only where there is room)
+  const row = r && GARDEN_ACTS[r.act]; if (r && r.pair || row && row.both) return false;   // (a thing for two is offered only where there is room; `both`: a friend at it is no reason to wait, you stand beside them)
   if (!r || !r.stand || !(r.seated || r.noProp || (row && (row.hold || (row.then && GARDEN_ACTS[row.then] && GARDEN_ACTS[row.then].hold))))) return false;   // (a seat, a bank, a wall to lean on, a telescope's eyepiece; any place a move is held: a branch, behind a trunk)
   try {
     if (typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return false;

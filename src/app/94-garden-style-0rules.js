@@ -69,6 +69,9 @@ const GARDEN_HELD = Object.freeze([
   _gsHeld('hd-pennant', 'Pennant', { 'mat:timber': 1, 'mat:peg': 1 }, 'Open a path early', { open: c => c.earlyTrails >= 1, art: 'pennant', c: '#d8452a', c2: '#fbf5e6' }),
   _gsHeld('hd-sunflower', 'Giant sunflower', { c: 30 }, 'Summer only', { season: 'summer', art: 'flower', c: '#f2c432', c2: '#6a4426' }),
   _gsHeld('hd-mistletoe', 'Sprig of mistletoe', { ticket: 10 }, 'Winter only', { season: 'winter', art: 'mistle', c: '#5a8a4a', c2: '#fbf5ec' }),
+  // (4.12) won, never bought: won is the prize's id (94-garden-win-2prizes.js)
+  _gsHeld('hd-sparkler', 'The last sparkler', {}, 'Won at the strength tester', { won: 'last-sparkler', open: () => false, art: 'sparkler', c: '#ffd36a', c2: '#fff3cf' }),
+  _gsHeld('hd-cloud', 'A small private cloud', {}, 'Won at the boats, two of you', { won: 'private-cloud', open: () => false, art: 'cloud', c: '#aab2bd', c2: '#7fa9c4' }),
 ]);
 const _GS_LOOK = new Map(GARDEN_ROD_SKINS.concat(GARDEN_NET_SKINS, GARDEN_HELD).map(r => [r.id, r]));
 const _GS_PREF = Object.freeze({ rod: 'lkRod', net: 'lkNet', held: 'lkHeld' });

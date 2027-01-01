@@ -194,14 +194,12 @@ function glDoingOk(b) {
  *    lens      the lengths a round may have (seconds); `len` the usual one.  minLen / maxLen: what the wire accepts
  *    perDay    rounds a garden's host may start in a day (on the host's computer, in the day's fishing record)
  *    minPts    points that count as having played; a guest also needs a catch of its own in the round
- *    reward    coins and XP for winning (needs a second player with points) and for playing; `day` the most coins one person is given by contests in a day, counted on their own computer
  *    gap       the least seconds between two catches of one guest (a line cannot be cast, bitten, reeled and landed faster)
  *    grace     seconds after the end a catch already landed still counts, and the board is held before the winner is named
  *    waveSec   a bug round: another bug shows every this many seconds (the same ones on every screen, from the round's id), and stays `bugLife` seconds
  *    bugPts    points for a bug, by rarity */
 const GL_CT = Object.freeze({
   kinds: Object.freeze(['fish', 'bug']), lens: Object.freeze([120, 180, 300]), len: 180, minLen: 60, maxLen: 600, perDay: 4, minPts: 3,
-  reward: Object.freeze({ win: Object.freeze({ c: 20, x: 10 }), play: Object.freeze({ c: 5, x: 2 }), day: 40 }),
   gap: 2.5, grace: 3, boardGap: 1800, beat: 10, waveSec: 5, bugLife: 30, maxCatch: 50,
   bugPts: Object.freeze({ common: 2, uncommon: 4, rare: 8, epic: 14, legendary: 25 }),
 });

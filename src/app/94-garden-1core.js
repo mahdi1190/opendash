@@ -1409,7 +1409,7 @@ function gardenPriceOf(item, mArg, ucArg) {   // (ucArg: one gardenUnlockCtx for
     const now = typeof gardenPacePrice === 'function' ? gardenPacePrice('seed', id, base) : base;
     return { price: deal === p.id ? Math.max(1, Math.round(now / 2)) : now, why, deal: deal === p.id };
   }
-  if (kind === 'decor') { const d = gardenDecor(id); if (!d) return { price: null, why: 'Unknown' }; if (d.craft) return { price: null, why: 'Made at the crafting bench' }; if (d.unlock && d.unlock.set) return { price: null, why: 'Comes with a full set in the museum' }; return { price: typeof gardenPacePrice === 'function' ? gardenPacePrice('decor', id, d.price) : d.price, why: gardenLockOf(d, uc) }; }
+  if (kind === 'decor') { const d = gardenDecor(id); if (!d) return { price: null, why: 'Unknown' }; if (d.craft) return { price: null, why: 'Made at the crafting bench' }; if (d.unlock && d.unlock.set) return { price: null, why: 'Comes with a full set in the museum' }; if (d.unlock && d.unlock.won) return { price: null, why: 'Won at a game' }; return { price: typeof gardenPacePrice === 'function' ? gardenPacePrice('decor', id, d.price) : d.price, why: gardenLockOf(d, uc) }; }
   const t = gardenTool(id); if (!t) return { price: null, why: 'Unknown' };
   // (what the shop never shows is not sold anywhere, the assistant's shop too: compost is made in the bin, and watering is free now)
   if (t.noShop) return { price: null, why: 'Made in the compost bin, never sold' };

@@ -1,0 +1,9 @@
+/* The one line that asks a friend along (src/app/94-garden-live-9with.js): over everything, in nobody's way, gone by itself. */
+.wt-line { position: fixed; z-index: 2147482000; top: max(64px, calc(env(safe-area-inset-top, 0px) + 12px)); left: 50%; transform: translate(-50%, -14px); display: flex; align-items: center; gap: 8px; max-width: min(620px, calc(100vw - 24px)); box-sizing: border-box; padding: 8px 8px 8px 16px; border-radius: 14px; background: rgba(38, 28, 20, .94); color: #fff4dc; font: 600 15px/1.3 system-ui, sans-serif; box-shadow: 0 8px 28px rgba(0, 0, 0, .38), inset 0 0 0 1px rgba(255, 226, 170, .22); opacity: 0; transition: opacity .2s, transform .2s; }
+.wt-line.is-on { opacity: 1; transform: translate(-50%, 0); }
+.wt-line span { flex: 1; min-width: 0; margin-right: 4px; }
+.wt-line button { flex: none; font: inherit; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 0; cursor: pointer; }
+.wt-yes { background: #f0a13c; color: #2a1806; } .wt-no { background: rgba(255, 244, 220, .14); color: inherit; }
+.wt-line button:hover { filter: brightness(1.1); } .wt-line button:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+@media (max-width: 520px) { .wt-line { flex-wrap: wrap; } .wt-line span { flex-basis: 100%; } .wt-line button { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .wt-line { transition: none; } }
