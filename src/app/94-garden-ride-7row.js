@@ -1,6 +1,6 @@
 /* ============================================================
    BOATS YOU ROW: a tied-up rowing boat, a swan, a pedalo. A floor that lies on the water (94-garden-ride-4floor.js): step or jump in, you sit down to the
-   oars, and the keys you walk with row her, wherever the water is deep enough. Two of you always: both pull, and she goes faster for it. You are asked nothing
+   oars, and the keys you walk with row her the way they point, wherever the water is deep enough (a click on the water does too: there she goes). Two of you always: both pull, and she goes faster for it. You are asked nothing
    and held by nothing: a jump, a click on the bank or the button and you are out. Where she comes to lie by a bank a plank is laid; she stays where she was left,
    and is back at her post when nobody has wanted her for some minutes.
    One page says where she is (whoever has the lowest seat, _rideBoss), a few times a second while she goes: 'rw.<id>', v: where, which way, how fast and when.
@@ -8,7 +8,12 @@
      gardenRideRow({ id, kind, name, home: { x, z, yaw }, seats, n, floor, deep(x, z), low, half, long, pace })   -> the ride
      gardenRowed(kind)     a kind of the map's things that is such a boat (it is not "used" any more: you get in)
    ============================================================ */
-const ROWB = Object.freeze({ turn: 1.25, back: .45, both: 1.35, idle: 1.1, home: 200, away: 24, say: .3, sit: .35, out: .75 });
+const ROWB = Object.freeze({ turn: 1.25, back: .45, both: 1.35, idle: 1.1, home: 200, away: 24, say: .3, sit: .35, out: .35, beat: .12 });
+/** What the oars do so that she goes the way (dx, dz): bow round to it and off; what lies behind her she backs towards while she turns; held up, she backs off a little and tries again. */
+function _rwSteer(O, g, dx, dz, dt, T) {
+  const d0 = Math.atan2(dx, dz) - g.yaw, d = Math.atan2(Math.sin(d0), Math.cos(d0)), a = Math.abs(d), e = d - g.w * .3; if (a > 2) O.bk = 1; else if (a < 1.2) O.bk = 0; O.rev = Math.max(0, (O.rev || 0) - dt); O.blk = g.hitT > T - .25 && Math.abs(g.v) < .2 ? (O.blk || 0) + dt : 0; if (O.blk > .5 && !O.rev) { O.blk = 0; O.rev = 1; O.rv = O.bk || a >= 1.2 && g.v < 0 ? 1 : -1; }
+  return [Math.abs(e) < .14 ? 0 : Math.sign(e), O.rev ? O.rv : O.bk ? -1 : a < 1.2 ? 1 : 0];
+}
 /** Are you in one, sat down or on your feet? The boat, or null. */
 const gardenRowing = () => { const O = typeof _ride !== 'undefined' && (_ride.on || gardenFloorOn()); return O && O.R.rows && !O.leave ? O.R : null; };
 const _rowed = new Set(['rowing-boat', 'swan-boat', 'pedalo']), gardenRowed = (k) => _rowed.has(k);
@@ -20,36 +25,48 @@ function gardenRideRow(o) {
   let g = rest(), to = null;
   const say = () => { const T = gardenRideClock(), y = Math.round((g.yaw % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) * 100); R.raw = [g.x * 50, g.z * 50, y, (g.v + 5) * 50, (g.w + 5) * 50, T * 20].map(n => _ride36(n)).join('-'); g.t = T; g.home = 0; g.sayT = ROWB.say; g.said = Math.abs(g.v) + Math.abs(g.w) < .05 ? 1 : 0; coSet(key, 1, { v: R.raw, ttl: 3600 }); };
   /** Is the water deep and open under her there? How many of her corners it is not. */
-  const dry = (x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw), L = o.long, B = o.half; let n = 0; for (const [a, b] of [[L, 0], [-L, 0], [L * .55, B], [L * .55, -B], [-L * .6, B], [-L * .6, -B]]) if (!o.deep(x + s * a + c * b, z + c * a - s * b)) n++; for (const Q of _ride.rides.values()) if (Q.rows && Q !== R) { const q = Q.rows(), d = Math.hypot(q.x - x, q.z - z); if (d < L + Q.long * .6 && d < Math.hypot(q.x - g.x, q.z - g.z)) n += 2; } return n; };
+  const dry = (x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw), L = o.long, B = o.half; let n = 0; for (const [a, b] of [[L, 0], [-L, 0], [L * .55, B], [L * .55, -B], [-L * .6, B], [-L * .6, -B]]) if (!o.deep(x + s * a + c * b, z + c * a - s * b)) n++; for (const Q of _ride.rides.values()) if (Q.rows && Q !== R) { const q = Q.rows(); if (Math.abs(q.x - x) + Math.abs(q.z - z) < 4) n += touch(x, z, yaw, q, Q); } return n; };
+  /** How much of her lies in another boat: three rounds along each. */
+  const touch = (x, z, yaw, q, Q) => { const s = Math.sin(yaw), c = Math.cos(yaw), u = Math.sin(q.yaw), v = Math.cos(q.yaw), a = o.long - o.half, b = Q.long - Q.half, r = (o.half + Q.half) * .96; let n = 0; for (const i of [-a, 0, a]) for (const j of [-b, 0, b]) n += Math.max(0, r - Math.hypot(x + s * i - q.x - u * j, z + c * i - q.z - v * j)) * 4; return n; };
   /** One beat of her: what the strokes do, and what stops her. */
   const row = (q, st, pd, n, h) => {
     const most = o.pace * (n > 1 ? ROWB.both : 1) * (pd < 0 ? ROWB.back : 1); q.v += (pd * most - q.v) * (1 - Math.exp(-h * (pd ? 1.5 : ROWB.idle))); q.w += (st * ROWB.turn * (.55 + .45 * Math.min(1, Math.abs(q.v))) - q.w) * (1 - Math.exp(-h * 3)); q.hit = 0;
     const was = dry(q.x, q.z, q.yaw), y = turned(q.yaw + q.w * h); if (dry(q.x, q.z, y) <= was) q.yaw = y; else { q.w *= -.2; q.hit = .1; }
-    const x = q.x + Math.sin(q.yaw) * q.v * h, z = q.z + Math.cos(q.yaw) * q.v * h; if (dry(x, z, q.yaw) <= dry(q.x, q.z, q.yaw)) { q.x = x; q.z = z; } else { q.hit = Math.abs(q.v); q.v *= -.18; }
+    const x = q.x + Math.sin(q.yaw) * q.v * h, z = q.z + Math.cos(q.yaw) * q.v * h; const at = dry(q.x, q.z, q.yaw); if (dry(x, z, q.yaw) <= at) { q.x = x; q.z = z; } else { /* held up: along what holds her, if there is a way, else she bumps back a little */ const d = Math.sign(q.v) * h * Math.max(.5, Math.abs(q.v) * .6); let ok = 0; if (pd) for (const a of [.6, -.6, 1.2, -1.2, 1.57, -1.57]) { const X = q.x + Math.sin(q.yaw + a) * d, Z = q.z + Math.cos(q.yaw + a) * d; if (dry(X, Z, q.yaw) <= at) { q.x = X; q.z = Z; q.v *= 1 - h * 2; ok = 1; break; } } if (!ok) { q.hit = Math.abs(q.v) + .03; q.v *= -.18; } }
   };
   /** The nearest place to step out on to, near enough for a plank: looked for when she has come to lie somewhere else. */
-  const bank = () => { const b = R.bk; if (b && Math.hypot(b.gx - g.x, b.gz - g.z) < .25) return b; const p = o.bank(g.x, g.z), q = R.stops[0]; R.bk = { gx: g.x, gz: g.z, ok: !!p && Math.hypot(p.x - g.x, p.z - g.z) < 2.9 }; q.x = p ? p.x : g.x; q.z = p ? p.z : g.z; return R.bk; };
+  const bank = () => { const b = R.bk; if (b && Math.hypot(b.gx - g.x, b.gz - g.z) < .05 && Math.abs(turned(b.yaw - g.yaw)) < .03) return b; const p = o.bank(g.x, g.z, g.yaw), q = R.stops[0]; R.bk = { gx: g.x, gz: g.z, yaw: g.yaw, ok: !!p && Math.hypot(p.x - g.x, p.z - g.z) < 3.8, plank: !!p && !!p.plank }; q.x = p ? p.x : g.x; q.z = p ? p.z : g.z; return R.bk; };
   const still = () => Math.abs(g.v) < .12 && Math.abs(g.w) < .2;
   const R = {
-    id: 'rw-' + o.id, kind: o.kind, name: o.name, Name: o.name[0].toUpperCase() + o.name.slice(1), icon: 'ship', cars: 1, parts: [{ seats: o.seats, n: o.n, hx: o.half, hz: o.long }], stops: [{ id: 'by', name: 'The bank', x: H.x, z: H.z }], reach: 1.8, wait: 0, step: .5, solid: 1, floor: [o.floor], sit: o.sit || 'Take the oars', long: o.long, pad: {}, bumps: [], pull: 0, turn: 0,
+    id: 'rw-' + o.id, kind: o.kind, name: o.name, Name: o.name[0].toUpperCase() + o.name.slice(1), icon: 'ship', cars: 1, parts: [{ seats: o.seats, n: o.n, hx: o.half, hz: o.long }], stops: [{ id: 'by', name: 'The bank', x: H.x, z: H.z }], reach: 1.8, wait: 0, step: .5, solid: 1, floor: [o.floor], sit: o.sit || 'Take the oars', long: o.long, half: o.half, pad: {}, bumps: [], pull: 0, turn: 0,
     rows: () => g,
+    /** A place on the water clicked, or one ashore (then: what you do once you are out): there she goes. */
+    aim(x, z, then) { const O = _ride.on; if (!O || O.R !== R) return false; if (then && still() && bank().ok && Math.hypot(R.stops[0].x - x, R.stops[0].z - z) < 6 && R.ashore(then)) return true; O.aim = { x, z, then: then || null, t: gardenRideClock(), gx: g.x, gz: g.z }; return true; },
     /** Out on to the bank she lies by, and on from there. False when there is none near. */
-    ashore(then) { const q = R.stops[0]; if (!still() || !bank().ok || !_gwFree(q.x, q.z / RIDE_ZS)) return false; gardenRideOff({ to: { x: q.x, y: q.z / RIDE_ZS } }); if (then) setTimeout(then, 700); return true; },
+    ashore(then) { const q = R.stops[0]; if (Math.abs(g.v) > .6 || !bank().ok || !_gwFree(q.x, q.z / RIDE_ZS)) return false; gardenRideOff({ to: { x: q.x, y: q.z / RIDE_ZS } }); if (then) setTimeout(then, 700); return true; },
     place(c, p, T, q) { q = q || {}; const k = typeof gardenMotionOn === 'function' && !gardenMotionOn() ? 0 : 1; q.x = g.x; q.z = g.z; q.yaw = g.yaw; q.y = o.level(g.x, g.z) + Math.sin(T * 1.1 + H.x) * .014 * k; q.pitch = (Math.sin(T * .9 + H.z) * .012 + g.v * .012) * k; q.roll = (Math.sin(T * 1.3 + H.x) * .018 - g.w * .03) * k; return q; },
-    state(c, T, q) { const m = still() && bank().ok; q.dir = 1; q.next = 0; q.v = g.v; q.s = 0; q.togo = 0; q.stop = m ? 0 : -1; q.left = m ? 1e6 : 0; q.stood = m ? Math.max(0, T - (R.since || 0)) : 0; return q; },
+    state(c, T, q) { const m = still() && bank().plank; q.dir = 1; q.next = 0; q.v = g.v; q.s = 0; q.togo = 0; q.stop = m ? 0 : -1; q.left = m ? 1e6 : 0; q.stood = m ? Math.max(0, T - (R.since || 0)) : 0; return q; },
     due: () => (still() ? 0 : 60),
     own: {
       /** The keys you walk with are the oars'. */
       steers: () => true,
       on(O) { O.st = O.pd = 0; }, off() { },
-      frame(O, dt) { const fish = typeof _gwFishBusy === 'function' && _gwFishBusy() /* (with a line out the keys are the rod's; the other one may row) */, st = fish ? 0 : _rideKey('left') - _rideKey('right'), pd = fish ? 0 : _rideKey('up') - _rideKey('down'); if (st !== O.st || pd !== O.pd) { O.st = st; O.pd = pd; _rideSay(); } /* (rowed up against a bank and still pulling: out you step) */ O.ash = pd && Math.abs(g.v) < .5 && g.hitT > gardenRideClock() - .5 && bank().ok ? (O.ash || 0) + dt : 0; if (O.ash > ROWB.out) { O.ash = 0; const q = R.stops[0]; if (Math.hypot(q.x - g.x, q.z - g.z) < o.long + 1.3 && _gwFree(q.x, q.z / RIDE_ZS)) gardenRideOff({ to: { x: q.x, y: q.z / RIDE_ZS } }); } },
+      frame(O, dt) {
+        const fish = typeof _gwFishBusy === 'function' && _gwFishBusy() /* (with a line out the keys are the rod's; the other one may row) */, T = gardenRideClock(), kv = fish ? null : gardenKeyVec(), q = R.stops[0]; let st = 0, pd = 0, dx = 0, dz = 0; if (kv || fish || _ride.keys.size) O.aim = null; const A = O.aim;
+        if (kv) { dx = kv[0]; dz = kv[1]; } else if (A) { const ax = A.x - g.x, az = A.z - g.z, l = Math.hypot(ax, az), moved = Math.hypot(g.x - A.gx, g.z - A.gz) > .35; if (moved) { A.gx = g.x; A.gz = g.z; A.t = T; } if (l < .7 || T - A.t > 3.2 || A.then && l < o.long + 2.2 && still() && T - A.t > .8) { O.aim = null; if (A.then) R.ashore(A.then); } else { dx = ax / l; dz = az / l; } }
+        const bx = q.x - g.x, bz = q.z - g.z, bl = Math.hypot(bx, bz) || 1, out = kv && Math.abs(g.v) < .5 && bank().ok && (bx * dx + bz * dz) / bl > .72;
+        if (out) O.bk = O.rev = O.blk = 0; else if (dx || dz) { [st, pd] = _rwSteer(O, g, dx, dz, dt, T); } else if (!fish) { st = _rideKey('left') - _rideKey('right'); pd = _rideKey('up') - _rideKey('down'); O.bk = O.rev = O.blk = 0; }
+        if ((st !== O.st || pd !== O.pd) && (!st && !pd || !(T - O.beatT < ROWB.beat))) { O.st = st; O.pd = pd; O.beatT = T; _rideSay(); }
+        // (you press towards the bank she lies by: out you step)
+        O.ash = out ? (O.ash || 0) + dt : 0; if (O.ash > ROWB.out) { O.ash = 0; R.ashore(); }
+      },
       wire: (O) => `${(O.st || 0) + 1}${(O.pd || 0) + 1}`,
       hear(d) { R.pad[d.seat] = [Math.max(-1, Math.min(1, (+d.more[0] || 0) - 1)), Math.max(-1, Math.min(1, (+d.more[1] || 0) - 1))]; },
       tick(dt) {
         const T = gardenRideClock(), all = _rideAboard(R), boss = _rideBoss(all), r = coGet(key);
         if (r && r.v !== R.raw) { const q = _rwN(r.v), old = q ? T - q.t : 0; R.raw = r.v; if (q && old > -5 && old < 3600 && !(boss && R.mine)) { const a = Math.max(0, Math.min(1.5, old)); q.x += Math.sin(q.yaw) * q.v * a; q.z += Math.cos(q.yaw) * q.v * a; if (!(old > ROWB.home && !all.length)) { to = q; g.home = 0; g.t = q.t; if (Math.hypot(q.x - g.x, q.z - g.z) > 4 || !R.seen) { Object.assign(g, q); to = null; } } } } R.seen = 1;
         // you have stepped in: you sit down to the oars. (Got up again by yourself, you stand in her as long as you like.)
-        const O = _ride.on && _ride.on.R === R ? _ride.on : null, F = gardenFloorOn() && gardenFloorOn().R === R ? gardenFloorOn() : null; if (O) R.sat = 1; else if (!F) { R.sat = 0; R.stand = 0; } else if (!R.sat) { R.stand = _gw.keys.size || _gw.path.length || F.over || _lp.r ? 0 : (R.stand || 0) + dt; if (R.stand > ROWB.sit) { const q = gardenFloorSeat(), k = q ? q.seat : _rideFree(R, 0, 0, _gw.px, _gw.py * RIDE_ZS); R.sat = 1; if (k >= 0) gardenRideOn(R, 0, 0, k); } }
+        const O = _ride.on && _ride.on.R === R ? _ride.on : null, F = gardenFloorOn() && gardenFloorOn().R === R ? gardenFloorOn() : null; if (O) R.sat = 1; else if (!F) { R.sat = 0; R.stand = 0; } else if (!R.sat) { R.stand = _gw.keys.size || _gw.path.length || F.over || _lp.r ? 0 : (R.stand || 0) + dt; if (R.stand > ROWB.sit) { const q = gardenFloorSeat(), k = !gardenRideWho(R, 0).has(0) ? 0 : q ? q.seat : _rideFree(R, 0, 0, _gw.px, _gw.py * RIDE_ZS); R.sat = 1; if (k >= 0) gardenRideOn(R, 0, 0, k); } }
         if (R.mine && !boss && all.length) R.mine = 0; if (boss) { if (!R.mine) { R.mine = 1; to = null; } } else if (!all.length && !R.mine && !to && still()) { /* nobody: after some minutes, with nobody near, at her post again */ if (!g.home && T - g.t > ROWB.home && !(R.lookT > T)) { R.lookT = T + 2; let near = Math.hypot(_gw.px - g.x, _gw.py * RIDE_ZS - g.z) < ROWB.away; if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.away && Math.hypot(A.x - g.x, A.y * RIDE_ZS - g.z) < ROWB.away) near = true; if (!near) { g = rest(g.t); R.bk = null; } } return; }
         let st = 0, pd = 0, n = 0; for (const q of all) { if (q.seat >= 99) continue; const b = q.me ? [_ride.on.st || 0, _ride.on.pd || 0] : R.pad[q.seat] || [0, 0]; if (b[1]) n++; st += b[0]; pd += b[1]; } st = Math.max(-1, Math.min(1, st)); pd = Math.max(-1, Math.min(1, pd)); R.pull = pd; R.turn = st; const was = still();
         for (let left = Math.min(dt, .2); left > 0; left -= .034) { const h = Math.min(.034, left); row(g, st, pd, n, h); if (g.hit > .02) g.hitT = T; if (g.hit > .5 && T - (R.hitAt || 0) > .6) { R.hitAt = T; R.bumps.push(Math.min(1, g.hit / 2)); } if (to) row(to, st, pd, n, h); }
@@ -57,7 +74,7 @@ function gardenRideRow(o) {
         if (!st && !pd && still()) { g.v *= Math.exp(-dt * 4); g.w *= Math.exp(-dt * 4); } if (still() && !was) R.since = T;
         if (R.mine) { const moves = !still() || st || pd; if (moves && (g.sayT = (g.sayT || 0) - dt) <= 0 || !moves && !g.said && !g.home) say(); if (!all.length && still() && g.said) R.mine = 0; }   // (whoever spoke for her last says where she comes to rest)
       },
-      hud(O) { const sat = _ride.on === O; return { a: R.Name, b: sat ? (R.stops[0] && still() && bank().ok ? 'Row, or step ashore' : 'Row with the keys you walk with') : 'Sit down to the oars', off: sat ? 'Get up' : '', keys: sat ? [['left', 'Left', 'Turn left'], ['up', 'Row', 'Row forward'], ['down', 'Back', 'Row back'], ['right', 'Right', 'Turn right']] : null }; },
+      hud(O) { const sat = _ride.on === O; return { a: R.Name, b: sat ? (R.stops[0] && still() && bank().ok ? 'Row, or step ashore' : 'Row with the keys you walk with, or click where to') : 'Sit down to the oars', off: sat ? 'Get up' : '', keys: sat ? [['left', 'Left', 'Turn left'], ['up', 'Row', 'Row forward'], ['down', 'Back', 'Row back'], ['right', 'Right', 'Turn right']] : null }; },
     },
   }; return gardenRideAdd(R);
 }

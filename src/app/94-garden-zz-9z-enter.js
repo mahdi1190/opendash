@@ -90,13 +90,15 @@ function _gneBoard(R) {
 }
 /** For how long one of its cars still stands at a stop. */
 function _gneStands(R, i) { const S = {}; let b = 0; for (let c = 0; c < R.cars; c++) { const s = R.state(c, _rideT(R, c), S); if (s.stop === i) b = Math.max(b, s.left); } return b; }
+/** Does a friend stand or sit on it? (Then you need not look at it: it is offered from a few steps off.) */
+const _gneMate = (R) => { if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.away && (A.flo && A.flo.R === R || A.rd && A.rd.id === R.id)) return true; return false; };
 const _gneIn = (R) => (/balloon|cable|rowboat/.test(R.kind) ? 'Get in ' : 'Get on ') + R.name;
 /** One line for every ride you walk aboard whose stop, or whose side, you are at (off: or that you face from a few steps away). */
 function _gneRides(off) {
   const out = []; if (_ride.on || gardenFloorOn() || !_ride.rides.size || _gw.px >= GARDEN_ROOM_X) return out; const x = _gw.px, z = _gw.py * RIDE_ZS, L = _rideLayer();
   for (const R of _ride.rides.values()) {
     if (!R.floor || (R.layer || 0) !== L || R.fair || R.open || gardenRests(R)) continue; const shut = !!R.shut && R.shut(_rideT(R, 0)); let i = R.stops.findIndex(q => Math.hypot(q.x - x, q.z - z) < (R.wait || 2.6)); const by = _fl.near.some(n => n.R === R), way = i < 0 && !by && off && R.stops.some(q => Math.hypot(q.x - x, q.z - z) < GNE.far + 1.5); if (i < 0 && (shut || !by && !way)) continue;
-    const row = (o) => out.push(Object.assign({ src: 'rdw:' + R.id, act: 'way', kind: R.kind, name: '', x: _gw.px, y: _gw.py - .4, ride: 1 }, o)), g = shut ? null : _gneGate(R); if (way) { if (!g) continue; const t = _gneTo({ x: g.out[0], y: g.out[1] }); if (t.d > GNE.far || t.f < GNE.face) continue; }
+    const row = (o) => out.push(Object.assign({ src: 'rdw:' + R.id, act: 'way', kind: R.kind, name: '', x: _gw.px, y: _gw.py - .4, ride: 1 }, o)), g = shut ? null : _gneGate(R); if (way) { if (!g) continue; const t = _gneTo({ x: g.out[0], y: g.out[1] }); if (t.d > GNE.far || t.f < GNE.face && !_gneMate(R)) continue; }
     if (g && g.left > g.d / GNE.walk + 1.2 && g.d < 9) { row({ key: 'rdg:' + R.id, first: 1, words: _gneIn(R) + (g.left > 1e5 ? '. ' + (GNE_GO[R.kind] || 'It waits for you') : ', it leaves ' + (g.left < 12 ? 'any moment now' : g.left < 95 ? `in ${Math.floor(g.left / 10) * 10} seconds` : _rideSoon(g.left))), run: () => _gneBoard(R) }); continue; }
     if (i < 0) continue; const N = _rideNext(R, i); row({ key: 'rdw:' + R.id, note: true, words: shut ? R.Name + (R.frozen && R.frozen() ? ' is frozen in. It goes again when the ice melts' : R.kind === 'balloon' ? ' is up. It comes down ' + _rideSoon(Math.max(2, N.d)) : ' is out. It comes back soon') : N.d < 1.5 ? N.name + ((b) => (b > 3 ? ' is here. Walk aboard' : b > 0 ? ' is just leaving' : ' is just coming. Wait here'))(_gneStands(R, i)) : N.name + (N.d < 9 ? ' is just coming' : ' comes ' + _rideSoon(N.d)) + '. Wait here', run: () => { gardenRideTimes(R, i); return true; } });
   }
@@ -110,9 +112,9 @@ if (typeof gartActNearby === 'function') {
     const L = near0(); if (!GARDEN_MAP6 || typeof _gw === 'undefined' || !_gw.on || _gw.boat || _ride.on) return L;
     if (gardenFloorOn()) { _gne.say = ''; return L.filter(r => !_gneSpare(r) && r.kind !== 'room' && !r.open && r.src !== 'water'); }   // (on board: no trees, holes or doors going by; over the side you go with a jump)
     _gne.say = ''; if (!gardenAfoot()) return L;
-    const under = L.find(r => !_gtoMove(r) && !r.note), u = under && _gneSpare(under) && _gneTo(under), off = u && !(u.d < 1.2 && u.f > .8), rides = _gneRides(off), told = rides.some(r => r.note), have = new Set(rides.map(r => r.src)), first = [], spare = []; for (const r of L) if (!have.has(r.src)) (_gneSpare(r) || told && r.src === 'water' ? spare : first).push(r);
+    const under = L.find(r => !_gtoMove(r) && !r.note), u = under && _gneSpare(under) && _gneTo(under), off = !under || u && !(u.d < 1.2 && u.f > .8), rides = _gneRides(off), told = rides.some(r => r.note), have = new Set(rides.map(r => r.src)), first = [], spare = []; for (const r of L) if (!have.has(r.src)) (_gneSpare(r) || told && r.src === 'water' ? spare : first).push(r);
     const go = rides.filter(r => !r.note), say = rides.filter(r => r.note); _gne.say = say.length && !go.length ? say[0].words : ''; const real = first.filter(r => !_gtoMove(r) && !r.note);
-    const door = off && !go.length && !real.length ? _gneDoor() : null;
+    const door = under && off && !go.length && !real.length ? _gneDoor() : null;
     // (a door you stand at, a person before you: those are nearer than a car some steps off)
     const close = go.length && real[0] && _gneTo(real[0]).d < 1.1 && _gneTo(real[0]).f > .5 && _gneGateFar(go[0]) ? 1 : 0;
     return (close ? [real[0]] : []).concat(go, close ? first.filter(r => r !== real[0]) : first, door ? [door] : [], say, spare);

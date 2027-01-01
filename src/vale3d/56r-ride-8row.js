@@ -18,6 +18,19 @@ const OLD = {}; for (const k of ['rowing-boat', 'swan-boat']) { const f = V.PART
 const shape = (k, v) => (OLD[k] ? OLD[k]({ rowed: 1 })[0].mesh : V.mesh(V.make(k, { v, id: k + v })));
 const oar = (k) => { k.tube([[.34, 0, 0], [-.95, 0, 0]], .015, '#b9854a', { seg: 6 }); k.tube([[.34, 0, 0], [.2, 0, 0]], .02, '#8a5a30', { seg: 6 }); k.slab([[-.9, -.02], [-1.0, -.06], [-1.28, -.065], [-1.3, 0], [-1.28, .065], [-1.0, .06], [-.9, .02]], .012, '#b8503c', { bevel: .004, rx: HP }); };
 const blade = (k) => { k.tube([[0, 0, 0], [0, -.8, 0]], .016, '#b9854a', { seg: 6 }); k.tube([[-.05, 0, 0], [.05, 0, 0]], .017, '#8a5a30', { seg: 6 }); k.slab([[-.02, -.74], [.02, -.74], [.075, -.88], [.08, -1.04], [.04, -1.12], [-.04, -1.12], [-.08, -1.04], [-.075, -.88]], .013, '#c9a04e', { bevel: .004 }); };
+/** The plank from her to the nearest dry place, off either side or either end, wherever the bank is: find(g) -> { out: [x, z] } or null; rect(q, g), draw(m, q, g) as RK.gang has them. */
+function gangway(M, dry) {
+  const F = M.rects[0], y0 = F[4], C = { x: 1e9 }, L = [0, 0, 0, 0, 0, null], ONE = [L], W = [[1, 0, [0, .32, -.32], 0], [-1, 0, [0, .32, -.32], 0], [0, -1, [0], .15], [0, 1, [0], .9]] /* (over the bow only where nothing else is near) */, by = (q) => (q.stop < 0 ? 0 : sstep(.4, 1.6, q.stood));
+  const find = (g) => {
+    if (Math.hypot(C.x - g.x, C.z - g.z) < .05 && Math.abs(Math.sin((C.yaw - g.yaw) / 2)) < .015 && (C.b || Math.abs(V.t - C.t) < 1)) return C.b; C.x = g.x; C.z = g.z; C.yaw = g.yaw; C.t = V.t; C.b = null; const c = Math.cos(g.yaw), n = Math.sin(g.yaw), lie = V.waterY(g.x, g.z / ZS) + M.y + y0; let bd = 9;
+    for (const [a, b, off, more] of W) for (const o of off) for (let d = (a ? M.half : M.long) + .1, e = d + 2.6, s = d; d < e; d += .1) { const X = a * d + (a ? 0 : o), Z = b * d + (a ? o : 0), h = dry(g.x + c * X + n * Z, g.z - n * X + c * Z); if (h == null || Math.abs(h - lie) > 1.4) continue; const w = d - s + more + Math.abs(o) * .2; if (w < bd) { bd = w; const q = d + .2, x = a ? a * q : o, z = a ? o : b * q; C.b = { a, b, o, X: q, h, out: [g.x + c * x + n * z, g.z - n * x + c * z] }; } break; }
+    return C.b;
+  };
+  return { find,
+    rect(q, g) { if (by(q) < .93) return null; const b = find(g); if (!b) return null; const y = b.h + .03 - g.y, k = b.a ? 0 : 2, j = b.a ? 2 : 0, up = (b.a || b.b) > 0, e = F[k + (up ? 1 : 0)]; L[j] = b.o - .19; L[j + 1] = b.o + .19; L[k] = up ? e - .03 : -b.X; L[k + 1] = up ? b.X : e + .03; L[4] = up ? y0 : y; L[5] = { up: [k ? 1 : 0, up ? y : y0], gate: [b.a, b.b] }; return ONE; },
+    draw(m, q, g) { const u = by(q), b = u > .02 ? find(g) : null; m.visible = !!b; if (!b) return; const c = Math.cos(g.yaw), n = Math.sin(g.yaw), s = (b.a ? M.half : M.long) - .1, x = b.a ? b.a * s : b.o, z = b.a ? b.o : b.b * s, y = g.y + y0 + .02, y1 = b.h + .02, l = b.X - s; m.position.set(g.x + c * x + n * z, y, g.z - n * x + c * z); m.rotation.set(-Math.atan2(y1 - y, l), Math.atan2(b.a * c + b.b * n, b.b * c - b.a * n), 0, 'YXZ'); m.scale.set(.72, 1, Math.max(.05, Math.hypot(l, y1 - y) * u)); },
+  };
+}
 let of = null;
 function lay() {
   const T = typeof gardenIslandData === 'function' ? (gardenIslandData() || {}).things : null; if (!T || !T.rows || T === of) return; of = T; for (const l of ALL) { gardenRideDrop(l.R.id); for (const m of [l.m, l.pl, l.oars, l.pad]) if (m) m.removeFromParent(); } ALL.length = 0;
@@ -26,8 +39,8 @@ function lay() {
     /* deep enough, no boards or ice there, and room overhead for somebody sitting */
     const deep = (a, b) => { const y = b / ZS, w = RK.wet(a, y); if (w == null || w - V.height(a, y) < .12 || V.iceAt && V.iceAt(a, y)) return false; const s = V.stand(a, y, 0); return !(s > w + .04 && s < w + M.low); };
     const key = 'rw9' + id; V.SEATS[key] = { n: M.seats.length, at: (j, t, o) => { const s = M.seats[j], a = l.R; Object.assign(o, { rx: 0, rz: 0, ry: 0 }, s); o.pose = a && (a.pull || a.turn) ? s.go : s.idle; return o; }, off: [1, 0] };
-    const bank = (a, b) => { let p = null, bd = 9; for (let i = 0; i < 32; i++) { const q = i * PI / 16; for (let d = M.half + .2; d < 2.9; d += .2) { const u = a + Math.sin(q) * d, v = b + Math.cos(q) * d; if (d >= bd) break; const h = V.stand(u, v / ZS, 0), w = RK.wet(u, v / ZS); if ((w == null || h > w + .04) && Math.abs(h - lv(a, b)) < 1.3 && RK.foot(u, v / ZS)) { bd = d; p = { x: u, z: v }; break; } } } return p; };
-    const gang = RK.gang({ x: M.half + .04, y: M.rects[0][4], z: 0, stop: () => l.R.stops[0], dry: (a, b) => { const h = V.stand(a, b / ZS, 0), w = RK.wet(a, b / ZS); return (w == null || h > w + .04) && RK.foot(a, b / ZS) ? h : null; } });
+    const bank = (a, b, yaw) => { const k = gang.find({ x: a, z: b, yaw }); if (k) return { x: k.out[0], z: k.out[1], plank: 1 }; let p = null, bd = 9; for (let i = 0; i < 32; i++) { const q = i * PI / 16; for (let d = M.half + .2; d < 2.9; d += .2) { const u = a + Math.sin(q) * d, v = b + Math.cos(q) * d; if (d >= bd) break; const h = V.stand(u, v / ZS, 0), w = RK.wet(u, v / ZS); if ((w == null || h > w + .04) && Math.abs(h - lv(a, b)) < 1.3 && RK.foot(u, v / ZS)) { bd = d; p = { x: u, z: v }; break; } } } return p; };
+    const gang = gangway(M, (a, b) => { const h = V.stand(a, b / ZS, 0), w = RK.wet(a, b / ZS); return (w == null || h > w + .04) && RK.foot(a, b / ZS) ? h : null; });
     const l = { kind, M, gang, v: r[8] || 0 }; l.R = gardenRideRow({ id, kind: 'rowboat', name: M.name, home: { x, z, yaw: (r[3] || 0) * -PI / 180 }, seats: key, n: M.seats.length, half: M.half, long: M.long, pace: M.pace, sit: M.sit, deep, bank, level: (a, b) => lv(a, b) + M.y,
       floor: { rects: M.rects, hull: [M.half + .02, M.long + .05], side: (q) => M.half + .02 - Math.max(0, Math.abs(q) - M.long * .6) * (kind === 'pedalo' ? .2 : .75), top: .42, extra: (R, c, t, g) => gang.rect(R.state(c, t, _n), g) } }); l.R.look = kind; ALL.push(l);
   });
