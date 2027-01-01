@@ -79,9 +79,16 @@ function _rstFacing() { const [x, z] = _gpxYaw(); return Math.atan2(x, z); }
 function gardenRestHere(fresh) {
   const V = _rstV(); if (!V || !_gpxWalking()) return null; const now = performance.now(), px = _gw.px, pz = _gw.py * .8, aim = _rstAim(px, pz), k = px.toFixed(1) + '|' + pz.toFixed(1) + '|' + (_rstFacing() * 4).toFixed(0) + '|' + (aim ? aim.x.toFixed(1) + aim.z.toFixed(1) : ''); if (!fresh && (_rst.at === k && now - _rst.findAt < 1200 || now - _rst.findAt < 160)) return _rst.find; _rst.at = k; _rst.findAt = now; return (_rst.find = gardenRestFind(px, pz, { s: gardenLayer(), yaw: _rstFacing(), aim }));
 }
+/** The seats set out in this garden by hand, and the one P is a place on. */
+const _rstSet = { at: 0, list: [] };
+function _rstSeatAt(P) {
+  const now = performance.now(); if (now > _rstSet.at) { _rstSet.at = now + 900; _rstSet.list = []; for (const k of foKeys('t.')) { const o = foThing(foGet(k)), d = o && gardenDecor(o.kind); if (o && (d ? d.effect && d.effect.kind === 'sit' : /bench|seat|chair|stool/.test(o.kind))) _rstSet.list.push({ x: o.x / 100, y: o.y / 100 }); } }
+  let b = null, bd = .75; for (const q of _rstSet.list) { const d = Math.hypot(q.x - P.x, q.y * .8 - P.z); if (d < bd) { bd = d; b = q; } } return b;
+}
 function gardenRestRows(rows, px, py) {
   if (!_rstV()) return; const seats = rows.filter(r => r.act === 'sit' && r.seated && !r.boat && !r.hop && !r.run && !/swing|hammock/.test(r.kind || '')), still = !_gw.moving && !(_gw.keys && _gw.keys.size); if (!seats.length && !still) return; const P = gardenRestHere(); if (!P) return; let best = null, bd = 1.35;
   for (const r of seats) { const d = Math.hypot(r.stand.x - P.x, r.stand.y * .8 - P.z); if (d < bd) { bd = d; best = r; } } if (best) { for (let i = rows.length - 1; i >= 0; i--) if (seats.includes(rows[i]) && rows[i].src === best.src) rows.splice(i, 1); rows.push(_rstRow(P, best)); return; }
+  const put = rows.length && still ? _rstSeatAt(P) : null; if (put) { rows.push(Object.assign(_rstRow(P), { x: put.x, y: put.y })); return; }   // (a seat you set out yourself is a seat, whatever else is within reach: the nearest to you and to where you face is offered)
   if (!rows.length && _gpx.t - _rst.still > .5 && P.cost < 1) rows.push(_rstRow(P));   // (a wall or a step is offered when there is nothing else to do and you have stopped by it; the ring always has it)
 }
 function gardenRestSit(o) { const P = gardenRestHere(true); if (!P || o && o.near && P.cost > o.near) return false; const seats = (_ga.list || []).filter(r => r.act === 'sit' && r.seated && Math.hypot(r.stand.x - P.x, r.stand.y * .8 - P.z) < 1.2 && !gartActHidden(r.src)); return gartActRun('sit', _rstRow(P, seats[0])); }
