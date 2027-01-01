@@ -25,6 +25,7 @@ const own = {
   wear: (q) => { const g = dummy(q); for (;;) { const r = g.next(); if (r.done) return r.value; } },
 };
 for (const k of ['fish', 'bug']) own[k] = (id) => { const g = V.thing(k, id); if (g.userData.card) { V.away(g); return null; } g.userData.keep = 1; return g; };   // (an icon on a card is no model: the page has that picture itself)
+V.wares = own;   // (93b-wares.js adds the rest)
 /** The same in steps, for what is long in the making. */
 V.wareSteps = function* (kind) { if (!kind.startsWith('wear:')) return undefined; const m = yield* dummy(kind.slice(5)); if (!m) return null; const g = new THREE.Group(); g.add(m); g.userData.actor3 = m.userData.actor3; return g; };
 V.wareModel = (kind) => { const i = kind.indexOf(':'), k = i < 0 ? kind : kind.slice(0, i), f = own[k]; if (!f || i < 0 && !/^(honey|sack|coin|egg|flour)$/.test(kind)) return kind === 'honey' ? own.jar('honey') : null; const m = f(kind.slice(i + 1)); if (!m) return null; const g = new THREE.Group(); g.add(m); if (m.userData.keep) g.userData.keep = 1; g.userData.actor3 = m.userData.actor3; return g; };
