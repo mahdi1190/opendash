@@ -78,7 +78,7 @@ function _gneGate(R) {
 }
 /** In by the gate on your own feet; whoever is held up on the last steps, whatever stands there, is set down inside. A key of your own calls it off. */
 function _gneBoard(R) {
-  if (R.wheels) return R.board();
+  if (R.wheels) return R.board(); if (R.hopIn && R.hopIn()) return true;
   const q = _gneGate(R); if (!q) return false; const n = ++_gne.go, p = _gwFree(q.out[0], q.out[1]) ? { x: q.out[0], y: q.out[1] } : _gwNearestFreePt(q.out[0], q.out[1], 1.6);
   /* (straight to it, or not at all: where the landing could not be reached the way led you off along the bank and the boat left without you) */
   let step = 2.4; if (p && Math.hypot(p.x - _gw.px, (p.y - _gw.py) * RIDE_ZS) > .3) { const ok = gardenWalkToPoint(p, null, { radius: 1 }); let l = 0, a = _gw.px, b = _gw.py; for (const w of _gw.path || []) { l += Math.hypot(w.x - a, (w.y - b) * RIDE_ZS); a = w.x; b = w.y; } if (ok === false || l > q.d * 1.8 + 2.5) { _gw.path = []; _gw.then = null; if (q.d > 3.4) { gardenToast('There is no way aboard from here', { icon: 'map-pin' }); return true; } step = 3.5; } }

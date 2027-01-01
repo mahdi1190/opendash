@@ -8,7 +8,7 @@
      gardenRideRow({ id, kind, name, home: { x, z, yaw }, seats, n, floor, deep(x, z), low, half, long, pace })   -> the ride
      gardenRowed(kind)     a kind of the map's things that is such a boat (it is not "used" any more: you get in)
    ============================================================ */
-const ROWB = Object.freeze({ turn: 1.25, back: .45, both: 1.35, idle: 1.1, home: 200, away: 24, say: .3, sit: .35, out: .35, beat: .12 });
+const ROWB = Object.freeze({ turn: 1.25, back: .45, both: 1.35, idle: 1.1, home: 200, away: 24, say: .3, sit: .35, out: .35, beat: .12, hop: 1.9 });
 /** What the oars do so that she goes the way (dx, dz): bow round to it and off; what lies behind her she backs towards while she turns; held up, she backs off a little and tries again. */
 function _rwSteer(O, g, dx, dz, dt, T, land) {
   const d0 = Math.atan2(dx, dz) - g.yaw, d = Math.atan2(Math.sin(d0), Math.cos(d0)), a = Math.abs(d), e = d - g.w * .3; if (a > 2 && !land) O.bk = 1; else if (a < 1.2) O.bk = 0; O.rev = Math.max(0, (O.rev || 0) - dt); O.blk = g.hitT > T - .25 && Math.abs(g.v) < .2 ? (O.blk || 0) + dt : 0; if (O.blk > .5 && !O.rev) { O.blk = 0; O.rev = 1; O.rv = O.bk || a >= 1.2 && g.v < 0 ? 1 : -1; }
@@ -66,6 +66,11 @@ function gardenRideRow(o) {
     /** On land: where whoever gets off it stands, by seat. */
     stepOff: o.land ? (O) => { const s = Math.sin(g.yaw), c = Math.cos(g.yaw), L = O.seat ? [[-o.half - .4, 0], [o.half + .4, 0], [0, o.tail > 0 ? o.long + .4 : -o.long - .4]] : [[0, -o.tail], [0, -o.tail * 1.25], [-o.half - .4, 0], [o.half + .4, 0]]; for (const [a, b] of L) { const x = g.x + c * a + s * b, z = g.z - s * a + c * b; if (_gwFree(x, z / RIDE_ZS)) return { x, y: z / RIDE_ZS }; } return _gwNearestFreePt(g.x, g.z / RIDE_ZS, 3); } : null,
     /** On land: take it by the handles, or get in while somebody has them: walk there, and on. */
+    /** Beside her, on the bank, the plank or in the water: one hop and you sit in her, plank or no plank. */
+    hopIn() {
+      if (o.land || _ride.on || gardenFloorOn()) return false; const x = _gw.px, z = _gw.py * RIDE_ZS, s = Math.sin(g.yaw), c = Math.cos(g.yaw), dx = x - g.x, dz = z - g.z, a = Math.max(0, Math.abs(dx * c - dz * s) - o.half), b = Math.max(0, Math.abs(dx * s + dz * c) - o.long); if (Math.hypot(a, b) > ROWB.hop || !_ght.swim && Math.abs(_rideH(x, z) - o.level(g.x, g.z)) > 1.9) return false;
+      const W = gardenRideWho(R, 0), k = W.has(0) ? _rideFree(R, 0, 0, x, z) : 0; if (k < 0) return false; if (_ght.swim) gardenHeightOutOfWater(); _gne.go++; return gardenRideOn(R, 0, 0, k);
+    },
     board() { const k = gardenRideWho(R, 0).has(0) ? 1 : 0; if (k && gardenRideWho(R, 0).has(1)) return false; const t = R.stepOff({ seat: k }); if (!t) return false; const go = () => { if (!_ride.on && !gardenFloorOn() && Math.hypot(_gw.px - g.x, _gw.py * RIDE_ZS - g.z) < o.long + 1.6) gardenRideOn(R, 0, 0, k && gardenRideWho(R, 0).has(0) ? 1 : k); }; if (Math.hypot(t.x - _gw.px, (t.y - _gw.py) * RIDE_ZS) < .5 || k && Math.hypot(g.x - _gw.px, g.z - _gw.py * RIDE_ZS) < o.long + .8) { go(); return true; } return gardenWalkToPoint(t, go, { radius: 1.5 }) !== false; },
     /** ... as rows: by the handles, and into it. */
     offers() { const d = Math.hypot(g.x - _gw.px, g.z - _gw.py * RIDE_ZS); if (!o.land || d > o.long + 1.1) return []; const W = gardenRideWho(R, 0), L = [], put = (k, words) => L.push({ key: 'rdp' + k + ':' + R.id, src: 'rdw:' + R.id, act: 'way', kind: R.kind, name: '', x: g.x, y: g.z / RIDE_ZS, ride: 1, first: 1, words, run: () => (k ? gardenRideOn(R, 0, 0, 1) : R.board()) }); const a = W.has(0) ? null : () => put(0, o.go + o.name), b = W.has(1) ? null : () => put(1, o.sit); for (const f of [a, b]) if (f) f(); return L; },
