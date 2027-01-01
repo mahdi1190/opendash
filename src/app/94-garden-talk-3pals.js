@@ -1,0 +1,52 @@
+/* ============================================================
+   TALK BETWEEN THE TWO OF YOU (team PEOPLE, Fleetwater 4.1). T opens one small line; Enter says it, over your head, on both screens; Escape shuts it.
+   Beside the line: a few quick words, moves of the body, a picture of something in your bag, and "Look here", which marks the spot you point at for both.
+     palOpen()          the line            palSay(text)        say it (to 140 letters)       palShow(item)   a picture of a thing over your head
+     palLook(x, y)      a mark on the ground there, for a quarter of a minute
+   What is said is shown for some seconds and is nowhere afterwards: no list, no save, no log. It goes as rows of the one world ('sy', gone after 8 seconds):
+   sy.<who>.<part> n = number * 4 + parts, v = the words in base 64 (57 bytes a part, three at most); sy.<who>.i v = an item's id; sy.<who>.l v = 'x,y' in
+   tenths. A friend's row counts only under their own place. An older version answers nothing and misses nothing.
+   ============================================================ */
+const PAL_WORDS = Object.freeze(['Ha!', 'Yes!', 'No way', 'Wait for me', 'Come and see']), PAL_MOVES = Object.freeze([['wave', 'Wave'], ['cheer', 'Cheer'], ['clap', 'Clap'], ['bow', 'Bow'], ['blowkiss', 'Blow a kiss'], ['shrug', 'Shrug'], ['facepalm', 'Oh no'], ['dance', 'Dance']]);
+const _pal = { el: null, n: 1, got: new Map(), marks: new Map(), mx: 0, my: 0, moved: -1e9, more: '' }, PAL_MAX = 140, PAL_PART = 57;
+const _palUp = (t) => { const b = new TextEncoder().encode(t); let s = ''; for (const q of b) s += String.fromCharCode(q); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const _palDown = (s) => { try { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); } catch (e) { return ''; } };
+/** One line of words, nothing in it but words. */
+const _palClean = (t) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, PAL_MAX);
+const _palKey = (w) => (w === _wtMe() ? 'me' : 'w' + w), _palStay = (t) => 2600 + t.length * 62;
+function _palOver(w, t, o) { const mine = w === _wtMe(), key = _palKey(w), seen = mine || !!tkHead(key), b = tkOver3(key, seen ? t : withName(w) + ': ' + t, Object.assign({ kind: mine ? 'me' : 'pal', ms: _palStay(t), fresh: false }, o)); if (!mine && typeof gardenSfx === 'function') gardenSfx('tick'); try { const a = _tkV().talkBody(key); if (a) a.gesture('talk', Math.min(3, .6 + t.length * .03)); } catch (e) { /* not in the picture */ } return b; }
+function palSay(text) {
+  const t = _palClean(text); if (!t || !coLinked()) return false; let bytes = new TextEncoder().encode(t), cut = t; while (bytes.length > PAL_PART * 3) { cut = cut.slice(0, -1).trimEnd(); bytes = new TextEncoder().encode(cut); } const b = _palUp(cut), L = b.match(/.{1,76}/g) || []; _pal.n = _pal.n % 9999 + 1; const me = _wtMe(); L.slice(0, 3).forEach((p, i) => coSet('sy.' + me + '.' + i, _pal.n * 4 + Math.min(3, L.length), { v: p, ttl: 8 })); _palOver(me, cut); return true;
+}
+function palShow(item) { if (!coLinked() || !/^[a-z]+(:[a-z0-9-]{1,40})?$/.test(item)) return false; coSet('sy.' + _wtMe() + '.i', _pal.n = _pal.n % 9999 + 1, { v: item, ttl: 8 }); _palPicture(_wtMe(), item); return true; }
+function _palPicture(w, item) { let art = '', name = ''; try { const b = _wdBagFor().find(q => q.item === item); art = b && b.art || _ctyArt(item, 64); name = b && b.name || _ctyName(item); } catch (e) { art = ''; } if (!name) return; const b = _palOver(w, name, { ms: 5200 }); if (b && art) { const p = gpEl('span', 'tk-pic'); p.innerHTML = art; b.el.prepend(p); } try { const a = _tkV().talkBody(_palKey(w)); if (a) a.gesture('show', 2.2); } catch (e) { /* not in the picture */ } }
+function palLook(x, y) { if (!coLinked() || !Number.isFinite(x) || !Number.isFinite(y)) return false; coSet('sy.' + _wtMe() + '.l', _pal.n = _pal.n % 9999 + 1, { v: Math.round(x * 10) + ',' + Math.round(y * 10), ttl: 15 }); _palMark(_wtMe(), x, y); return true; }
+function _palMark(w, x, y) { const was = _pal.marks.get(w); if (was) was.el.remove(); const el = gpEl('div', 'tk-look' + (w === _wtMe() ? '' : ' is-pal')); el.append(gpEl('b', '', w === _wtMe() ? 'Look here' : withName(w) + ': look here'), gpEl('i')); _pal.marks.set(w, { x, y, el, till: performance.now() + 15000 }); _palOver(w, 'Look here!', { ms: 2200 }); try { const V = _tkV(), a = V.talkBody(_palKey(w)); if (a) a.gesture('point', 1.8); if (V.mark) for (const d of [0, 900, 1800]) setTimeout(() => V.mark('ring', { x, z: y * (V.ZS || .8), size: .3, grow: 3, life: 1.6, c: '#ffd977', a: .8 }), d); } catch (e) { /* no ground here */ } _palMarks(); }
+function _palMarks() {
+  const V = _tkV(), box = _wdBox(), now = performance.now(); if (!box || !_pal.marks.size) return; for (const [w, m] of _pal.marks) { if (now > m.till || _tkIn()) { m.el.remove(); _pal.marks.delete(w); continue; } if (m.el.parentNode !== box) box.appendChild(m.el); let p = null; try { p = V.project(m.x, m.y, .6); } catch (e) { p = null; } if (!p || !Number.isFinite(p.x)) continue; const W = box.clientWidth, H = box.clientHeight, out = p.behind || p.x < 60 || p.x > W - 60 || p.y < 60 || p.y > H - 40; let x = p.behind ? W - p.x : p.x, y = p.behind ? H - 60 : p.y; x = Math.max(80, Math.min(W - 80, x)); y = Math.max(70, Math.min(H - 60, y)); m.el.classList.toggle('is-out', out); m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; } if (_pal.marks.size) requestAnimationFrame(_palMarks);
+}
+coOn('sy', { ok: (k, q, w) => q.o === 'set' && (w == null || k.split('.')[0] === String(w)) && /^\d\.[0-2il]$/.test(k), on(k, r, mine) {
+  if (mine || !r) return; const [who, part] = k.split('.'), w = Number(who); if (w === _wtMe() || !Number.isInteger(w)) return; if (part === 'i') { if (/^[a-z]+(:[a-z0-9-]{1,40})?$/.test(r.v)) _palPicture(w, r.v); return; } if (part === 'l') { const [x, y] = r.v.split(',').map(Number); if (Number.isFinite(x) && Number.isFinite(y)) _palMark(w, x / 10, y / 10); return; }
+  const n = Math.floor(r.n / 4), all = r.n % 4; let G = _pal.got.get(w); if (!G || G.n !== n) _pal.got.set(w, G = { n, P: [], done: false }); G.P[Number(part)] = r.v; if (G.done || G.P.filter(Boolean).length < all) return; G.done = true; const t = _palClean(_palDown(G.P.slice(0, all).join(''))); G.P = []; if (t) _palOver(w, t);
+} });
+
+/* ---------- the line ---------- */
+function palShut() { const e = _pal.el; if (!e) return; _pal.el = null; const had = e.contains(document.activeElement); e.remove(); if (had) { const S = _tk.S, f = S && _tkl.ans && _tkl.ans.querySelector('button'); try { (f || _gw.box).focus({ preventScroll: true }); } catch (x) { /* no stage */ } } }
+/** Where the pointer is on the ground, or a few steps before you when it has not moved for a while. */
+function _palSpot() { const V = _tkV(), box = _wdBox(); try { if (performance.now() - _pal.moved < 20000 && box) { const b = box.getBoundingClientRect(), h = V.pick(_pal.mx - b.left, _pal.my - b.top); if (h && h.at && Math.hypot(h.at.x - _gw.px, h.at.y - _gw.py) < 60) return h.at; } const a = V.talkBody('me'); return { x: _gw.px + Math.sin(a.yaw) * 3, y: _gw.py + Math.cos(a.yaw) * 3 / (V.ZS || .8) }; } catch (e) { return null; } }
+function palOpen() {
+  if (_pal.el) { palShut(); return; } const box = _wdBox(); if (!box || !coLinked()) return; const spot = _palSpot(), el = _pal.el = gpEl('div', 'tk-line'), name = withNear() || 'your friend'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Say something to ' + name);
+  const inp = gpEl('input'); inp.type = 'text'; inp.maxLength = PAL_MAX; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = 'Say something to ' + name; inp.setAttribute('aria-label', inp.placeholder); const row = gpEl('div', 'tk-quick'); let n = 0;
+  const chip = (t, run, cls) => { const b = gpEl('button', cls || '', t); b.type = 'button'; b.onclick = (ev) => { ev.stopPropagation(); run(b); }; row.appendChild(b); return b; }, back = () => chip('Back', () => first(), 'is-more'), clear = () => { row.textContent = ''; n = 0; };
+  const first = () => { clear(); for (const t of PAL_WORDS) chip(t, () => { palSay(t); palShut(); }); if (!_tkIn() && spot) chip('Look here', () => { palLook(spot.x, spot.y); palShut(); }, 'is-look'); chip('Moves', moves, 'is-more'); if (_palBag().length) chip('Show something', things, 'is-more'); inp.focus({ preventScroll: true }); };
+  const moves = () => { clear(); for (const [p, t] of PAL_MOVES) chip(t, () => { palShut(); palMove(p); }); back(); }, things = () => { clear(); for (const q of _palBag()) { const b = chip('', () => { palShow(q.item); palShut(); }, 'is-pic'); b.innerHTML = q.art; b.title = q.name; b.setAttribute('aria-label', 'Show ' + q.name); } back(); };
+  inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); const t = inp.value; palShut(); palSay(t); } else if (ev.key === 'Escape') { ev.preventDefault(); palShut(); } }); el.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') palShut(); }); for (const t of ['pointerdown', 'click', 'wheel']) el.addEventListener(t, (ev) => ev.stopPropagation());
+  el.append(row, inp); box.appendChild(el); first();
+}
+const _palBag = () => { try { return _wdBagFor().slice(0, 10); } catch (e) { return []; } };
+/** A move of the body: theirs to see as well. */
+function palMove(p) { try { const V = _tkV(); if (_tkIn()) { const a = V.talkBody('me'); if (a) a.gesture(p, 2.2); gardenHandsTell(p, 2200); } else V.act(p, 2.2); } catch (e) { /* no body */ } }
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointermove', (ev) => { _pal.mx = ev.clientX; _pal.my = ev.clientY; _pal.moved = performance.now(); }, { passive: true });
+  window.addEventListener('keydown', (ev) => { if (ev.key !== 't' && ev.key !== 'T' || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || typeof _gw === 'undefined' || !_gw.on || !coLinked()) return; const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return; if (typeof gardenCardOpen === 'function' && gardenCardOpen()) return; ev.preventDefault(); ev.stopImmediatePropagation(); palOpen(); }, true);
+}

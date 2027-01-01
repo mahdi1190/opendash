@@ -36,3 +36,23 @@ html.v3-talk .gd-stagebox:has(.tkw) .gd-v3-tip { visibility: hidden; }
 @keyframes tk-got { 0% { opacity: 0; margin-top: 30px; } 12%, 80% { opacity: 1; margin-top: 0; } 100% { opacity: 0; margin-top: -24px; } }
 @media (max-width: 760px) { .tk-b { font-size: 16px; max-width: 62vw; } .tk-a { font-size: 16px; } .tk-ans { max-width: 74vw; } }
 @media (prefers-reduced-motion: reduce) { .tk-b, .tk-a, .tk-got { animation: none; } .tk-w { opacity: 1; animation: none; } }
+/* between the two of you */
+.tk-line { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 48; width: min(560px, calc(100% - 28px)); display: flex; flex-direction: column; gap: 8px; animation: tk-in .14s ease-out; }
+.gd-stagebox.gd-native-indoor.gd-native-indoor.gd-native-indoor > .tk-line { display: flex !important; }
+.tk-line input { width: 100%; box-sizing: border-box; padding: 12px 18px; border: 0; border-radius: 16px; background: rgba(36, 56, 74, .94); color: #fdf7ea; font: 500 19px/1.35 Inter, system-ui, sans-serif; outline: none; box-shadow: 0 6px 20px rgba(10, 14, 20, .35); }
+.tk-line input::placeholder { color: #a9b9c4; }
+.tk-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tk-quick button { padding: 6px 13px; border: 0; border-radius: 12px; background: rgba(255, 250, 240, .94); color: #2a2018; font: 600 14px/1.3 Inter, system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(20, 12, 6, .24); }
+.tk-quick button:hover, .tk-quick button:focus-visible { background: #ffd977; outline: none; }
+.tk-quick .is-more { background: rgba(36, 56, 74, .9); color: #fdf7ea; }
+.tk-quick .is-more:hover, .tk-quick .is-more:focus-visible { background: #16577a; }
+.tk-quick .is-look { background: #ffd977; }
+.tk-quick .is-pic { padding: 4px 8px; }
+.tk-quick .is-pic svg { display: block; width: 34px; height: 34px; }
+.tk-pic { display: block; text-align: center; }
+.tk-pic svg { width: 64px; height: 64px; }
+.tk-look { position: absolute; left: 0; top: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+.tk-look b { padding: 4px 12px; border-radius: 12px; background: #ffd977; color: #2a2018; font: 700 15px/1.3 Inter, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 3px 10px rgba(20, 12, 6, .3); }
+.tk-look i { width: 0; height: 0; border: solid transparent; border-width: 12px 9px 0; border-top-color: #ffd977; animation: tk-bob 1s ease-in-out infinite alternate; }
+@keyframes tk-bob { to { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .tk-look i, .tk-line { animation: none; } }
