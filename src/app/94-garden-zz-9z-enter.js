@@ -118,13 +118,13 @@ if (typeof gartActNearby === 'function') {
     const go = rides.filter(r => !r.note), say = rides.filter(r => r.note); _gne.say = say.length && !go.length ? say[0].words : ''; const real = first.filter(r => !_gtoMove(r) && !r.note);
     const door = under && off && !go.length && !real.length ? _gneDoor() : null;
     // (a door you stand at, a person before you: those are nearer than a car some steps off)
-    const close = go.length && real[0] && _gneTo(real[0]).d < 1.1 && _gneTo(real[0]).f > .5 && _gneGateFar(go[0]) && !_gneWaits(go[0]) ? 1 : 0;
+    const close = go.length && real[0] && _gneTo(real[0]).d < 1.1 && _gneTo(real[0]).f > .5 && _gneGateFar(go[0], real[0].kind === 'rest' ? 2.6 : 1.6) && !_gneWaits(go[0]) ? 1 : 0;   // (a mere place to sit down, the edge of the quay: only where the boat is a few steps off)
     return (close ? [real[0]] : []).concat(go, close ? first.filter(r => r !== real[0]) : first, door ? [door] : [], say, spare);
   };
 }
 /** Your friend is aboard: then it comes before a seat or a thing half a step nearer. */
 function _gneWaits(r) { const R = _ride.rides.get(r.key.slice(r.key.indexOf(':') + 1)); return !!R && _gneMate(R); }
-function _gneGateFar(r) { const R = _ride.rides.get(r.key.slice(4)), g = R && _gneGate(R); return !g || g.d > 1.6; }
+function _gneGateFar(r, far) { const R = _ride.rides.get(r.key.slice(4)), g = R && _gneGate(R); return !g || g.d > far; }
 
 /* ---------- the line ---------- */
 /** The row Enter does, once it has stayed the same for a moment; null while something else has the keys. */
