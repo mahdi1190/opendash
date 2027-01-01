@@ -90,7 +90,7 @@ function _tkPlay(S) {
   if (S.step === S.shown) return; S.shown = S.step; const was = S.prev || null, me = _tkMe(), V = _tkView(S), L = []; if (was && S.c >= 0 && was.ans[S.c] && !was.both && was.ans[S.c].text[0] !== '(') /* (in brackets: something you do, not say) */ L.push({ me: S.w, text: _tkText(S, was.ans[S.c].text), tone: was.ans[S.c].tone });
   if (was && was.both && S.ab) { S.ab.forEach((t, i) => { const w = i ? S.two : S.lead; if (t && w >= 0) L.push({ me: w, text: t, at: i ? 'same' : '' }); }); } const N = S.node === 'end' ? null : S.T.N.get(S.node); S.prev = N;
   if (S.full && N && N.fx) _tkPay(S, N.fx, S.node); if (S.full && was && S.c >= 0 && was.ans[S.c]) _tkPay(S, was.ans[S.c].fx, 'a' + S.c);
-  const at = S.step; tkShow(S, L.concat(V.L), V, () => { if (_tk.S !== S || S.step !== at) return; if (!N) { tkOver(S); return; } if (S.lead !== me) return; if (!N.ans.length) _tkGo(S, N.go || 'end', -1, -1); });
+  const at = S.step; tkShow(S, L.concat(V.L), V, () => { if (_tk.S !== S || S.step !== at) return; if (!N || S.over) { tkOver(S); return; } if (S.lead !== me) return; if (!N.ans.length) _tkGo(S, N.go || 'end', -1, -1); });
 }
 
 /* ---------- an answer ---------- */
@@ -120,7 +120,7 @@ coOn('tk', { ok: (k, q) => q.o === 'del' || TK_WHO.has(k.split('.')[0]), on(k, r
   if (mine) return; const [id, what] = k.split('.'), W = TK_WHO.get(id), S = _tk.S; if (!W) return;
   if (what === 'h') { if (r && _tkEar(id)) { const t = r.v[0] === 'w' ? W.word[r.n - 1] : (_tkTalks(W)[r.n - 1] || {}).hey; if (t) tkCall(id, t); } return; }
   if (what === 'a') { if (r && S && S.id === id && S.lead === _tkMe() && r.n === S.step) { const [w, i] = r.v.split('.').map(Number); if (w === r.w || !r.w) _tkTake(S, w, i); } return; }
-  if (!r) { if (S && S.id === id && S.lead !== _tkMe()) { if (S.node === 'end') return; _tk.S = null; tkUnstage(S); } return; }
+  if (!r) { if (S && S.id === id && S.lead !== _tkMe()) { if (S.node === 'end' || tkEnds(S)) return; _tk.S = null; tkUnstage(S); } return; }
   const q = _tkFrom(id, r, S && S.o); if (!q) return; if (S && S.id === id) { if (S.lead === _tkMe() && q.lead !== S.lead && !_tkYield(S, q)) return; if (q.step === S.step && q.node === S.node) { S.lead = q.lead; S.two = q.two; return; } const keep = { full: S.full, prev: S.prev, shown: S.shown, at: S.at, L: S.L, t: S.t, el: S.el, ab: S.ab, card: S.card, handed: q.c < 0 && q.node === S.node && q.lead === _tkMe() }; Object.assign(S, q, keep); if (S.handed) { S.shown = S.step; S.picked = 0; _tkTell(S); if (!S.T.N.get(S.node).ans.length) _tkGo(S, S.T.N.get(S.node).go || 'end', -1, -1); return; } _tkUnpack(S, S.prev); _tkPlay(S); return; }
   if (!S && _tkEar(id)) { _tk.S = q; _tkPlay(q); }
 } });
@@ -130,6 +130,8 @@ const _tkYield = (S, q) => q.lead === 0 || S.lead !== 0;
 function _tkEar(id) { const S = _tk.S; if (S && S.full && S.id === id && !_tkIn()) return _tkFar(S.at.x, S.at.y) < TKR.hear;   /* (they stand still for you, whatever their day says) */ const q = typeof _ctl !== 'undefined' && _ctl.shown.get(id) || cityWhere(id); if (!q) return false; const here = _tkIn(); if (here) return typeof tkHead === 'function' && !!tkHead(id); return !q.room && Number.isFinite(q.x) && _tkFar(q.x, q.y) < TKR.hear; }
 /** Whom I am talking to just now, or ''. */
 function tkWith() { const S = _tk.S; return S && S.full && S.card ? S.id : ''; }
+/** The one who talks with me to the same person, or -1. */
+function tkTwo() { const S = _tk.S; return !S || S.two == null || S.two < 0 ? -1 : S.lead === _tkMe() ? S.two : S.lead; }
 /** May I answer: in it, or standing close by. */
 function tkMay(S) { return S.full || !!_tkIn() || _tkFar(S.at.x, S.at.y) < TKR.near; }
 /** Twice a second: a talk of a friend's you have walked up to, one you have walked away from, somebody calling out to you. */

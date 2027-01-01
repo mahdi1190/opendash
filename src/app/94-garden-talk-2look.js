@@ -26,8 +26,15 @@ function tkUnstage(S) { const T = S.card; S.card = null; _tkl.run = null; _tkAns
 function tkOver3(key, text, o) {
   const lay = _tkLay(); if (!lay) return null; o = o || {}; const n = text.length, calm = typeof _gaMotion === 'function' && !_gaMotion(), b = { key, el: gpEl('div', 'vf-say tk-b is-' + (o.kind || 'them') + (o.kind === 'me' ? ' is-yours' : '')), t0: performance.now(), till: performance.now() + (o.ms || 1e9), x: null };
   if (o.name) b.el.appendChild(gpEl('b', '', o.name)); const p = gpEl('p'); let i = 0; for (const w of text.split(/(\s+)/)) { if (!w.trim()) { p.appendChild(document.createTextNode(w)); continue; } const s = gpEl('span', 'tk-w', w); if (calm) s.style.animation = 'none'; else s.style.animationDelay = (i * .024).toFixed(2) + 's'; p.appendChild(s); i += w.length + (/[.!?…]$/.test(w) ? 9 : /,$/.test(w) ? 4 : 1); } b.done = b.t0 + i * 24; b.el.appendChild(p);
-  const old = _tkl.B.filter(q => q.key === key && !q.gone); old.forEach((q, j) => { q.el.classList.add('is-old'); q.el.style.width = ''; if (j < old.length - 1 || o.fresh) q.till = 0; }); lay.appendChild(b.el); { const q = document.createRange(); q.selectNodeContents(b.el); const w0 = q.getBoundingClientRect().width, cs = getComputedStyle(b.el); if (w0) b.el.style.width = Math.ceil(w0 + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1) + 'px'; }   /* (as wide as its words, not as wide as it might be) */ _tkl.B.push(b); return b;
+  const old = _tkl.B.filter(q => q.key === key && !q.gone); old.forEach((q, j) => { q.el.classList.add('is-old'); if (j < old.length - 1 || o.fresh) q.till = 0; }); lay.appendChild(b.el); _tkFit(b.el); for (const q of old) if (!q.gone) _tkFit(q.el); _tkl.B.push(b); return b;
 }
+/** As wide as its words, not as wide as it might be. */
+function _tkFit(el) {
+  el.style.width = ''; const L = [...el.querySelectorAll('.tk-w, :scope > b')]; if (!L.length) return; const P = [...el.querySelectorAll(':scope > b')].map(q => { const r = document.createRange(); r.selectNodeContents(q); return r.getBoundingClientRect(); }).concat([...el.querySelectorAll('.tk-w')].map(q => q.getBoundingClientRect())).filter(r => r.width); if (!P.length) return;
+  const cs = getComputedStyle(el), w = Math.max(...P.map(r => r.right)) - Math.min(...P.map(r => r.left)); el.style.width = Math.ceil(w + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2) + 'px';
+}
+/** The one who led has gone: what is being said is said to its end, and then it is over. False when nothing was being said. */
+function tkEnds(S) { const R = _tkl.run; if (!R || R.S !== S || R.said) return false; S.over = true; R.V = Object.assign({}, R.V, { O: [], wait: false }); _tkAnsOff(); return true; }
 const _tkWhoName = (id) => { const r = cityResident(id); return r ? r.name : ''; };
 function tkCall(id, text) { cityVoice(id, text); tkOver3(id, text, { kind: 'them', name: _tkWhoName(id), ms: 2400 + text.length * 48, fresh: true }); try { _tkV().talkDo(id, 'nod', 1.6); } catch (e) { /* no body */ } }
 
@@ -69,6 +76,13 @@ function tkHands(id) {
 }
 
 /* ---------- where everything stands, picture by picture ---------- */
+/** Where my answers stand: beside me, on whichever side they cover nobody and no words. They keep their place unless another is clearly better. */
+function _tkSpot(e, W, H, w, h, p, heads, put) {
+  const r = Math.max(18, p.r), fit = (x, y) => [Math.max(14, Math.min(W - 14 - w, x)), Math.max(14, Math.min(H - h - 70, y))], L = [fit(p.x - r * 1.9 - w, p.y - r), fit(p.x + r * 1.9, p.y - r), fit(p.x - r * 1.9 - w, p.y + r * 1.5), fit(p.x + r * 1.9, p.y + r * 1.5), fit(p.x - w / 2, p.y + r * 4.5), fit(W * .5 - w / 2, H), fit(14, H * .62), fit(W, H * .62)];
+  const lap = (x, y, a, b, c, d) => Math.max(0, Math.min(x + w, c) - Math.max(x, a)) * Math.max(0, Math.min(y + h, d) - Math.max(y, b)); let best = 0, bs = 1e12; const cost = L.map(([x, y], i) => {
+    let c = Math.hypot(x + w / 2 - p.x, y + h / 2 - p.y) * 14; for (const q of heads) { const z = Math.max(18, q.r); c += lap(x, y, q.x - z * 1.25, q.y - z * 1.4, q.x + z * 1.25, q.y + z * 1.2) * 9 + lap(x, y, q.x - z * 1.3, q.y + z * 1.2, q.x + z * 1.3, q.y + z * 4.6) * 2.5; } for (const q of put) c += lap(x, y, q.x - q.w / 2, q.y, q.x + q.w / 2, q.y + q.h) * 6; if (c < bs) { bs = c; best = i; } return c; });
+  if (_tkl.spotFor !== e || _tkl.spot == null || cost[_tkl.spot] > bs * 1.5 + 4000) { _tkl.spotFor = e; _tkl.spot = best; } return L[_tkl.spot];
+}
 function _tkFrame() {
   _tkl.raf = 0; const lay = _tkl.lay, now = performance.now(), R = _tkl.run, S = _tk.S; if (!lay || !lay.isConnected) { _tkl.B.length = 0; return; }
   if (R && _tk.S === R.S && now >= R.next) { if (R.i < R.L.length) _tkStep(R); else if (!R.said) { R.said = true; if (tkMay(R.S)) _tkAnswers(R.S, R.V); const d = R.done; d(); } }
@@ -81,7 +95,7 @@ function _tkFrame() {
   // two heads close together: their words stand apart, each on its own side
   for (let i = 0; i < put.length; i++) for (let j = i + 1; j < put.length; j++) { const a = put[i], b = put[j]; if (a.b.key === b.b.key || a.y > b.y + b.h || b.y > a.y + a.h) continue; const need = (a.w + b.w) / 2 + 12, d = b.x - a.x, over = need - Math.abs(d); if (over > 0) { const s = (d || b.px - a.px || 1) > 0 ? 1 : -1; a.x -= s * over / 2; b.x += s * over / 2; } }
   for (const q of put) { const x = Math.max(q.w / 2 + 12, Math.min(W - q.w / 2 - 12, q.x)), y = Math.max(10, Math.min(H - q.h - 12, q.y)), b = q.b; if (b.x == null) { b.x = x; b.y = y; } else { b.x += (x - b.x) * .28; b.y += (y - b.y) * .28; } b.el.style.visibility = ''; b.el.style.transform = `translate(${(b.x - q.w / 2).toFixed(1)}px, ${b.y.toFixed(1)}px)`; b.el.style.setProperty('--x', Math.round(q.px - b.x + q.w / 2) + 'px'); }
-  if (_tkl.ans) { const e = _tkl.ans, w = e.offsetWidth, h = e.offsetHeight, p = headOf('me'), o = S ? tkHead(S.id) : null, left = !o || o.x >= p.x; let x = left ? p.x - p.r * 1.5 - w : p.x + p.r * 1.5, y = p.y - p.r; if (x < 14) x = 14; if (x + w > W - 14) x = W - 14 - w; if (o && x < o.x + o.r * 1.3 && x + w > o.x - o.r * 1.3) y = Math.max(y, o.y + o.r * 1.6); y = Math.max(14, Math.min(H - h - 64, y)); const q = _tkl.at || (_tkl.at = { x, y }); if (e !== _tkl.ansWas) { q.x = x; q.y = y; _tkl.ansWas = e; } q.x += (x - q.x) * .2; q.y += (y - q.y) * .2; e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; }
+  if (_tkl.ans) { const e = _tkl.ans, w = e.offsetWidth, h = e.offsetHeight, p = headOf('me'), o = S ? tkHead(S.id) : null, two = S ? tkTwo() : -1, f = two >= 0 ? tkHead('w' + two) : null, [x, y] = _tkSpot(e, W, H, w, h, p, [p, o, f].filter(Boolean), put); const q = _tkl.at || (_tkl.at = { x, y }); if (e !== _tkl.ansWas) { q.x = x; q.y = y; _tkl.ansWas = e; } q.x += (x - q.x) * .2; q.y += (y - q.y) * .2; e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; }
   if (_tkl.B.length || _tk.S || _tkl.ans || _tkl.hands) _tkl.raf = requestAnimationFrame(_tkFrame);
 }
 /* 1 to 4 answer, wherever the keys are; L makes the words large at the foot for whoever needs that. */

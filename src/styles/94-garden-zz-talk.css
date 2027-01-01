@@ -7,7 +7,7 @@
 .tk-lay { position: absolute; inset: 0; pointer-events: none; z-index: 46; overflow: hidden; contain: layout; }
 .gd-stagebox.gd-native-indoor.gd-native-indoor.gd-native-indoor > .tk-lay { display: block !important; }
 .tk-b.tk-b { position: absolute; left: 0; top: 0; max-width: min(calc(var(--fu) * 23), 44vw); will-change: transform; animation: tk-in .16s ease-out; }
-.tk-b p { margin: 0; }
+.tk-b p { margin: 0; text-wrap: balance; }
 .tk-b.is-old { opacity: .8; font-size: calc(var(--fu) * 1.02); padding: calc(var(--fu) * .5) calc(var(--fu) * .9); transition: opacity .2s; }
 .tk-b.is-old::after, .tk-b.is-old > b { display: none; }
 .tk-b.is-gone { opacity: 0 !important; transition: opacity .22s; }
@@ -20,7 +20,7 @@
 .tk-ans .vf-btn:disabled { opacity: .45; } .tk-ans .vf-btn.is-picked:disabled { opacity: 1; color: var(--f-ink); background: var(--f-brass); }
 .tk-wait { margin: 0; padding: calc(var(--fu) * .25) calc(var(--fu) * .7); border-radius: calc(var(--fu) * .5); background: var(--f-navy-lo); color: var(--f-cream); font: 500 calc(var(--fu) * .95)/1.4 var(--f-text); }
 .tk-hands { position: absolute; left: calc(var(--fu) * 1); bottom: calc(var(--fu) * 1); display: flex; flex-wrap: wrap; justify-content: flex-start; gap: calc(var(--fu) * .5); max-width: 60%; }
-.tk-hands .vf-btn { pointer-events: auto; }
+.tk-hands .vf-btn { pointer-events: auto; font-size: calc(var(--fu) * 1); padding: calc(var(--fu) * .4) calc(var(--fu) * .85); min-height: 0; }
 .tk-got { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 10px #000; font: 400 calc(var(--fu) * 1.4)/1.3 var(--f-sign); animation: tk-got 4.2s ease-out forwards; }
 html.v3-talk .gd-stagebox:has(.tkw) .gd-v3-tip { visibility: hidden; }
 /* between the two of you */
