@@ -150,8 +150,8 @@ function _twPress(k) {
 /** The end of one: the same words and the same reward for both. */
 function _twEnd(T, score) {
   T.over = true; T.score = score; _tw.sig = ''; const L = TWO_END[T.k] || ['', '', ''], i = score >= 85 ? 2 : score >= 50 ? 1 : 0; T.word = L[i]; _twTone(i === 2 ? [523, 659, 784, 1047] : i ? [523, 659, 784] : [392, 440], { gap: .11, len: .3 }); if (_tw.paid === T.id) return; _tw.paid = T.id;
-  // (coins and things of its own: the shared piece for that, when it is there)
-  if (typeof gardenTwoWon === 'function') try { gardenTwoWon('room.' + T.k, score, { together: !T.bot, name: TWO_PLAY[T.k].name }); } catch (e) { console.error('[two]', e); }
+  // (coins and things of its own, each page for its own player: 94-garden-win-0rules.js)
+  if (typeof gardenWin === 'function') try { gardenWin({ game: 'room-' + T.k, round: T.bot ? undefined : T.K + '.' + (coGet(T.K) || { n: 0 }).n, good: score / 100, with: T.bot ? undefined : [T.W.Q.w] }); } catch (e) { console.error('[two]', e); }
 }
 function _twHud(R, S) {
   const box = typeof _gw !== 'undefined' && _gw.on && _gw.box || null, T = box && !_wd.talk && _twRead(R, S); let el = _tw.el; if (!T) { if (el) { el.remove(); _tw.el = null; _tw.sig = ''; } return; } const G = TWO_PLAY[T.k];
