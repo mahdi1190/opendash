@@ -155,7 +155,7 @@ function _gtqCatch(st, id) {
   const res = gardenCatchFish({ def: d, cm }, { perfect: true });
   if (!res || !res.ok) return;
   try { gardenCatchMoment('fish', d.id, { cm: res.cm, q: res.q, isNew: res.isNew, record: res.record, v: res.v }); } catch (e) { /* only a picture */ }
-  _gdEmit('tide', { pool: d.id, isNew: res.isNew });
+  _gdEmit('tide', { pool: d.id, isNew: res.isNew }); gardenScoopShare(d.id, cm);
 }
 /** Kneeling at the pool: a line about what you see; now and then a shell (one a pool a low water). */
 function _gtqPeek(p, w) {

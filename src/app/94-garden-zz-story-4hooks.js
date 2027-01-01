@@ -11,8 +11,8 @@
 const _ush = { at: '', memo: new Map(), wrapped: false, asked: false, wl: null, spots: new Set(), near: '', mode: '', nightAt: 0, said: '' };
 
 /* ---------- places ---------- */
-/** Your hands are full: a line in the water, or something held up over your head. The card about the two stories waits for a quiet moment. */
-function _ushHands() { return !!(_gw.fishing || (typeof _gmo !== 'undefined' && _gmo.g) || (window.Vale3D && Vale3D.cine)); }
+/** Your hands are full: a line in the water, a friend's landing net, or something held up over your head. The card about the two stories waits for a quiet moment. */
+function _ushHands() { return !!(_gw.fishing || (typeof gardenFishNetOn === 'function' && gardenFishNetOn()) || (typeof _gmo !== 'undefined' && _gmo.g) || (window.Vale3D && Vale3D.cine)); }
 /** An evening is about to strike, or its sky is still lit: no card comes between you and it. */
 function _ushEve() { try { const E = typeof eveNow === 'function' && eveNow(); return !!E && E.u > -90 && !_evOver(E); } catch (e) { return false; } }
 function _usKindAt(ids) {
