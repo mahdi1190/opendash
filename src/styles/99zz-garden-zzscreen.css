@@ -32,7 +32,7 @@
 .gd-hotbar .gd-slot { appearance: none; position: relative; flex: none; display: block; box-sizing: border-box; margin: 0; padding: 0; border: 0; color: var(--f-cream); cursor: pointer; transition: transform .1s; }
 .gd-hotbar .gd-slot.vf-enamel:hover { --e: var(--f-green-hi); } .gd-hotbar .gd-slot:active { transform: translateY(calc(var(--fu) * .12)); }
 .gd-hotbar .vh-tool { width: calc(var(--fu) * 5.4); height: calc(var(--fu) * 5.4); } .gd-hotbar .vh-bag { width: calc(var(--fu) * 4.5); height: calc(var(--fu) * 4.5); } .gd-hotbar .vh-side { width: calc(var(--fu) * 3.5); height: calc(var(--fu) * 3.5); }
-.gd-hotbar .gd-slot > .vf-pic { position: absolute; inset: 11%; width: auto; aspect-ratio: auto; } .gd-hotbar .gd-slot > .vf-pic > * { object-position: center; } .gd-hotbar .gd-slot > .vf-pic.is-flat { padding: 6%; } .gd-hotbar .gd-slot > .vf-pic .i { width: 64%; height: 64%; place-self: center; }
+.gd-hotbar .gd-slot > .vf-pic { position: absolute; inset: 11%; width: auto; aspect-ratio: auto; grid-template: 100% / 100%; } .gd-hotbar .gd-slot > .vf-pic > * { object-position: center; } .gd-hotbar .gd-slot > .vf-pic.is-flat { padding: 6%; } .gd-hotbar .gd-slot > .vf-pic .i { width: 64%; height: 64%; place-self: center; }
 .gd-hotbar .gd-slot > .vf-key { position: absolute; left: calc(var(--fu) * -.2); top: calc(var(--fu) * -.3); z-index: 1; padding: 0 .4em; background: var(--f-brass); color: var(--f-ink); font-size: calc(var(--fu) * .78); box-shadow: 0 calc(var(--fu) * .08) 0 var(--f-brass-lo); opacity: 1; }
 .gd-hotbar .vh-tool.is-held::before { border-color: var(--f-brass-hi); opacity: 1; }
 .gd-slotn { position: absolute; right: calc(var(--fu) * .45); bottom: calc(var(--fu) * .35); font: 400 calc(var(--fu) * 1.15)/1 var(--f-sign); font-style: normal; color: var(--f-cream); text-shadow: 0 1px 2px rgba(6, 20, 18, .8); }
@@ -46,6 +46,7 @@
 .vh-name { position: absolute; left: calc(var(--fu) * 1.1); top: calc(var(--fu) * .68); font: 400 calc(var(--fu) * 1.24)/1.1 var(--f-sign); white-space: nowrap; }
 .vh-fan .gd-slot { width: calc(var(--fu) * 3.2); height: calc(var(--fu) * 3.2); border-radius: calc(var(--fu) * .35); background: transparent; } .vh-fan .gd-slot:hover { background: rgba(244, 233, 207, .16); } .vh-fan .gd-slot[aria-pressed="true"] { background: var(--f-green-lo); box-shadow: inset 0 0 0 max(2px, calc(var(--fu) * .14)) var(--f-brass); }
 .vh-fan .gd-slot > .vf-key { left: calc(var(--fu) * .1); top: calc(var(--fu) * .1); background: none; color: var(--f-cream); box-shadow: none; min-width: 0; height: auto; padding: 0; }
+.vh-fan .gd-slot > .vf-pic { inset: 3%; } .vh-fan .gd-slot > .vf-pic.is-flat { inset: 10%; }
 .vh-fan .gb2-buildbtn { margin-left: calc(var(--fu) * .5); }
 /* what can be done to the whole garden at once: over the two plates, out of the fan's way */
 .gd-stagebox > .gd-quick { position: absolute; left: var(--vh-e); bottom: calc(var(--vh-e) + var(--fu) * 6.1); z-index: 6; display: flex; gap: calc(var(--fu) * .45); margin: 0; } .gd-stagebox.vh-fanned > .gd-quick { opacity: 0; pointer-events: none; }
