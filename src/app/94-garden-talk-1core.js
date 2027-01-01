@@ -114,7 +114,7 @@ function _tkUnpack(S, was) { if (S.c < 900 || !was) return; const a = Math.floor
 /* ---------- going, and the other one's page ---------- */
 function tkOver(S) { if (_tk.S !== S) return; _tk.S = null; if (S.lead === _tkMe() && coLinked()) coDel('tk.' + S.id); tkUnstage(S); }
 function tkLeave() {
-  const S = _tk.S; if (!S) return; _tk.S = null; if (S.lead === _tkMe() && coLinked()) { const pal = S.node !== 'end' && S.T.N.get(S.node) ? _tkPal(S) : -1; if (pal >= 0 && S.step > 1) { S.step++; S.lead = pal; S.two = -1; S.c = S.w = -1; coSet('tk.' + S.id, S.step, { v: [S.T.id, S.node, S.om, S.lm, '-1.-1', pal + '.-1', S.sub || ''].join('|'), ttl: TKR.ttl }); } else coDel('tk.' + S.id); } tkUnstage(S);
+  const S = _tk.S; if (!S) return; _tk.S = null; _tk.out = S.id + S.T.id; if (S.lead === _tkMe() && coLinked()) { const pal = S.node !== 'end' && S.T.N.get(S.node) ? _tkPal(S) : -1; if (pal >= 0 && S.step > 1) { S.step++; S.lead = pal; S.two = -1; S.c = S.w = -1; coSet('tk.' + S.id, S.step, { v: [S.T.id, S.node, S.om, S.lm, '-1.-1', pal + '.-1', S.sub || ''].join('|'), ttl: TKR.ttl }); } else coDel('tk.' + S.id); } tkUnstage(S);
 }
 coOn('tk', { ok: (k, q) => q.o === 'del' || TK_WHO.has(k.split('.')[0]), on(k, r, mine) {
   if (mine) return; const [id, what] = k.split('.'), W = TK_WHO.get(id), S = _tk.S; if (!W) return;
@@ -122,7 +122,7 @@ coOn('tk', { ok: (k, q) => q.o === 'del' || TK_WHO.has(k.split('.')[0]), on(k, r
   if (what === 'a') { if (r && S && S.id === id && S.lead === _tkMe() && r.n === S.step) { const [w, i] = r.v.split('.').map(Number); if (w === r.w || !r.w) _tkTake(S, w, i); } return; }
   if (!r) { if (S && S.id === id && S.lead !== _tkMe()) { if (S.node === 'end' || tkEnds(S)) return; _tk.S = null; tkUnstage(S); } return; }
   const q = _tkFrom(id, r, S && S.o); if (!q) return; if (S && S.id === id) { if (S.lead === _tkMe() && q.lead !== S.lead && !_tkYield(S, q)) return; if (q.step === S.step && q.node === S.node) { S.lead = q.lead; S.two = q.two; return; } const keep = { full: S.full, prev: S.prev, shown: S.shown, at: S.at, L: S.L, t: S.t, el: S.el, ab: S.ab, card: S.card, handed: q.c < 0 && q.node === S.node && q.lead === _tkMe() }; Object.assign(S, q, keep); if (S.handed) { S.shown = S.step; S.picked = 0; _tkTell(S); if (!S.T.N.get(S.node).ans.length) _tkGo(S, S.T.N.get(S.node).go || 'end', -1, -1); return; } _tkUnpack(S, S.prev); _tkPlay(S); return; }
-  if (!S && _tkEar(id)) { _tk.S = q; _tkPlay(q); }
+  if (!S && _tkEar(id)) { _tk.S = q; _tkPlay(q); _tkJoins(q); }
 } });
 /** Two opened the same talk in the same moment: the host's stands. */
 const _tkYield = (S, q) => q.lead === 0 || S.lead !== 0;
@@ -134,11 +134,21 @@ function tkWith() { const S = _tk.S; return S && S.full && S.card ? S.id : ''; }
 function tkTwo() { const S = _tk.S; return !S || S.two == null || S.two < 0 ? -1 : S.lead === _tkMe() ? S.two : S.lead; }
 /** May I answer: in it, or standing close by. */
 function tkMay(S) { return S.full || !!_tkIn() || _tkFar(S.at.x, S.at.y) < TKR.near; }
+/** The talk is for both of us and I stand with them, doing nothing else: the picture comes in for me as well, from its first word. Whoever has left it is not asked back. */
+function _tkJoins(S) {
+  if (S.full || S.two !== _tkMe() || _tk.out === S.id + S.T.id || _wd.talk || S.node === 'end' || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return; let ok = false; try { const V = window.Vale3D, a = V.talkBody('me'), b = V.talkBody(S.id), p = a.root.position, q = b.root.position; ok = a.s.speed < .2 && /^(idle|hear|look)?$/.test(a.s.pose || '') && Math.hypot(p.x - q.x, p.z - q.z) < 3.2; } catch (e) { /* not in sight */ }
+  if (!ok) return; S.full = true; if (_tkIn()) S.o = Object.assign({ room: 1 }, S.o); tkStage(S); if (!S.card) S.full = false;
+}
+/** Where my pet waits while I talk: at my side and a little behind, away from who speaks, from the lens and from my friend. {x, y} or null. */
+function tkPetSpot(P) {
+  const S = _tk.S; if (!S || !S.full || _tkIn()) { _tk.pet = 0; return null; } let q = null; try { const b = window.Vale3D.talkBody(S.id).root.position; q = { x: b.x, y: b.z / .8 }; } catch (e) { return null; } const x = _gw.px, y = _gw.py, dx = x - q.x, dy = (y - q.y) * .8, l = Math.hypot(dx, dy); if (l < .3 || l > 5) return null;
+  const ux = dx / l, uy = dy / l, w = tkTwo(), f = w >= 0 ? _gll.actors.get(w) : null, c = window.Vale3D.stage.camera.position, at = (s) => ({ x: x + ux * .35 - uy * s * .95, y: y + (uy * .35 + ux * s * .95) / .8 }), far = (s) => { const p = at(s); return (gardenWorldFree(p.x, p.y, .14) ? 0 : -50) + Math.min(6, Math.hypot(p.x - c.x, p.y * .8 - c.z)) + (f ? 3 * Math.min(1.4, Math.hypot(p.x - f.x, (p.y - f.y) * .8)) : 0) + (_tk.pet === s ? 1.2 : 0); }; const s = far(1) >= far(-1) ? 1 : -1; if (far(s) < -20) return null; _tk.pet = s; return at(s);
+}
 /** Twice a second: a talk of a friend's you have walked up to, one you have walked away from, somebody calling out to you. */
 function _tkTick() {
   if (typeof _gw === 'undefined' || !_gw.on || document.hidden || !TK_WHO.size || typeof cityWhere !== 'function' || typeof _cty === 'undefined' || !_cty.rows) return; const S = _tk.S, now = performance.now(), me = _tkMe();
-  if (S) { if (S.lead === me) { if (coLinked() && now - (S.toldAt || 0) > 30000) _tkTell(S); const N = S.T.N.get(S.node); if (N && N.both && S.A[S.lead] != null && S.two >= 0 && (_tkPal(S) !== S.two || now - S.askAt > 45000)) _tkBoth(S, N, false); } if (!_tkEar(S.id) && !(S.full && _tkIn())) { if (S.full) tkLeave(); else { _tk.S = null; tkUnstage(S); } } return; }
-  if (typeof gardenSceneBusy === 'function' && gardenSceneBusy() || _wd.talk) return; if (coLinked()) for (const id of TK_WHO.keys()) { const r = _tkRow(id); if (r && r.v.split('|')[1] !== 'end' && _tkEar(id)) { const q = _tkFrom(id, r); if (q && q.lead !== me) { _tk.S = q; _tkPlay(q); return; } } }
+  if (S) { if (S.lead === me) { if (coLinked() && now - (S.toldAt || 0) > 30000) _tkTell(S); const N = S.T.N.get(S.node); if (N && N.both && S.A[S.lead] != null && S.two >= 0 && (_tkPal(S) !== S.two || now - S.askAt > 45000)) _tkBoth(S, N, false); } else _tkJoins(S); if (!_tkEar(S.id) && !(S.full && _tkIn())) { if (S.full) tkLeave(); else { _tk.S = null; tkUnstage(S); } } return; }
+  if (typeof gardenSceneBusy === 'function' && gardenSceneBusy() || _wd.talk) return; if (coLinked()) for (const id of TK_WHO.keys()) { const r = _tkRow(id); if (r && r.v.split('|')[1] !== 'end' && _tkEar(id)) { const q = _tkFrom(id, r); if (q && q.lead !== me) { _tk.S = q; _tkPlay(q); _tkJoins(q); return; } } }
   if (now - _tk.heyT < 1400) return; _tk.heyT = now; for (const id of TK_WHO.keys()) { if (now - (_tk.hey.get(id) || -1e9) < TKR.heyAgain || !_tkEar(id)) continue; const q = cityWhere(id); if (q && !_tkIn() && _tkFar(q.x, q.y) > 5) continue; const W = TK_WHO.get(id), T = _tkPick(W, { id }, _tkNow({ id })); if (!T || !T.hey) continue; _tk.hey.set(id, now); if (coLinked()) coSet('tk.' + id + '.h', _tkTalks(W).indexOf(T) + 1, { v: 'h', ttl: 8 }); tkCall(id, T.hey); return; }
 }
 if (typeof document !== 'undefined') setInterval(_tkTick, 500);

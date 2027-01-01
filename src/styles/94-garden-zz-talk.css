@@ -22,7 +22,9 @@
 .tk-hands { position: absolute; left: calc(var(--fu) * 1); bottom: calc(var(--fu) * 1); display: flex; flex-wrap: wrap; justify-content: flex-start; gap: calc(var(--fu) * .5); max-width: 60%; }
 .tk-hands .vf-btn { pointer-events: auto; font-size: calc(var(--fu) * 1); padding: calc(var(--fu) * .4) calc(var(--fu) * .85); min-height: 0; }
 .tk-got { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 10px #000; font: 400 calc(var(--fu) * 1.4)/1.3 var(--f-sign); animation: tk-got 4.2s ease-out forwards; }
-html.v3-talk .gd-stagebox:has(.tkw) .gd-v3-tip { visibility: hidden; }
+/* (while you talk nothing else asks for your eye: no way to a friend, no goal, no tools; they come back with the last word) */
+html.tk-on :is(.gd-v3-tip, .gd-v3-find, .nw-flag) { visibility: hidden !important; }
+html.tk-on :is(.gd-hotbar, .gd-viewtools) { opacity: 0 !important; pointer-events: none !important; }
 /* between the two of you */
 .tk-line { position: absolute; left: 50%; bottom: calc(var(--fu) * 1.6); transform: translateX(-50%); z-index: 48; width: min(calc(var(--fu) * 44), calc(100% - 28px)); display: flex; flex-direction: column; gap: calc(var(--fu) * .6); animation: tk-in .14s ease-out; }
 .gd-stagebox.gd-native-indoor.gd-native-indoor.gd-native-indoor > .tk-line { display: flex !important; }

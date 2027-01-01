@@ -17,9 +17,9 @@ function _tkLay() {
 }
 function tkStage(S) {
   if (S.card || !S.full) return; const r = cityResident(S.id), id = S.id, T = wdTalk({ who: id, name: r ? r.name : '', lines: [' '], own: 1, at: S.o && S.o.room ? null : S.at, closeQuiet: true, onClose: () => { const Q = S; if (_tk.S === Q) { Q.card = null; tkLeave(); } if (Q.o && Q.o.onClose) Q.o.onClose(); } }); if (!T) return;
-  S.card = T; T.el.classList.add('tkw'); T.el.querySelector('.wd-talk-go').textContent = ''; T.el.classList.toggle('tk-big', !!gpGet('tkbig', 0)); T.next = () => _tkHurry(); cityChatSend(id); if (_tkl.lay) T.el.appendChild(_tkl.lay);
+  S.card = T; document.documentElement.classList.add('tk-on'); T.el.classList.add('tkw'); T.el.querySelector('.wd-talk-go').textContent = ''; T.el.classList.toggle('tk-big', !!gpGet('tkbig', 0)); T.next = () => _tkHurry(); cityChatSend(id); if (_tkl.lay) T.el.appendChild(_tkl.lay);
 }
-function tkUnstage(S) { const T = S.card; S.card = null; _tkl.run = null; _tkAnsOff(); if (_tkl.hands) { _tkl.hands.remove(); _tkl.hands = null; } for (const b of _tkl.B) b.till = Math.min(b.till, performance.now() + (S.node === 'end' ? 2600 : 500)); if (_tkl.lay && T && T.el.contains(_tkl.lay)) { const box = _wdBox(); if (box) box.appendChild(_tkl.lay); } cityChatSend(''); if (_ctr.hold && _ctr.hold.id === S.id) _ctr.hold.until = performance.now() + 2500; if (T && _wd.talk === T) wdTalkClose(); }
+function tkUnstage(S) { document.documentElement.classList.remove('tk-on'); const T = S.card; S.card = null; _tkl.run = null; _tkAnsOff(); if (_tkl.hands) { _tkl.hands.remove(); _tkl.hands = null; } for (const b of _tkl.B) b.till = Math.min(b.till, performance.now() + (S.node === 'end' ? 2600 : 500)); if (_tkl.lay && T && T.el.contains(_tkl.lay)) { const box = _wdBox(); if (box) box.appendChild(_tkl.lay); } cityChatSend(''); if (_ctr.hold && _ctr.hold.id === S.id) _ctr.hold.until = performance.now() + 2500; if (T && _wd.talk === T) wdTalkClose(); }
 
 /* ---------- words over a head ---------- */
 /** o: { kind 'them' | 'me' | 'pal' | 'paper' | 'low', ms (stays), same (said together with the one before) } */
@@ -76,12 +76,10 @@ function tkHands(id) {
 }
 
 /* ---------- where everything stands, picture by picture ---------- */
-/** Where my answers stand: beside me, on whichever side they cover nobody and no words. They keep their place unless another is clearly better. */
-function _tkSpot(e, W, H, w, h, p, heads, put) {
-  const r = Math.max(18, p.r), fit = (x, y) => [Math.max(14, Math.min(W - 14 - w, x)), Math.max(14, Math.min(H - h - 70, y))], L = [fit(p.x - r * 1.9 - w, p.y - r), fit(p.x + r * 1.9, p.y - r), fit(p.x - r * 1.9 - w, p.y + r * 1.5), fit(p.x + r * 1.9, p.y + r * 1.5), fit(p.x - w / 2, p.y + r * 4.5), fit(W * .5 - w / 2, H), fit(14, H * .62), fit(W, H * .62)];
-  const lap = (x, y, a, b, c, d) => Math.max(0, Math.min(x + w, c) - Math.max(x, a)) * Math.max(0, Math.min(y + h, d) - Math.max(y, b)); let best = 0, bs = 1e12; const cost = L.map(([x, y], i) => {
-    let c = Math.hypot(x + w / 2 - p.x, y + h / 2 - p.y) * 14; for (const q of heads) { const z = Math.max(18, q.r); c += lap(x, y, q.x - z * 1.25, q.y - z * 1.4, q.x + z * 1.25, q.y + z * 1.2) * 9 + lap(x, y, q.x - z * 1.3, q.y + z * 1.2, q.x + z * 1.3, q.y + z * 4.6) * 2.5; } for (const q of put) c += lap(x, y, q.x - q.w / 2, q.y, q.x + q.w / 2, q.y + q.h) * 6; if (c < bs) { bs = c; best = i; } return c; });
-  if (_tkl.spotFor !== e || _tkl.spot == null || cost[_tkl.spot] > bs * 1.5 + 4000) { _tkl.spotFor = e; _tkl.spot = best; } return L[_tkl.spot];
+/** Where my answers stand: always low on the left, so the eye knows where to look. Only when they would lie over a face there do they go higher on the left, or low on the right, and then they stay there as long as this talk lasts. */
+function _tkSpot(W, H, w, h, heads, S) {
+  const foot = Math.max(H * .1, 86), L = [[18, H - foot - h], [18, Math.max(14, H * .12)], [W - w - 18, H - foot - h - H * .16]], over = ([x, y]) => heads.some(q => { const z = Math.max(18, q.r) * 1.15; return x < q.x + z && x + w > q.x - z && y < q.y + z && y + h > q.y - z; });
+  if (_tkl.spotFor !== S) { _tkl.spotFor = S; _tkl.spot = 0; _tkl.badAt = 0; } const now = performance.now(); if (!over(L[_tkl.spot])) _tkl.badAt = 0; else if (!_tkl.badAt) _tkl.badAt = now; else if (now - _tkl.badAt > 700) { const i = L.findIndex(q => !over(q)); if (i >= 0) _tkl.spot = i; _tkl.badAt = 0; } return L[_tkl.spot];   /* (not while the lens is still on its way) */
 }
 function _tkFrame() {
   _tkl.raf = 0; const lay = _tkl.lay, now = performance.now(), R = _tkl.run, S = _tk.S; if (!lay || !lay.isConnected) { _tkl.B.length = 0; return; }
@@ -95,7 +93,7 @@ function _tkFrame() {
   // two heads close together: their words stand apart, each on its own side
   for (let i = 0; i < put.length; i++) for (let j = i + 1; j < put.length; j++) { const a = put[i], b = put[j]; if (a.b.key === b.b.key || a.y > b.y + b.h || b.y > a.y + a.h) continue; const need = (a.w + b.w) / 2 + 12, d = b.x - a.x, over = need - Math.abs(d); if (over > 0) { const s = (d || b.px - a.px || 1) > 0 ? 1 : -1; a.x -= s * over / 2; b.x += s * over / 2; } }
   for (const q of put) { const x = Math.max(q.w / 2 + 12, Math.min(W - q.w / 2 - 12, q.x)), y = Math.max(10, Math.min(H - q.h - 12, q.y)), b = q.b; if (b.x == null) { b.x = x; b.y = y; } else { b.x += (x - b.x) * .28; b.y += (y - b.y) * .28; } b.el.style.visibility = ''; b.el.style.transform = `translate(${(b.x - q.w / 2).toFixed(1)}px, ${b.y.toFixed(1)}px)`; b.el.style.setProperty('--x', Math.round(q.px - b.x + q.w / 2) + 'px'); }
-  if (_tkl.ans) { const e = _tkl.ans, w = e.offsetWidth, h = e.offsetHeight, p = headOf('me'), o = S ? tkHead(S.id) : null, two = S ? tkTwo() : -1, f = two >= 0 ? tkHead('w' + two) : null, [x, y] = _tkSpot(e, W, H, w, h, p, [p, o, f].filter(Boolean), put); const q = _tkl.at || (_tkl.at = { x, y }); if (e !== _tkl.ansWas) { q.x = x; q.y = y; _tkl.ansWas = e; } q.x += (x - q.x) * .2; q.y += (y - q.y) * .2; e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; }
+  if (_tkl.ans) { const e = _tkl.ans, w = e.offsetWidth, h = e.offsetHeight, p = headOf('me'), o = S ? tkHead(S.id) : null, two = S ? tkTwo() : -1, f = two >= 0 ? tkHead('w' + two) : null, [x, y] = _tkSpot(W, H, w, h, [p !== seat && p, o, f].filter(Boolean), S); const q = _tkl.at || (_tkl.at = { x, y }); if (e !== _tkl.ansWas) { q.x = x; q.y = y; _tkl.ansWas = e; } q.x += (x - q.x) * .2; q.y += (y - q.y) * .2; e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; }
   if (_tkl.B.length || _tk.S || _tkl.ans || _tkl.hands) _tkl.raf = requestAnimationFrame(_tkFrame);
 }
 /* 1 to 4 answer, wherever the keys are; L makes the words large at the foot for whoever needs that. */
