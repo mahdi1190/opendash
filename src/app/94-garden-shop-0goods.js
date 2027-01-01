@@ -19,8 +19,9 @@ const SHOP_GOODS = Object.freeze({
 function shopGoodsOf(use) { const S = CITY_SHOPS[use]; return SHOP_GOODS[use] || S && S.like && SHOP_GOODS[S.like] || null; }
 /** Fresh today: a handful, chosen by the day and the trade alone, so that two friends find the same on the slab. */
 function shopToday(kind, use, m) {
-  const L = kind === 'fish' ? GARDEN_FISH_ONLY.filter(f => /^(common|uncommon)$/.test(f.rarity) && f.seasons.includes(m.season)).map(f => gardenFishKey(f.id, 0)) : GARDEN_PLANTS.filter(p => /^(veg|fruit)$/.test(p.cat) && p.yield && !(p.unlock && p.unlock.find)).map(p => 'crop:' + p.id);
-  const h = new Map(L.map(k => [k, gardenHash(m.today + '|' + use + '|' + k) >>> 0])); return L.sort((a, b) => h.get(a) - h.get(b) || (a < b ? -1 : 1)).slice(0, 6).sort();
+  const L = kind === 'fish' ? GARDEN_FISH_ONLY.filter(f => /^(common|uncommon)$/.test(f.rarity)).map(f => gardenFishKey(f.id, 0)) : GARDEN_PLANTS.filter(p => /^(veg|fruit)$/.test(p.cat) && p.yield && !(p.unlock && p.unlock.find)).map(p => 'crop:' + p.id);
+  const h = new Map(L.map(k => [k, gardenHash(m.today + '|' + use + '|' + k) >>> 0])); const now = (k) => (kind === 'fish' ? gardenFishDef(gardenFishParse(k).id).seasons.includes(m.season) ? 0 : 1 : 0);   // (what is in season first; the rest of the slab comes from further away)
+  return L.sort((a, b) => now(a) - now(b) || h.get(a) - h.get(b) || (a < b ? -1 : 1)).slice(0, 6);
 }
 const _SHG_RAW = Object.freeze({ egg: 13, flour: 4 }), _SHG_IN = Object.freeze({ egg: 6, flour: 4, honey: 12, fruit: 5, veg: 4, herb: 3, flower: 3, fish: 12 });
 function shopGoodsPrice(item, m) {

@@ -155,11 +155,7 @@ function gardenLandsPaint(m) {
 }
 /** Where the weekend cart stands: on the green, beside the market stall, wherever the map has put that. */
 function _gldCartAt() { const m = GARDEN_MAP6 && gardenIslandData().static.find(q => q.id === 'market-stall'); return m ? { x: m.cx - 3.2, y: m.cy + 2.4 } : { x: 43.5, y: 20.2 }; }
-function _gldCartBubble() {
-  const m = gardenModel(), list = gardenLandCart(m) || [];
-  const items = list.map(r => ({ ic: r.key.startsWith('seed:') ? 'sprout' : 'gift', n: r.bought ? '✓' : r.price, label: r.bought ? `${r.name}: sold` : `${r.name} for ${r.price} coins`, cls: r.bought ? 'is-off' : m.wallet.coins >= r.price ? 'is-go' : 'is-off', keep: false, run: (b) => _gldSay(gardenLandCartBuy(r.key), b, 'store') }));
-  gardenBubbleOpen({ x: _gldCartAt().x, y: _gldCartAt().y - 1.1 }, { title: 'The weekend cart', sub: 'Here Saturdays and Sundays. Things you may not have reached yet, one of each.', items });
-}
+function _gldCartBubble() { gardenStallGo('cart'); }   // (94-garden-shop-3stalls.js)
 
 /* ---------- the land office ---------- */
 /** On a friend's land: what they have, the way they would show you round, from their snapshot; together (live), what you can buy and build for them. */
