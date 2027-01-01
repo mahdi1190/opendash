@@ -60,7 +60,7 @@ const _tk36 = (L) => L.reduce((n, v, i) => n + (v ? 2 ** i : 0), 0).toString(36)
 function _tkGo(S, name, c, w) {
   const was = S.T.N.get(S.node); if (S.fx) S.fx = null; const fx = []; if (was && c >= 0 && was.ans[c] && !was.both) fx.push(was.ans[c].fx); for (const f of fx) for (const s of f.set) _tkSet(S.W.key, s);
   if (name === 'end' || !S.T.N.has(name)) { S.step++; S.node = 'end'; S.c = c; S.w = w; S.lm = S.om = '0'; _tkSet(S.W.key, S.T.id); _ctyPoints(S.id, 1); _tkTell(S); _tkPlay(S); return; }
-  const N = S.T.N.get(name), X = _tkNow(S); S.step++; S.node = name; S.c = c; S.w = w; S.two = X.pal; S.A = {}; S.sub = N.lines.concat(N.ans).some(q => q.text.includes('{fish}')) ? X.word.fish : N.lines.some(q => q.text.includes('{pet}')) ? X.word.pet : was && was.both ? S.sub : '';
+  const N = S.T.N.get(name), X = _tkNow(S); S.step++; S.node = name; S.c = c; S.w = w; S.two = X.pal; S.A = {}; if (S.sub == null) { const has = (w) => [...S.T.N.values()].some(M => M.lines.concat(M.ans).some(q => q.text.includes(w))); S.sub = has('{fish}') ? X.word.fish : has('{pet}') ? X.word.pet : ''; }
   S.lm = _tk36(N.lines.map(q => _tkAll(q.cond, S.W, X) && (!q.who || X.near(q.who)) && !(q.to === 2 && X.pal < 0))); S.om = _tk36(N.ans.map(q => _tkAll(q.cond, S.W, X) && !(q.by === 2 && X.pal < 0)));
   if (N.fx) { for (const s of N.fx.set) _tkSet(S.W.key, s); if (N.fx.heart) _ctyPoints(S.id, 2 * N.fx.heart); } _tkTell(S); _tkPlay(S);
 }
